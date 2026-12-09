@@ -45,13 +45,15 @@ rm -rf "$STAGE" && mkdir -p "$STAGE/in"
 cp "$EXE" "$STAGE/in/freesynd.exe"
 
 # 1. 檢查 exe 匯入的 DLL：只允許 Windows 系統 DLL（Rust 的 windows-gnu 靜態連結 libgcc）。
+#    combase.dll 由 windows-core 0.62 匯入（CoCreateFreeThreadedMarshaler、CoTaskMemFree），Windows 8 起內建；
+#    Rust 的 x86_64-pc-windows-gnu 目標本身就要求 Windows 10 以上。
 timeout -s KILL 300 docker run --rm --network none \
     -u "$(id -u):$(id -g)" --memory 1g --cpus 1 --pids-limit 64 \
     --log-opt max-size=10m --log-opt max-file=3 \
     -v "$STAGE/in":/in:ro freesynd-rs-build:latest \
     sh -c 'x86_64-w64-mingw32-objdump -p /in/freesynd.exe | awk "/DLL Name:/{print \$3}" | sort -u' > "$STAGE/dlls.txt"
 echo "== 匯入的 DLL：$(tr '\n' ' ' < "$STAGE/dlls.txt")"
-if grep -viE '^(kernel32|user32|gdi32|ntdll|advapi32|ole32|oleaut32|shell32|ws2_32|bcrypt|bcryptprimitives|userenv|uxtheme|dwmapi|imm32|winmm|opengl32|setupapi|cfgmgr32|propsys|msvcrt|api-ms-win-[a-z0-9-]+|comctl32|d3d12|dxgi|d3dcompiler_47|dcomp|version|hid|powrprof|winspool|comdlg32|shlwapi|crypt32|secur32|synchronization|mmdevapi|avrt|ksuser)\.dll$' "$STAGE/dlls.txt"; then
+if grep -viE '^(kernel32|user32|gdi32|ntdll|advapi32|ole32|oleaut32|shell32|ws2_32|bcrypt|bcryptprimitives|userenv|uxtheme|dwmapi|imm32|winmm|opengl32|setupapi|cfgmgr32|propsys|msvcrt|api-ms-win-[a-z0-9-]+|comctl32|d3d12|dxgi|d3dcompiler_47|dcomp|version|hid|powrprof|winspool|comdlg32|shlwapi|crypt32|secur32|synchronization|mmdevapi|avrt|ksuser|combase)\.dll$' "$STAGE/dlls.txt"; then
     echo "有非系統 DLL，需要一起打包（見上列）" >&2
     exit 1
 fi
@@ -105,8 +107,10 @@ readme = """極道梟雄（Syndicate 1993）繁體中文版，Rust remake，Wind
   程式以 GPL-3.0-or-later 發布，移植自 FreeSynd。原版遊戲資料的著作權屬原權利人。
 """
 wine = """#!/usr/bin/env bash
-# 以 Wine 啟動，設定與存檔放本資料夾
+# 以 Wine 啟動，設定與存檔放本資料夾。
+# 繪圖改走 Vulkan：Wine 9 的 d3d12 沒有實作 D3DCompile，wgpu 的 DX12 後端會在建立裝置時失敗。
 cd "$(dirname "$(readlink -f "$0")")"
+export WGPU_BACKEND="${WGPU_BACKEND:-vulkan}"
 exec wine freesynd.exe -i . -u . "$@"
 """
 ini = "freesynd_data_dir = data\ndata_dir = synd-data\ntime_for_click = 80\n"

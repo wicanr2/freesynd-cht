@@ -4,9 +4,7 @@
   "layers": {"module":"C++ 模組尚未有對應的 Rust 移植","feature":"玩家會撞到的功能缺口","verification":"做了但還沒對 C++ 參考版驗過","platform":"平台建置與打包"},
   "items": [
     {"id":"ver-gameplay-pixels","layer":"verification","group":"game","title":"戰場畫面與 C++ 逐像素對照。C++ 以實際時間推進，需要在指定 tick 暫停並截圖的對拍補丁；目前戰場只有 kernel 模擬對拍與試玩截圖人工檢視（玩家路徑 rust/tests/play/04、06、07 在 classic、hd-crisp、hd-smooth 都走完）","verify":{"kind":"manual"}},
-    {"id":"plat-linux","layer":"platform","group":"platform","title":"Linux AppImage","verify":{"kind":"manual"}},
-    {"id":"plat-windows","layer":"platform","group":"platform","title":"Windows zip（mingw 交叉編譯，Wine 驗證）","verify":{"kind":"manual","note":"測試畫面已在 Wine 跑通（lavapipe Vulkan），遊戲本體待驗"}},
-    {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（osxcross 在本機 Docker 交叉編譯 x86_64 與 arm64，不需推送）","verify":{"kind":"manual","note":"打包與靜態驗收已通過（測試畫面版）；遊戲完成後重打，並請使用者在 Mac 上確認能啟動"}},
+    {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（osxcross 在本機 Docker 交叉編譯 x86_64 與 arm64，不需推送）","verify":{"kind":"manual","note":"遊戲本體已重打，靜態驗收通過（雙架構、arm64 有 LC_CODE_SIGNATURE、只連系統框架）；待使用者在 Mac 上確認能啟動"}},
     {"id":"ver-android-runtime","layer":"verification","group":"android","title":"在模擬器或真機執行 APK：匯入原版資料、JNI 橋接（輸入對話框、震動、Toast、返回鍵）、GameActivity 暫停與恢復、瀏海 inset、16 KB 分頁裝置。方法見 platforms.md 的「Android 執行期驗證」","verify":{"kind":"manual"}},
     {"id":"feat-android-suspend-save","layer":"feature","group":"android","title":"GameState 實作 AppHooks::on_suspend：切到背景時寫 auto.fsg（ui-design 8.3 節）；平台層已呼叫，目前是預設的空實作","verify":{"kind":"absent","paths":["rust/crates/fs-game/src"],"pattern":"fn on_suspend"}},
     {"id":"chore-android-image-layer","layer":"platform","group":"android","title":"Dockerfile.android 的 chmod 不含 /usr/local/rustup 可省約 0.9 GB 映像層（rustup 新裝的標準庫已是 755／644）；要重建映像驗證，舊映像會變成 dangling，清理需使用者同意","verify":{"kind":"manual"}},
