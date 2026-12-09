@@ -297,6 +297,8 @@ impl Menu<GameState> for DebriefMenu {
         self.check_new_weapon_found(ctx);
         // C++ 此時沒有結算畫面的監聽
         ctx.game.ctrl.events.clear();
+        // Android：結算後的公司狀態寫進自動存檔（C++ 沒有，桌面版預設關閉）
+        ctx.game.write_auto_save(&ctx.app.paths);
         true
     }
 

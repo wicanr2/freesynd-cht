@@ -978,3 +978,42 @@ fn touch_snapshot_battle_matches_panel_hit_tests() {
         }
     }
 }
+
+/// Android 自動存檔（設計文件 8.3 節）：任務中切到背景不寫，任務檢討與世界地圖進入時寫。
+#[test]
+fn auto_save_skips_missions_and_writes_on_debrief_and_map() {
+    use fs_engine::base_app::AppHooks;
+    let Some(mut h) = Harness::with_original_data("autosave") else { return };
+    select_first_available_block(&mut h);
+    let path = h.app.paths.get_auto_save_path();
+    let _ = std::fs::remove_file(&path);
+    h.game.set_auto_save(true);
+
+    // 任務進行中：任務狀態不在存檔內，不寫
+    install_mission(&mut h);
+    let Harness { app, game, sys, .. } = &mut h;
+    game.on_suspend(app, sys);
+    assert!(!path.exists(), "任務中不該寫自動存檔");
+
+    // 任務檢討：結算後寫入，內容與此刻的存檔相同
+    h.game.ctrl.mission_mut().unwrap().end_with_status(MissionStatus::Failed);
+    let mut ctx = h.ctx();
+    let mut menu = DebriefMenu::new(&mut ctx);
+    assert!(menu.handle_before_show(&mut ctx));
+    let after_debrief = std::fs::read(&path).expect("任務檢討後應有 auto.fsg");
+    assert!(ctx.game.ctrl.save_game_to_file(&ctx.app.paths, 9, "自動存檔"));
+    assert_eq!(after_debrief, std::fs::read(ctx.app.paths.get_full_path_for_save_slot(9)).unwrap());
+    leave(&mut menu, &mut ctx);
+
+    // 世界地圖：進入時重寫
+    std::fs::remove_file(&path).unwrap();
+    let mut map = crate::menus::map_menu::MapMenu::new(&mut ctx);
+    assert!(map.handle_before_show(&mut ctx));
+    assert!(path.exists(), "進入世界地圖應寫 auto.fsg");
+
+    // 關閉時，同樣的流程不寫
+    ctx.game.set_auto_save(false);
+    std::fs::remove_file(&path).unwrap();
+    assert!(map.handle_before_show(&mut ctx));
+    assert!(!path.exists());
+}

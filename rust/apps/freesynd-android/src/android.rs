@@ -214,7 +214,10 @@ fn android_main(app: AndroidApp) {
     // SAFETY：android-activity 給的 JavaVM 指標在行程存活期間有效。
     let _vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) };
 
-    let mut game_app = new_app(GameState::new());
+    let mut game = GameState::new();
+    // 切到背景、進入任務檢討與世界地圖時寫 auto.fsg（設計文件 8.3 節）
+    game.set_auto_save(true);
+    let mut game_app = new_app(game);
     init_logging(&root, game_app.cli.log_mask());
     log::info!(target: "Main", "FreeSynd Android，資料根目錄 {}", root.display());
 

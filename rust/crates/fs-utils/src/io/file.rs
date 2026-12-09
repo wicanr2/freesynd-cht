@@ -373,6 +373,11 @@ impl FilePaths {
         self.save_dir.join(name)
     }
 
+    /// 自動存檔 `auto.fsg`，與存檔格同一個資料夾，不屬於十個存檔格。只有 Android 版會寫（C++ 版沒有）。
+    pub fn get_auto_save_path(&self) -> PathBuf {
+        self.save_dir.join("auto.fsg")
+    }
+
     /// 讀入原版資料檔的原始位元組（不解壓）。先試小寫檔名，再試大寫。
     pub fn load_original_file_to_mem(&self, filename: &str) -> Result<Vec<u8>, FileError> {
         let data = fs::read(self.get_original_data_full_path(filename, false))

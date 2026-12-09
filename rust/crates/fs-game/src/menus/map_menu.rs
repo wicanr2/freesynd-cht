@@ -438,6 +438,8 @@ impl Menu<GameState> for MapMenu {
         self.handle_block_selected(ctx);
         self.update_clock(ctx);
         self.build_map_of_countries_per_color(ctx);
+        // Android：進入世界地圖時寫自動存檔（C++ 沒有，桌面版預設關閉）
+        ctx.game.write_auto_save(&ctx.app.paths);
         true
     }
 

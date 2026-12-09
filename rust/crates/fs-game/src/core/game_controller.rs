@@ -539,11 +539,15 @@ impl GameController {
     /// 存檔到 `file_slot`。檔案開不了時回傳 false。
     pub fn save_game_to_file(&self, paths: &FilePaths, file_slot: i32, name: &str) -> bool {
         log::debug!(target: "GameController", "Saving {name} in slot {file_slot}");
-        let path = paths.get_full_path_for_save_slot(file_slot);
+        self.save_game_to_path(&paths.get_full_path_for_save_slot(file_slot), name)
+    }
+
+    /// 存檔到指定路徑，內容同 [`Self::save_game_to_file`]。Android 的自動存檔用（C++ 版沒有）。
+    pub fn save_game_to_path(&self, path: &std::path::Path, name: &str) -> bool {
         log::debug!(target: "GameController", "Saving to file {}", path.display());
 
         let mut outfile = PortableFile::new();
-        if outfile.open_to_overwrite(&path).is_err() || !outfile.good() {
+        if outfile.open_to_overwrite(path).is_err() || !outfile.good() {
             return false;
         }
         self.write_save(&mut outfile, name);

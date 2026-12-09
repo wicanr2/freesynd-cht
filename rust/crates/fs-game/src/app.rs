@@ -23,6 +23,7 @@ use fs_engine::menus::audio::{MusicSongId, music_song_from_id};
 use fs_engine::menus::{MenuAudio, MenuResources};
 use fs_engine::sound::SharedAudio;
 use fs_engine::sound::{Audio, AudioRef, EChannel, EFormat, EFrequency, MixerAudio, MusicManager, SoundManager};
+use fs_engine::system::System;
 use fs_utils::io::file::FilePaths;
 use fs_utils::misc::rng::GameRng;
 
@@ -122,7 +123,12 @@ pub struct GameState {
     paths: FilePaths,
     /// 命令列選項。
     pub cli: GameCliParam,
+    /// 自動存檔（`auto.fsg`），Android 版與桌面觸控模擬打開，見 [`GameState::set_auto_save`]。C++ 版沒有。
+    auto_save: bool,
 }
+
+/// 自動存檔的存檔名稱。
+const AUTO_SAVE_NAME: &str = "自動存檔";
 
 impl GameState {
     /// 以時間為亂數種子建立，對應 C++ `srand(time(NULL))`。
@@ -140,7 +146,29 @@ impl GameState {
             mixer: Arc::new(MixerAudio::new()),
             paths: FilePaths::default(),
             cli: GameCliParam::new(),
+            auto_save: false,
         }
+    }
+
+    /// 打開或關閉自動存檔。打開時，切到背景（不在任務中）、進入任務檢討與世界地圖時寫 `auto.fsg`，
+    /// 見設計文件 `docs/rust-remake/android/ui-design.md` 8.3 節。桌面版預設關閉，行為同 C++。
+    pub fn set_auto_save(&mut self, on: bool) {
+        self.auto_save = on;
+    }
+
+    /// 自動存檔打開時寫 `auto.fsg`，內容同一般存檔（公司層進度）。回傳是否寫入。
+    pub fn write_auto_save(&self, paths: &FilePaths) -> bool {
+        if !self.auto_save {
+            return false;
+        }
+        let path = paths.get_auto_save_path();
+        let ok = self.ctrl.save_game_to_path(&path, AUTO_SAVE_NAME);
+        if ok {
+            log::info!(target: "App", "自動存檔：{}", path.display());
+        } else {
+            log::warn!(target: "App", "自動存檔失敗：{}", path.display());
+        }
+        ok
     }
 
     /// 音訊介面，對應 `system_->getAudio()`。
@@ -284,6 +312,14 @@ impl AppHooks for GameState {
         Some(self.mixer.shared())
     }
 
+    /// 切到背景（Android）：不在任務中就寫自動存檔。任務中的狀態不在存檔內，戰場的暫停由觸控翻譯層送 P。
+    /// 任務檢討畫面已在進入時存過（`handle_mission_end` 之後），這裡以「沒有任務」判定，不重複寫。
+    fn on_suspend(&mut self, app: &mut AppContext, _sys: &mut dyn System) {
+        if self.ctrl.mission().is_none() {
+            self.write_auto_save(&app.paths);
+        }
+    }
+
     /// 對應 `SystemSDL::initialize` 的 `audio_->init()`。
     fn on_audio_device(&mut self, opened: bool) {
         let ok = opened && self.mixer.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024);
@@ -328,5 +364,27 @@ mod tests {
         assert_eq!(g.start_menu_id(&mut app), MENU_ID_BRIEF);
         let sel = g.ctrl.session().selected_block();
         assert_eq!(sel.mis_id, 5);
+    }
+
+    #[test]
+    fn auto_save_only_when_enabled_and_outside_missions() {
+        use fs_engine::system::HeadlessSystem;
+        let mut app = crate::core::tests::test_context("autosave");
+        let path = app.paths.get_auto_save_path();
+        let mut sys = HeadlessSystem::new();
+        let mut g = GameState::with_rng(GameRng::with_seed(1));
+
+        // 預設關閉，行為同 C++：不寫檔
+        g.on_suspend(&mut app, &mut sys);
+        assert!(!g.write_auto_save(&app.paths));
+        assert!(!path.exists());
+
+        // 打開後，沒有任務時切到背景就寫 auto.fsg，內容與存檔格相同，名稱為「自動存檔」
+        g.set_auto_save(true);
+        g.on_suspend(&mut app, &mut sys);
+        let auto = std::fs::read(&path).expect("auto.fsg");
+        assert!(g.ctrl.save_game_to_file(&app.paths, 0, AUTO_SAVE_NAME));
+        assert_eq!(auto, std::fs::read(app.paths.get_full_path_for_save_slot(0)).unwrap());
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("auto.fsg"));
     }
 }
