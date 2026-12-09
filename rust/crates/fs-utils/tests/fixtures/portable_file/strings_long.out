@@ -1,0 +1,21 @@
+open good=1
+seek 134 =>  good=1
+rstr => 600:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+tell => 734 good=1
+reopen =>  good=1
+seek 134 =>  good=1
+rstrn 601 1 => 600:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+tell => 735 good=1
+reopen =>  good=1
+seek 134 =>  good=1
+rstrn 255 0 => 255:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+reopen =>  good=1
+seek 134 =>  good=1
+rstrn 256 0 => 256:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+reopen =>  good=1
+seek 134 =>  good=1
+rstrn 257 0 => 257:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+reopen =>  good=1
+seek 134 =>  good=1
+rstrn 513 1 => 513:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+tell => 647 good=1

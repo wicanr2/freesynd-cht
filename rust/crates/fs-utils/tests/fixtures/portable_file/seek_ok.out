@@ -1,0 +1,30 @@
+open good=1
+seek 100 =>  good=1
+r32 => 33621509 good=1
+rewind 4 =>  good=1
+r32 => 33621509 good=1
+skip -4 =>  good=1
+r16 => 513 good=1
+skip 2 =>  good=1
+tell => 104 good=1
+skip 0 =>  good=1
+rewind 0 =>  good=1
+tell => 104 good=1
+seek 1037 =>  good=1
+tell => 1037 good=1
+r8 => 0 good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1037 =>  good=1
+tell => 1037 good=1
+reopen =>  good=1
+seek 1036 =>  good=1
+skip 1 =>  good=1
+tell => 1037 good=1
+r8 => 0 good=0
+reopen =>  good=1
+skip 1037 =>  good=1
+tell => 1037 good=1
+skip 1 =>  good=1
+tell => 1038 good=1
+r8 => 0 good=0

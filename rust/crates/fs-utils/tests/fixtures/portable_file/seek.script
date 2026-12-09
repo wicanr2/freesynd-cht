@@ -1,0 +1,12 @@
+seek 1035
+r16
+tell
+r8
+tell
+seek 0
+tell
+r8
+rewind 1
+reopen
+seek 0
+tell

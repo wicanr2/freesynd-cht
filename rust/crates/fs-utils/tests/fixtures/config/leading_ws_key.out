@@ -1,0 +1,3 @@
+KEYS 1
+K[key] V[value with   spaces] L0
+OUT[   key   =   value with   spaces   \n]

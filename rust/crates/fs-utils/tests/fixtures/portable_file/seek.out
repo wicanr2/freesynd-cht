@@ -1,0 +1,13 @@
+open good=1
+seek 1035 =>  good=1
+r16 => 48879 good=1
+tell => 1037 good=1
+r8 => 0 good=0
+tell => -1 good=0
+seek 0 =>  good=0
+tell => -1 good=0
+r8 => 0 good=0
+rewind 1 =>  good=0
+reopen =>  good=1
+seek 0 =>  good=1
+tell => 0 good=1

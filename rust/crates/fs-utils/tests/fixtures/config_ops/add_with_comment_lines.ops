@@ -1,0 +1,4 @@
+add_s	a	changed
+add_i	new	5
+remove	b
+add_s	b	again

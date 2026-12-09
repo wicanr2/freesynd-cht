@@ -17,7 +17,7 @@ C++ 參考版是規格。移植不改遊戲行為；C++ 的已知 bug 照搬，�
 
 - 一個 C++ `.h`／`.cpp` 對應一個 Rust 模組檔，目錄結構照 C++：`kernel/src/model/ped.cpp` 對應 `crates/fs-kernel/src/model/ped.rs`。
 - 一個 C++ 檔過大（超過約 1500 行）時可拆成子模組，例如 `model/mission/{mod.rs, shooting.rs, surfaces.rs}`，在 `mod.rs` 開頭寫明對應關係。
-- 檔頭固定兩行：
+- 檔頭第一行是 SPDX，之後每個對應的 C++ 來源檔各寫一行 `//! 移植自 FreeSynd `<路徑>`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。`，`.h` 與 `.cpp` 都有的話兩行都寫。worklist 的 verify 靠這一行判斷模組是否已移植，路徑要與 C++ repo 內的相對路徑完全相同：
 
 ```rust
 // SPDX-License-Identifier: GPL-3.0-or-later

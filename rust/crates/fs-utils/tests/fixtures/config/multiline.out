@@ -1,0 +1,6 @@
+KEYS 4
+K[a] V[first\nsecond\nthird] L0
+K[b] V[x] L2
+K[c] V[y] L3
+K[d] V[last] L6
+OUT[a = first\nsecond\nthird\n\nb = x\nc = y\n# note\n  z\nd = last\n]

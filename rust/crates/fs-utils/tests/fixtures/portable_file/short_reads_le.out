@@ -1,0 +1,20 @@
+open good=1
+le =>  good=1
+seek 1033 =>  good=1
+r32 => 4022206464 good=1
+reopen =>  good=1
+le =>  good=1
+seek 1036 =>  good=1
+r16 => 239 good=0
+reopen =>  good=1
+le =>  good=1
+seek 1030 =>  good=1
+r64 => 67481426643124224 good=0
+reopen =>  good=1
+le =>  good=1
+seek 1036 =>  good=1
+rd => 00000000000000ef good=0
+reopen =>  good=1
+le =>  good=1
+seek 1035 =>  good=1
+reads32 => 61374 good=0

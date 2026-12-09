@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! 移植自 FreeSynd `engine/include/fs-engine/system/system.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `engine/src/system/system.cpp`：`createSystem` 工廠由平台層的 `PlatformSystem` 取代。
 //!
 //! C++ 版的 `System` 同時負責視窗、事件、繪圖與音訊。Rust 版拆開：
 //! - 繪圖改畫在 [`crate::gfx::canvas::Canvas`]，平台層每幀呈現。

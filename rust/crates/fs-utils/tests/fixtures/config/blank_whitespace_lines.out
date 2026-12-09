@@ -1,0 +1,5 @@
+KEYS 3
+K[a] V[1] L0
+K[b] V[2] L4
+K[c] V[3] L7
+OUT[a = 1\n   \n   \n\t\nb = 2\n  \t \n  \t \nc = 3\n]

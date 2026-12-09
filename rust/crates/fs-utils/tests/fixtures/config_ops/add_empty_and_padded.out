@@ -1,0 +1,5 @@
+KEYS 3
+K[emptyv] V[] L2
+K[k] V[] L0
+K[spaced key] V[padded value] L1
+OUT[k = \nspaced key = padded value\nemptyv = \n]

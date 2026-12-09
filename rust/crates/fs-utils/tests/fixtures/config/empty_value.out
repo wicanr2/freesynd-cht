@@ -1,0 +1,6 @@
+KEYS 4
+K[k] V[] L0
+K[k2] V[] L1
+K[k3] V[] L2
+K[k4] V[cont] L3
+OUT[k =\nk2=\nk3 =   \n k4 =\ncont\n]

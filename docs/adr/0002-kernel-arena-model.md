@@ -41,3 +41,12 @@ C++ 的 kernel 是指標網：`PedInstance` 持有 `WeaponInstance*`、目標 `S
 
 - 方法簽名比 C++ 長，存取欄位要多寫一次 `self.peds[id]`。換來的是借用規則在編譯期成立，執行期不會 panic。
 - id 為 `u16`，與 C++ 物件的 `id_` 欄位同寬；arena 索引與 C++ 容器索引一致，對拍時可直接比對。
+
+## 補充：任務外的武器與物件 id（2026-12-09）
+
+C++ 的 `WeaponInstance` 在任務外由 `Agent`（冷凍艙裡的幹員）持有，任務開始時 `PedManager::initOurAgent` 把指標移給行人，任務結束時 `GameController::transferAgentToCryoChamber` 用 `transferWeapons` 移回。
+
+1. `WeaponInstance` 是值型別（`Clone`）。任務外放在 `Agent::weapons: Vec<WeaponInstance>`。
+2. 任務開始時把值推進 `Mission::weapons`，行人只持有 `WeaponId`。任務結束時把行人身上的武器複製回 `Agent`，arena 隨任務整個丟棄，不必刪單一元素。
+3. C++ 物件的 `id_` 來自全域計數器（例如 `weaponIdCnt`），與 arena 索引不同。Rust 把它保留成物件欄位 `obj_id`，計數器放在 `GameSession` 持有的 `IdCounters`，以參數傳入建立函式。對拍比對的是 `obj_id`。
+4. `WeaponHolder` 分兩半：幹員的庫存（`Vec<WeaponInstance>` 的增刪、重量）放在 `model/weapon_holder.rs` 給 `Agent` 用；行人的選取邏輯（`selectWeapon`、`selectShootingWeaponWithSameTypeFirst` 等）以 `WeaponId` 操作，寫成 `impl Mission`。

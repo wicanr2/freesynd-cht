@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `engine/include/fs-engine/gfx/fstexture.h` 與
-//! `engine/src/system/sdl/fstexture_sdl.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `engine/include/fs-engine/gfx/fstexture.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `engine/src/system/sdl/fstexture_sdl.cpp`。
 //!
 //! C++ 版把 8 位元 surface（索引像素加調色盤加 color key）轉成 SDL texture 後才能繪製，
 //! 換調色盤要再呼叫一次 `loadTextureFromSurface`。Rust 版保留同樣的兩段式 API：

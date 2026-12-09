@@ -1,0 +1,37 @@
+r8
+r16
+r32
+r64
+r8b
+r8b
+rf
+rd
+rf
+r32
+reads32
+r32
+rstrn 6 1
+rstrn 4 0
+rstrn 3 1
+rstr
+rstrn 1 0
+skip 3
+rstrn 31 1
+r32
+tell
+le
+r16
+r32
+r64
+rf
+rd
+rstrn 4 1
+sys
+r32
+be
+rstr
+skip 300
+r16
+tell
+r8
+tell

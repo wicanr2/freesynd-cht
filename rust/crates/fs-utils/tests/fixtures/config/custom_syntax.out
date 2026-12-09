@@ -1,0 +1,4 @@
+KEYS 2
+K[x] V[1] L0
+K[y] V[a:b\nmore] L1
+OUT[x: 1 ; one\ny: a:b\nmore\n]

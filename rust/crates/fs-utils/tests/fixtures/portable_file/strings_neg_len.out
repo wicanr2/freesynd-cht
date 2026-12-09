@@ -1,0 +1,3 @@
+open good=1
+rstrn -3 0 => 0: good=0
+tell => -1 good=0

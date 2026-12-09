@@ -1,0 +1,3 @@
+KEYS 1
+K[k] V[v] L0
+OUT[k = v\n  more\n\n]

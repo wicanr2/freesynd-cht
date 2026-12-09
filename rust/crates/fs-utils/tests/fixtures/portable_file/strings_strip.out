@@ -1,0 +1,20 @@
+open good=1
+seek 45 =>  good=1
+rstrn 6 0 => 6:abc\x00\x00\x00 good=1
+seek 45 =>  good=1
+rstrn 6 1 => 3:abc good=1
+seek 65 =>  good=1
+rstrn 31 0 => 31:slot name\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 good=1
+seek 65 =>  good=1
+rstrn 31 1 => 9:slot name good=1
+seek 58 =>  good=1
+rstrn 3 1 => 2:xy good=1
+seek 58 =>  good=1
+rstrn 2 1 => 2:xy good=1
+seek 134 =>  good=1
+rstrn 601 0 => 601:LLLLLLLLLLLLLLLL...LLLLLLL\x00 good=1
+seek 134 =>  good=1
+rstrn 601 1 => 600:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+seek 134 =>  good=1
+rstr => 600:LLLLLLLLLLLLLLLL...LLLLLLLL good=1
+tell => 734 good=1

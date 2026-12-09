@@ -1,0 +1,4 @@
+KEYS 2
+K[lang.msg] V[Line one\nline two\nline three] L0
+K[lang.other] V[ok] L2
+OUT[lang.msg = Line one\nline two\nline three\n\nlang.other = ok\n]

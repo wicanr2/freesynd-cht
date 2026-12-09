@@ -1,0 +1,5 @@
+KEYS 3
+K[lang.1] V[繁體中文] L1
+K[name] V[極道梟雄] L0
+K[鍵] V[值] L2
+OUT[name = 極道梟雄\nlang.1 = 繁體中文\n鍵 = 值\n]

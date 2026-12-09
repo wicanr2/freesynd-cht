@@ -1,0 +1,17 @@
+open good=1
+seek 100 =>  good=1
+le =>  good=1
+r16 => 258 good=1
+r32 => 50595078 good=1
+r64 => 506664896818842894 good=1
+be =>  good=1
+seek 100 =>  good=1
+r16 => 513 good=1
+r32 => 100992003 good=1
+r64 => 1012478732780767239 good=1
+sys =>  good=1
+seek 130 =>  good=1
+r32 => 3405691582 good=1
+le =>  good=1
+seek 130 =>  good=1
+r32 => 3405691582 good=1

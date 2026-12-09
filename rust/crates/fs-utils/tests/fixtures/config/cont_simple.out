@@ -1,0 +1,4 @@
+KEYS 2
+K[a] V[1\nmore] L0
+K[b] V[2] L1
+OUT[a = 1\nmore\nb = 2\n]

@@ -1,0 +1,5 @@
+KEYS 3
+K[a] V[changed] L0
+K[b] V[again] L5
+K[new] V[5] L4
+OUT[a = changed\n# comment\n\n\nnew = 5\nb = again\n]

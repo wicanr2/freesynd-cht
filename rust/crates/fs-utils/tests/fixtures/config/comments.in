@@ -1,0 +1,6 @@
+# only comment
+  # indented comment
+k1 = v # trailing
+k2 = a#b
+#k3 = hidden
+k4=1#2#3

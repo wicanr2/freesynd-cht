@@ -1,0 +1,8 @@
+KEYS 6
+K[fullscreen] V[true] L0
+K[language] V[0] L3
+K[play_intro] V[false] L1
+K[save_data_dir] V[/tmp/x] L4
+K[sound_volume] V[100] L2
+K[time_for_click] V[80] L5
+OUT[fullscreen = true\nplay_intro = false\nsound_volume = 100\nlanguage = 0\nsave_data_dir = /tmp/x\ntime_for_click = 80\n]

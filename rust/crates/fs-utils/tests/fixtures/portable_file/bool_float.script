@@ -1,0 +1,14 @@
+seek 15
+r8b
+r8b
+seek 0
+r8b
+seek 17
+rf
+seek 21
+rd
+seek 29
+rf
+seek 17
+rf
+rd

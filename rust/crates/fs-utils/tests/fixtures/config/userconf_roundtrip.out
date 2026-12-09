@@ -1,0 +1,5 @@
+KEYS 3
+K[fullscreen] V[true] L0
+K[save_data_dir] V[/tmp/x] L2
+K[sound_volume] V[100] L1
+OUT[fullscreen = true\nsound_volume = 100\nsave_data_dir = /tmp/x\n]

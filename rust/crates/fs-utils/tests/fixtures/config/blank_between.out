@@ -1,0 +1,4 @@
+KEYS 2
+K[first] V[1] L0
+K[second] V[2] L4
+OUT[first = 1\n\n\n  \nsecond = 2\n]

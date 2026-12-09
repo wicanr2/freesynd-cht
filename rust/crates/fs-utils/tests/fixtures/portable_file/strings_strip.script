@@ -1,0 +1,19 @@
+seek 45
+rstrn 6 0
+seek 45
+rstrn 6 1
+seek 65
+rstrn 31 0
+seek 65
+rstrn 31 1
+seek 58
+rstrn 3 1
+seek 58
+rstrn 2 1
+seek 134
+rstrn 601 0
+seek 134
+rstrn 601 1
+seek 134
+rstr
+tell

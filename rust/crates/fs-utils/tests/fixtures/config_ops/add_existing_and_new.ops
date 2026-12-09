@@ -1,0 +1,8 @@
+add_i	a	10
+add_s	c	three
+add_b	 d 	1
+add_d	e	0.9
+add_d	f	5.0
+remove	b
+remove	nope
+add_i	b	3

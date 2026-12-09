@@ -1,0 +1,39 @@
+seek 1030
+rstrn 100 0
+tell
+reopen
+seek 1030
+rstrn 100 1
+tell
+reopen
+seek 1036
+rstrn 5 0
+reopen
+seek 1030
+rstrn 0 0
+tell
+reopen
+seek 1030
+rstrn 0 1
+reopen
+seek 62
+rstr
+tell
+rstr
+tell
+reopen
+seek 1030
+rstr
+tell
+rstr
+reopen
+seek 1036
+rstr
+tell
+reopen
+seek 1037
+rstr
+tell
+reopen
+seek 1037
+rstrn 3 1

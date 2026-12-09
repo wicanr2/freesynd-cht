@@ -2,3 +2,4 @@
 //! 輸入定義。
 
 pub mod keys;
+pub mod resources;

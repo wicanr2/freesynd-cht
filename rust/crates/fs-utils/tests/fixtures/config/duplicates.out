@@ -1,0 +1,4 @@
+KEYS 2
+K[k] V[4] L3
+K[m] V[3] L2
+OUT[k = 1\nk = 2\nm = 3\nk = 4\n]

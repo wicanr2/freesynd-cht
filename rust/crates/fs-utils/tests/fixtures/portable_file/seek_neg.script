@@ -1,0 +1,14 @@
+seek -1
+tell
+r8
+reopen
+skip -1
+tell
+reopen
+rewind 5000
+tell
+reopen
+r8
+rewind 5000
+tell
+r8

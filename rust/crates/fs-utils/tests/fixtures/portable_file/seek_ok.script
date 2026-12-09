@@ -1,0 +1,29 @@
+seek 100
+r32
+rewind 4
+r32
+skip -4
+r16
+skip 2
+tell
+skip 0
+rewind 0
+tell
+seek 1037
+tell
+r8
+tell
+reopen
+seek 1037
+tell
+reopen
+seek 1036
+skip 1
+tell
+r8
+reopen
+skip 1037
+tell
+skip 1
+tell
+r8

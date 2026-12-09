@@ -1,0 +1,5 @@
+KEYS 3
+K[k1] V[v] L2
+K[k2] V[a] L3
+K[k4] V[1] L5
+OUT[# only comment\n  # indented comment\nk1 = v # trailing\nk2 = a\n#k3 = hidden\nk4=1#2#3\n]

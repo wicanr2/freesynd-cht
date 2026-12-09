@@ -1,0 +1,12 @@
+seek 5000
+tell
+r8
+tell
+seek 10
+tell
+r8
+reopen
+seek 5000
+seek 10
+tell
+r8

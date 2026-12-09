@@ -1,0 +1,5 @@
+KEYS 3
+K[eq] V[===] L1
+K[expr] V[1+1=2] L2
+K[url] V[http://x/?a=b&c=d] L0
+OUT[url = http://x/?a=b&c=d\neq = ===\nexpr = 1+1=2\n]

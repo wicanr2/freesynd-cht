@@ -1,0 +1,15 @@
+open good=1
+seek -1 =>  good=0
+tell => -1 good=0
+r8 => 0 good=0
+reopen =>  good=1
+skip -1 =>  good=0
+tell => -1 good=0
+reopen =>  good=1
+rewind 5000 =>  good=0
+tell => -1 good=0
+reopen =>  good=1
+r8 => 171 good=1
+rewind 5000 =>  good=0
+tell => -1 good=0
+r8 => 0 good=0

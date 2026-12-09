@@ -1,0 +1,15 @@
+[package]
+name = "fs-opl"
+description = "取代 libADLMIDI：XMI 解析、OPL3 FM 合成、讀玩家原版的 AIL 音色庫（SAMPLE.AD／SAMPLE.OPL）。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+log.workspace = true
+thiserror.workspace = true
+nuked-opl3 = "0.1.0"
+
+[lints]
+workspace = true

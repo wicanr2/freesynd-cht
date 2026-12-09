@@ -1,0 +1,4 @@
+KEYS 2
+K[a] V[replaced] L3
+K[b] V[2] L2
+OUT[\n\nb = 2\na = replaced\n]

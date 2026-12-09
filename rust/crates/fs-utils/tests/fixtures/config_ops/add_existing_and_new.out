@@ -1,0 +1,8 @@
+KEYS 6
+K[a] V[10] L0
+K[b] V[3] L6
+K[c] V[three] L2
+K[d] V[true] L3
+K[e] V[0.9] L4
+K[f] V[5] L5
+OUT[a = 10\n\nc = three\nd = true\ne = 0.9\nf = 5\nb = 3\n]

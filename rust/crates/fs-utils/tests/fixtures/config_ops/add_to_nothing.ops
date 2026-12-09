@@ -1,0 +1,6 @@
+add_b	fullscreen	1
+add_b	play_intro	0
+add_i	sound_volume	100
+add_i	language	0
+add_s	save_data_dir	/tmp/x
+add_u	time_for_click	80

@@ -1,0 +1,37 @@
+open good=1
+seek 1033 =>  good=1
+r32 => 48879 good=1
+tell => 1037 good=1
+reopen =>  good=1
+seek 1035 =>  good=1
+r16 => 48879 good=1
+reopen =>  good=1
+seek 1036 =>  good=1
+r16 => 61184 good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1034 =>  good=1
+r64 => 53743028854063104 good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1036 =>  good=1
+reads32 => -285212672 good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1034 =>  good=1
+reads32 => 12513024 good=0
+reopen =>  good=1
+seek 1032 =>  good=1
+rf => 000000be good=1
+tell => 1036 good=1
+reopen =>  good=1
+seek 1030 =>  good=1
+rd => 0000000000beef00 good=0
+reopen =>  good=1
+le =>  good=1
+seek 1036 =>  good=1
+r16 => 239 good=0
+reopen =>  good=1
+seek 1037 =>  good=1
+r8 => 0 good=0
+tell => -1 good=0

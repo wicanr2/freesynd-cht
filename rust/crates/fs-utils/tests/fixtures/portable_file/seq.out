@@ -1,0 +1,38 @@
+open good=1
+r8 => 171 good=1
+r16 => 258 good=1
+r32 => 50595078 good=1
+r64 => 506664896818842894 good=1
+r8b => true good=1
+r8b => false good=1
+rf => 3fc00000 good=1
+rd => c002000000000000 good=1
+rf => 7fc00000 good=1
+r32 => 4294967295 good=1
+reads32 => -2147483648 good=1
+r32 => 2147483647 good=1
+rstrn 6 1 => 3:abc good=1
+rstrn 4 0 => 4:abcd good=1
+rstrn 3 1 => 3:\x00\x00\x00 good=1
+rstr => 2:xy good=1
+rstrn 1 0 => 1:\x00 good=1
+skip 3 =>  good=1
+rstrn 31 1 => 10:\x00slot name good=1
+r32 => 390625 good=1
+tell => 99 good=1
+le =>  good=1
+r16 => 512 good=1
+r32 => 67438081 good=1
+r64 => 579005069656919555 good=1
+rf => 00000007 good=1
+rd => a56e1fc2f8f359bf good=1
+rstrn 4 1 => 3:\x01le good=1
+sys =>  good=1
+r32 => 4273651200 good=1
+be =>  good=1
+rstr => 601:\xcaLLLLLLLLLLLLLLL...LLLLLLLL good=1
+skip 300 =>  good=1
+r16 => 190 good=1
+tell => 1036 good=1
+r8 => 239 good=1
+tell => 1037 good=1

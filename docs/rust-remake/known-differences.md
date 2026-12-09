@@ -8,6 +8,24 @@
 |---|---|---|---|
 | 解析度分支 | 三條分支各自編譯，`kScreenHeight` 為 400 或 480 | 單一程式，`DisplayProfile`（classic／hd-crisp／hd-smooth）執行時選擇 | 一份程式碼涵蓋三種版面 |
 | 亂數種子 | `srand(time)`、`mt19937(random_device)` | 預設同樣以時間為種子；對拍模式可指定固定種子 | 對拍需要可重現 |
+| 輸入法提交 | `SDL_TEXTINPUT` 只取第一個字 | `Ime::Commit` 的每個字都送出 `KeyDown(Text)` | 一次提交多字時不掉字 |
+| 失去焦點 | 修飾鍵狀態維持到下次按鍵事件 | `Focused(false)` 時清除修飾鍵 | 切出視窗後 Ctrl 不會卡住 |
+| 事件匯流排 | `EventManager` 回呼在發送點當下執行 | kernel 推入佇列，game 層在該次 kernel 呼叫返回後派送 | 借用規則；接收端只改 UI 狀態，見 ADR 0004 |
+| 使用者設定 | 無 `display_profile` | `user.conf` 新增 `display_profile`（classic／hd-crisp／hd-smooth，預設 hd-crisp） | 取代三條解析度分支 |
+| RNC 解壓壞封包 | 不檢查邊界，可能越界讀寫；長度 0 時 `crc()` 計數器下溢 | 越界讀成 0，長度不符回 `FileSizeMismatch`，位移超範圍回 `HufDecodeError`；`crc()` 長度 0 回 0 | 安全；合法資料結果相同（384 檔逐檔雜湊一致） |
+| 載入失敗的記憶體處理 | `loadOriginalFileToMem` 多配置結尾 NUL；RNC 失敗或空檔時重複釋放 | `Vec` 不含結尾 NUL；失敗回傳錯誤 | 未定義行為不搬 |
+| 原版資料檢查 | `original_data.crc` 的 CRC 欄不是十六進位時 `std::stoul` 例外終止 | 記為無效行並判定檢查失敗 | 不讓程式崩潰 |
+| `HOME` 未設定 | 未定義行為 | 回 `FileError::HomeNotSet` | 同上 |
+| macOS 資源路徑 | `CFBundle` API | 由 `X.app/Contents/MacOS/` 推得 `Resources` | 不依賴 CoreFoundation |
+| 錯誤訊息 | 全域 `Error::setError/getError` | 回傳 `FileError`，或由呼叫端持有 `LastError` | 不用全域狀態 |
+| 設定檔非 UTF-8 | 原樣保留位元組 | 以 U+FFFD 取代 | Rust `String` 必為 UTF-8 |
+| 設定檔空字串轉整數 | 未初始化值 | 0 | 未定義行為不搬 |
+| 設定檔缺鍵 | 拋 `key_not_found` | 回 `ConfigError::KeyNotFound` | 錯誤處理慣例 |
+| 設定檔換行 | 依平台文字模式 | `
+` 轉換只在 Windows 目標做 | 同 C++ 在各平台的實際結果 |
+| `PortableFile::seek` 超過檔案系統上限 | 立刻失敗 | 下次讀取時失敗 | 檔尾外但在上限內的位置兩者相同 |
+| 日誌 | 類別旗標加方法名，自有格式 | `log` crate；遮罩只決定是否開檔，行格式 `[等級] [target]: 訊息` | 用 Rust 生態的記錄器 |
+| `uniform_int_distribution` | 依平台 libstdc++／MSVC 實作 | 固定採 x86_64 Linux libstdc++ 的演算法（`uint_fast32_t` 為 64 位元） | 各平台結果一致；以 Linux C++ 版為對拍基準 |
 
 ## Rust 自有
 
@@ -16,3 +34,15 @@
 | 主迴圈 | winit 由事件迴圈回呼驅動，`BaseApp::run` 的迴圈本體拆成「處理事件」與「每幀更新與繪製」兩個進入點，順序不變 |
 | 繪圖 | SDL render target 改為記憶體畫布；縮放取樣採 SDL scale quality "0" 的像素中心最近鄰 |
 | 音樂合成 | libADLMIDI 改為 `fs-opl`，音色讀玩家的 `SAMPLE.AD`／`SAMPLE.OPL` |
+
+## 照搬的 C++ 行為
+
+C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
+
+| 項目 | 行為 |
+|---|---|
+| 設定檔寫回 | 值後面的行內註解寫回時消失；最後一行是註解或空行時檔尾多一個空行；只含空白的行記兩次 |
+| `PortableFile::read_string` | C++ 註解說會吃掉結尾 NUL，實際不吃；照實際行為 |
+| 日誌空遮罩 | C++ 註解說空字串等於全開，實際是全關；照實際行為 |
+| `TilePoint::equals` | 不比較 `ox` |
+| `AppContext::updateSoundVolume` | 只寫檔，不更新記憶體內的音量值 |

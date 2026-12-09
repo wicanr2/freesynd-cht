@@ -1,0 +1,19 @@
+le
+seek 1033
+r32
+reopen
+le
+seek 1036
+r16
+reopen
+le
+seek 1030
+r64
+reopen
+le
+seek 1036
+rd
+reopen
+le
+seek 1035
+reads32

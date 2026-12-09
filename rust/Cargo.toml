@@ -9,6 +9,7 @@ members = [
     "crates/fs-opl",
     "crates/fs-platform",
     "apps/freesynd",
+    "tools/worklist",
 ]
 # apps/freesynd-android 只在 Android 目標建置，見 docs/rust-remake/platforms.md。
 exclude = ["apps/freesynd-android"]

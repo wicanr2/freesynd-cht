@@ -1,0 +1,5 @@
+# C++ File::testOriginalData() 對玩家資料夾的結果（freesynd-build 映像）：全部通過。
+# checked 為清單中非註解行的檔案數（382 行；GAMEDG.DLL 與 GAMEFM.DLL 在清單中被註解掉）。
+checked 382
+missing 
+mismatched 

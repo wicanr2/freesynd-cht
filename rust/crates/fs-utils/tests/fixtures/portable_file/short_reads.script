@@ -1,0 +1,36 @@
+seek 1033
+r32
+tell
+reopen
+seek 1035
+r16
+reopen
+seek 1036
+r16
+tell
+reopen
+seek 1034
+r64
+tell
+reopen
+seek 1036
+reads32
+tell
+reopen
+seek 1034
+reads32
+reopen
+seek 1032
+rf
+tell
+reopen
+seek 1030
+rd
+reopen
+le
+seek 1036
+r16
+reopen
+seek 1037
+r8
+tell

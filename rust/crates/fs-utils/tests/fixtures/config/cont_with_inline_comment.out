@@ -1,0 +1,3 @@
+KEYS 1
+K[a] V[1\ncont\nnext] L0
+OUT[a = 1\ncont\nnext\n]

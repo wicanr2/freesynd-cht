@@ -1,0 +1,13 @@
+open good=1
+seek 5000 =>  good=1
+tell => 5000 good=1
+r8 => 0 good=0
+tell => -1 good=0
+seek 10 =>  good=0
+tell => -1 good=0
+r8 => 0 good=0
+reopen =>  good=1
+seek 5000 =>  good=1
+seek 10 =>  good=1
+tell => 10 good=1
+r8 => 10 good=1

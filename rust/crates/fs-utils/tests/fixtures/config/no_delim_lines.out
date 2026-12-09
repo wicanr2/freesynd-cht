@@ -1,0 +1,4 @@
+KEYS 2
+K[a] V[1\nmore junk] L1
+K[b] V[2] L2
+OUT[junk line\na = 1\nmore junk\nb = 2\n]

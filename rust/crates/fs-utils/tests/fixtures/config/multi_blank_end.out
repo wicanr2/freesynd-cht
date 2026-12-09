@@ -1,0 +1,4 @@
+KEYS 2
+K[a] V[1] L0
+K[b] V[2] L3
+OUT[a=1\n\n\nb=2\n\n\n]

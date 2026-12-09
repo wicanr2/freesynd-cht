@@ -1,0 +1,9 @@
+a = first
+  second
+  third
+
+b = x
+c = y
+# note
+  z
+d = last

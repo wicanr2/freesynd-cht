@@ -1,0 +1,15 @@
+[package]
+name = "fs-worklist"
+description = "docs/rust-remake/worklist.json 的檢查與產生工具"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+
+[lints]
+workspace = true

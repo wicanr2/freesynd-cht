@@ -1,0 +1,20 @@
+seek 134
+rstr
+tell
+reopen
+seek 134
+rstrn 601 1
+tell
+reopen
+seek 134
+rstrn 255 0
+reopen
+seek 134
+rstrn 256 0
+reopen
+seek 134
+rstrn 257 0
+reopen
+seek 134
+rstrn 513 1
+tell

@@ -1,0 +1,15 @@
+open good=1
+seek 15 =>  good=1
+r8b => true good=1
+r8b => false good=1
+seek 0 =>  good=1
+r8b => true good=1
+seek 17 =>  good=1
+rf => 3fc00000 good=1
+seek 21 =>  good=1
+rd => c002000000000000 good=1
+seek 29 =>  good=1
+rf => 7fc00000 good=1
+seek 17 =>  good=1
+rf => 3fc00000 good=1
+rd => c002000000000000 good=1

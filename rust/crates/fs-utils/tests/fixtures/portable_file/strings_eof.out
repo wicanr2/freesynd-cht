@@ -1,0 +1,40 @@
+open good=1
+seek 1030 =>  good=1
+rstrn 100 0 => 7:\x00\x00\x00\x00\x00\xbe\xef good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1030 =>  good=1
+rstrn 100 1 => 7:\x00\x00\x00\x00\x00\xbe\xef good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1036 =>  good=1
+rstrn 5 0 => 1:\xef good=0
+reopen =>  good=1
+seek 1030 =>  good=1
+rstrn 0 0 => 0: good=1
+tell => 1030 good=1
+reopen =>  good=1
+seek 1030 =>  good=1
+rstrn 0 1 => 0: good=1
+reopen =>  good=1
+seek 62 =>  good=1
+rstr => 0: good=0
+tell => -1 good=0
+rstr => 0: good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1030 =>  good=1
+rstr => 0: good=0
+tell => -1 good=0
+rstr => 0: good=0
+reopen =>  good=1
+seek 1036 =>  good=1
+rstr => 1:\xef good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1037 =>  good=1
+rstr => 0: good=0
+tell => -1 good=0
+reopen =>  good=1
+seek 1037 =>  good=1
+rstrn 3 1 => 0: good=0

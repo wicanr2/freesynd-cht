@@ -1,0 +1,4 @@
+KEYS 2
+K[k] V[v1\nv2] L0
+K[x] V[1] L3
+OUT[k = v1\nv2\n\n  v3\nx = 1\n]

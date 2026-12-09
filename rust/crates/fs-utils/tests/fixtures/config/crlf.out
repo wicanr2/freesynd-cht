@@ -1,0 +1,5 @@
+KEYS 3
+K[a] V[1] L0
+K[b] V[two words] L1
+K[c] V[3] L4
+OUT[a = 1\r\nb = two words\r\n\r\n\r\nc = 3\r\n]

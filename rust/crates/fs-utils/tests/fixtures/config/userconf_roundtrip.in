@@ -1,0 +1,3 @@
+fullscreen = true
+sound_volume = 100
+save_data_dir = /tmp/x

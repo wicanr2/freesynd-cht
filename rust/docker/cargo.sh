@@ -13,9 +13,11 @@
 #   FSR_CPUS / FSR_MEM / FSR_TIMEOUT  資源與時間上限，預設 4 / 12g / 3600 秒
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)            # freesynd-cht
-CACHE=${FSR_CACHE:-$(cd "$ROOT/.." && pwd)/.rs-cache}
-SYND_DATA=${SYND_DATA:-$(cd "$ROOT/.." && pwd)/freesynd/synd-data}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)            # freesynd-cht 或它的 worktree
+# 快取與原版資料以主 repo 為準，worktree 內執行也共用同一份。
+MAIN=$(dirname "$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)")
+CACHE=${FSR_CACHE:-$(cd "$MAIN/.." && pwd)/.rs-cache}
+SYND_DATA=${SYND_DATA:-$(cd "$MAIN/.." && pwd)/freesynd/synd-data}
 NET=none
 TGT=main
 XVFB=0

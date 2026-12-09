@@ -1,0 +1,4 @@
+KEYS 2
+K[a] V[v] L0
+K[b] V[w] L1
+OUT[a\t=\tv\t\n\x0bb\x0c=\x0bw\x0c\n]

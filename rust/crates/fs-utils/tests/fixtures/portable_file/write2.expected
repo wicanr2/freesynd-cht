@@ -1,0 +1,9 @@
+open good=1
+off=20 good=1
+seek4 off=4 good=1
+w16 off=6
+skip2+w8 off=9
+rewind3+w8 off=7
+seek30+w8 off=31 good=1
+seek-1 off=-1 good=0
+after fail good=0

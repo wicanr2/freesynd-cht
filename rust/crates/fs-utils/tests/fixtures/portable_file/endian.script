@@ -1,0 +1,16 @@
+seek 100
+le
+r16
+r32
+r64
+be
+seek 100
+r16
+r32
+r64
+sys
+seek 130
+r32
+le
+seek 130
+r32

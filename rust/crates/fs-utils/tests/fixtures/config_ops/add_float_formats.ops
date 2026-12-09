@@ -1,0 +1,14 @@
+add_d	x	1234567.0
+add_d	y	0.00001
+add_f	z	0.1
+add_d	w	100000
+add_d	v	999999.5
+add_d	u	-2.5
+add_f	t	0.9
+add_d	s	1e100
+add_d	r	123456.5
+add_d	q	0.0001
+add_d	p	0.30000000000000004
+add_d	o	1e-5
+add_f	n	16777216
+add_d	m	3.14159265358979
