@@ -1,13 +1,71 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! winit 事件迴圈與 [`System`] 實作。對應 C++ `SystemSDL` 與 `BaseApp::run`。
+//!
+//! # 啟動順序
+//!
+//! 建好視窗與繪圖後，先以 [`Application::audio`] 取得混音來源並開啟 cpal 音訊裝置，再以
+//! [`Application::on_audio_device`] 告知是否成功，最後才呼叫 [`Application::init`]。C++ 的
+//! `SystemSDL::initialize` 也是先 `audio_->init()`，`BaseApp::initialize` 之後才載入音效；
+//! game 層據此決定要不要初始化混音器（沒有裝置時無聲略過）。
+//!
+//! # 自動化試玩（環境變數）
+//!
+//! [`RunConfig::apply_env`] 讀下列環境變數，給 headless 測試與試玩腳本用。桌面主程式在建好
+//! `RunConfig` 後呼叫它。
+//!
+//! | 變數 | 意義 |
+//! |---|---|
+//! | `FSR_EXIT_AFTER=N` | 跑滿 N 幀後結束 |
+//! | `FSR_DUMP=<檔>` | 在第 `FSR_EXIT_AFTER - 1` 幀（沒設時第 4 幀，至少第 1 幀）把畫布存成 PNG |
+//! | `FSR_SCRIPT=<檔>` | 依輸入腳本在指定幀送出輸入事件、存畫布、結束 |
+//! | `FSR_FIXED_DT=<毫秒>` | 固定每幀經過的時間，不看實際時鐘。腳本的幀號因此對應確定的遊戲時間 |
+//!
+//! 幀號從 1 起算，第 N 幀指第 N 次呼叫 [`Application::on_frame`]。
+//!
+//! # 輸入腳本格式
+//!
+//! 純文字 UTF-8，一行一個指令：`<幀號> <指令> [參數...]`。空行與 `#` 開頭的行略過。
+//! 同一幀可以有多行，依檔案順序執行；幀號不必遞增排列（載入時依幀號穩定排序）。
+//! 第 N 幀的輸入事件在該幀的 tick 之前送出（與真實輸入相同：C++ 迴圈先 `pumpEvents` 再 `handleTick`）；
+//! `dump` 與 `exit` 在該幀繪製之後執行。
+//!
+//! 滑鼠座標一律是邏輯畫布座標（640 × 400、480 或 768，與顯示設定檔相同），不是視窗像素。
+//!
+//! | 指令 | 送出的引擎事件 |
+//! |---|---|
+//! | `move X Y` | `MouseMotion`（帶目前按住的按鈕） |
+//! | `down X Y [left\|middle\|right]` | `MouseDown`，預設左鍵；先把游標位置設到 (X, Y)，不送 `MouseMotion` |
+//! | `up X Y [left\|middle\|right]` | `MouseUp` |
+//! | `click X Y [left\|middle\|right]` | 同一幀依序 `move`、`down`、`up` |
+//! | `keydown 名稱` | `KeyDown`，名稱為 `KeyCode` 的變體名，例如 `Escape`、`Return`、`F1`、`A`、`Key3`、`PageUp` |
+//! | `keyup 名稱` | `KeyUp` |
+//! | `key 名稱` | 同一幀 `keydown`、`keyup` |
+//! | `text 字串` | 每個字元一個 `KeyDown(Text)`（同 IME 提交）；只在遊戲開啟文字輸入時送出，否則記錄警告並略過。字串取指令之後到行尾，可含空白與中文 |
+//! | `mods [shift] [ctrl] [alt]` | 設定之後事件帶的修飾鍵（`mods` 不帶參數表示全部放開）。只改狀態，不送事件 |
+//! | `quit` | `Quit`（等同關閉視窗） |
+//! | `dump 檔名` | 本幀繪製後把畫布（含游標）存成 PNG |
+//! | `exit` | 本幀繪製後結束程式 |
+//!
+//! 範例：
+//!
+//! ```text
+//! # 跳過片頭，F1 進公司設定
+//! 30 key Space
+//! 60 key Return
+//! 120 key F1
+//! 200 click 330 105
+//! 205 text 極道Corp
+//! 230 dump /out/conf.png
+//! 231 exit
+//! ```
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 use fs_engine::app::Application;
 use fs_engine::common::{DisplayProfile, Lang, Point2D};
-use fs_engine::io::keys::KeyCode;
+use fs_engine::io::keys::{Key, KeyCode, key_mod, mouse_button};
 use fs_engine::system::{CursorKind, Event, System};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
@@ -34,6 +92,10 @@ pub struct RunConfig {
     pub exit_after_frames: Option<u64>,
     /// 在第 N 幀（從 1 起算）把畫布存成 PNG（對拍用）。
     pub dump_canvas: Option<(u64, PathBuf)>,
+    /// 輸入腳本，見模組說明。
+    pub script: Option<InputScript>,
+    /// 固定每幀經過的毫秒數；None 表示看實際時鐘。
+    pub fixed_frame_ms: Option<u32>,
 }
 
 impl RunConfig {
@@ -46,7 +108,217 @@ impl RunConfig {
             cursor_png: None,
             exit_after_frames: None,
             dump_canvas: None,
+            script: None,
+            fixed_frame_ms: None,
         }
+    }
+
+    /// 讀 `FSR_EXIT_AFTER`、`FSR_DUMP`、`FSR_SCRIPT`、`FSR_FIXED_DT`，見模組說明。腳本讀取或解析失敗時回傳錯誤。
+    pub fn apply_env(&mut self) -> Result<(), String> {
+        if let Some(n) = std::env::var("FSR_EXIT_AFTER").ok().and_then(|s| s.trim().parse::<u64>().ok()) {
+            self.exit_after_frames = Some(n);
+        }
+        if let Ok(path) = std::env::var("FSR_DUMP") {
+            let n = self.exit_after_frames.unwrap_or(5).saturating_sub(1).max(1);
+            self.dump_canvas = Some((n, PathBuf::from(path)));
+        }
+        if let Some(ms) = std::env::var("FSR_FIXED_DT").ok().and_then(|s| s.trim().parse::<u32>().ok())
+            && ms > 0
+        {
+            self.fixed_frame_ms = Some(ms);
+        }
+        if let Ok(path) = std::env::var("FSR_SCRIPT") {
+            self.script = Some(InputScript::load(Path::new(&path))?);
+        }
+        Ok(())
+    }
+}
+
+/// 腳本指令的滑鼠按鈕。
+fn parse_button(s: Option<&str>) -> Result<u8, String> {
+    match s {
+        None | Some("left") => Ok(mouse_button::LEFT),
+        Some("middle") => Ok(mouse_button::MIDDLE),
+        Some("right") => Ok(mouse_button::RIGHT),
+        Some(o) => Err(format!("不認得的滑鼠按鈕 `{o}`")),
+    }
+}
+
+/// `KeyCode` 變體名轉回鍵碼。
+pub fn key_code_from_name(name: &str) -> Option<KeyCode> {
+    use KeyCode::*;
+    let k = match name {
+        "Unknown" => Unknown,
+        "Escape" => Escape,
+        "Backspace" => Backspace,
+        "Space" => Space,
+        "Return" => Return,
+        "Up" => Up,
+        "Down" => Down,
+        "Right" => Right,
+        "Left" => Left,
+        "Insert" => Insert,
+        "Home" => Home,
+        "End" => End,
+        "PageUp" => PageUp,
+        "PageDown" => PageDown,
+        "Delete" => Delete,
+        "Plus" => Plus,
+        "Minus" => Minus,
+        "Ctrl" => Ctrl,
+        "Tab" => Tab,
+        _ => {
+            if let Some(n) = name.strip_prefix('F').and_then(|d| d.parse::<u8>().ok()) {
+                return KeyCode::function(n);
+            }
+            if let Some(d) = name.strip_prefix("Key") {
+                let mut it = d.chars();
+                return match (it.next(), it.next()) {
+                    (Some(c), None) => KeyCode::digit(c),
+                    _ => None,
+                };
+            }
+            let mut it = name.chars();
+            return match (it.next(), it.next()) {
+                (Some(c), None) if c.is_ascii_uppercase() => KeyCode::letter(c),
+                _ => None,
+            };
+        }
+    };
+    Some(k)
+}
+
+/// 一個腳本指令。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScriptCommand {
+    Move { x: i32, y: i32 },
+    Down { x: i32, y: i32, button: u8 },
+    Up { x: i32, y: i32, button: u8 },
+    Click { x: i32, y: i32, button: u8 },
+    KeyDown(KeyCode),
+    KeyUp(KeyCode),
+    Key(KeyCode),
+    Text(String),
+    Mods(i32),
+    Quit,
+    Dump(PathBuf),
+    Exit,
+}
+
+/// 輸入腳本：依幀號排序的指令。格式見模組說明。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InputScript {
+    steps: Vec<(u64, ScriptCommand)>,
+    next: usize,
+}
+
+impl InputScript {
+    /// 讀檔並解析。
+    pub fn load(path: &Path) -> Result<InputScript, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("讀不到輸入腳本 {}：{e}", path.display()))?;
+        InputScript::parse(&text).map_err(|e| format!("{}：{e}", path.display()))
+    }
+
+    /// 解析腳本文字。錯誤訊息帶行號。
+    pub fn parse(text: &str) -> Result<InputScript, String> {
+        let mut steps = Vec::new();
+        for (ln, raw) in text.lines().enumerate() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let err = |m: String| format!("第 {} 行：{m}", ln + 1);
+            let (frame_s, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+            let frame: u64 = frame_s.parse().map_err(|_| err(format!("幀號 `{frame_s}` 不是正整數")))?;
+            if frame == 0 {
+                return Err(err("幀號從 1 起算".into()));
+            }
+            let rest = rest.trim_start();
+            let (cmd, args_s) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+            let args: Vec<&str> = args_s.split_whitespace().collect();
+            let xy = |args: &[&str]| -> Result<(i32, i32), String> {
+                match (args.first().map(|s| s.parse::<i32>()), args.get(1).map(|s| s.parse::<i32>())) {
+                    (Some(Ok(x)), Some(Ok(y))) => Ok((x, y)),
+                    _ => Err(err(format!("`{cmd}` 需要兩個整數座標"))),
+                }
+            };
+            let key = |args: &[&str]| -> Result<KeyCode, String> {
+                let name = args.first().ok_or_else(|| err(format!("`{cmd}` 需要按鍵名稱")))?;
+                key_code_from_name(name).ok_or_else(|| err(format!("不認得的按鍵 `{name}`")))
+            };
+            let c = match cmd {
+                "move" => {
+                    let (x, y) = xy(&args)?;
+                    ScriptCommand::Move { x, y }
+                }
+                "down" | "up" | "click" => {
+                    let (x, y) = xy(&args)?;
+                    let button = parse_button(args.get(2).copied()).map_err(err)?;
+                    match cmd {
+                        "down" => ScriptCommand::Down { x, y, button },
+                        "up" => ScriptCommand::Up { x, y, button },
+                        _ => ScriptCommand::Click { x, y, button },
+                    }
+                }
+                "keydown" => ScriptCommand::KeyDown(key(&args)?),
+                "keyup" => ScriptCommand::KeyUp(key(&args)?),
+                "key" => ScriptCommand::Key(key(&args)?),
+                "text" => {
+                    if args_s.is_empty() {
+                        return Err(err("`text` 需要字串".into()));
+                    }
+                    ScriptCommand::Text(args_s.to_string())
+                }
+                "mods" => {
+                    let mut m = key_mod::NONE;
+                    for a in &args {
+                        m |= match *a {
+                            "shift" => key_mod::LSHIFT,
+                            "ctrl" => key_mod::LCTRL,
+                            "alt" => key_mod::LALT,
+                            o => return Err(err(format!("不認得的修飾鍵 `{o}`"))),
+                        };
+                    }
+                    ScriptCommand::Mods(m)
+                }
+                "quit" => ScriptCommand::Quit,
+                "dump" => {
+                    if args_s.is_empty() {
+                        return Err(err("`dump` 需要檔名".into()));
+                    }
+                    ScriptCommand::Dump(PathBuf::from(args_s.trim()))
+                }
+                "exit" => ScriptCommand::Exit,
+                o => return Err(err(format!("不認得的指令 `{o}`"))),
+            };
+            steps.push((frame, c));
+        }
+        // 穩定排序：同一幀保持檔案順序
+        steps.sort_by_key(|(f, _)| *f);
+        Ok(InputScript { steps, next: 0 })
+    }
+
+    /// 全部指令（已依幀號排序）。
+    pub fn steps(&self) -> &[(u64, ScriptCommand)] {
+        &self.steps
+    }
+
+    /// 取出幀號不大於 `frame` 且尚未執行的指令。
+    fn take_until(&mut self, frame: u64) -> Vec<ScriptCommand> {
+        let mut out = Vec::new();
+        while let Some((f, c)) = self.steps.get(self.next) {
+            if *f > frame {
+                break;
+            }
+            out.push(c.clone());
+            self.next += 1;
+        }
+        out
+    }
+
+    /// 是否還有沒執行的指令。
+    pub fn is_finished(&self) -> bool {
+        self.next >= self.steps.len()
     }
 }
 
@@ -238,13 +510,87 @@ impl<A: Application> Runner<A> {
         el.exit();
     }
 
+    /// 把游標放到畫布座標 (x, y)，同時更新視窗座標，讓 `mouse_pos` 一致。
+    fn script_set_cursor(&mut self, x: i32, y: i32) -> (i32, i32) {
+        let l = self.sys.layout;
+        let gx = x.clamp(0, (l.game_w - 1).max(0));
+        let gy = y.clamp(0, (l.game_h - 1).max(0));
+        let (wx, wy) = l.game_to_window(gx, gy);
+        self.sys.input.window_mouse = (wx as f64, wy as f64);
+        self.sys.input.cursor_x = gx;
+        self.sys.input.cursor_y = gy;
+        (gx, gy)
+    }
+
+    /// 執行一個腳本指令：輸入類立即送給 App，`dump` 與 `exit` 留到本幀繪製後。
+    fn run_script_command(&mut self, c: ScriptCommand, post: &mut Vec<ScriptCommand>) {
+        let mods = self.sys.input.key_mods;
+        match c {
+            ScriptCommand::Move { x, y } => {
+                let (x, y) = self.script_set_cursor(x, y);
+                let state = self.sys.input.buttons;
+                self.app.on_event(&mut self.sys, Event::MouseMotion { x, y, state, key_mods: mods });
+            }
+            ScriptCommand::Down { x, y, button } => {
+                let (x, y) = self.script_set_cursor(x, y);
+                self.sys.input.buttons |= 1u32 << (button - 1);
+                self.app.on_event(&mut self.sys, Event::MouseDown { x, y, button, key_mods: mods });
+            }
+            ScriptCommand::Up { x, y, button } => {
+                let (x, y) = self.script_set_cursor(x, y);
+                self.sys.input.buttons &= !(1u32 << (button - 1));
+                self.app.on_event(&mut self.sys, Event::MouseUp { x, y, button, key_mods: mods });
+            }
+            ScriptCommand::Click { x, y, button } => {
+                self.run_script_command(ScriptCommand::Move { x, y }, post);
+                self.run_script_command(ScriptCommand::Down { x, y, button }, post);
+                self.run_script_command(ScriptCommand::Up { x, y, button }, post);
+            }
+            ScriptCommand::KeyDown(k) => {
+                self.app.on_event(&mut self.sys, Event::KeyDown { key: Key::code(k), key_mods: mods });
+            }
+            ScriptCommand::KeyUp(k) => {
+                self.app.on_event(&mut self.sys, Event::KeyUp { key: Key::code(k), key_mods: mods });
+            }
+            ScriptCommand::Key(k) => {
+                self.run_script_command(ScriptCommand::KeyDown(k), post);
+                self.run_script_command(ScriptCommand::KeyUp(k), post);
+            }
+            ScriptCommand::Text(s) => {
+                if !self.sys.input.text_enabled {
+                    log::warn!(target: "Runner", "腳本第 {} 幀的 text「{s}」被略過：遊戲沒有開啟文字輸入", self.frames + 1);
+                    return;
+                }
+                for ch in s.chars().filter(|c| !c.is_control()) {
+                    self.app.on_event(&mut self.sys, Event::KeyDown { key: Key::text(ch as u32), key_mods: mods });
+                }
+            }
+            ScriptCommand::Mods(m) => self.sys.input.key_mods = m,
+            ScriptCommand::Quit => self.app.on_event(&mut self.sys, Event::Quit),
+            ScriptCommand::Dump(_) | ScriptCommand::Exit => post.push(c),
+        }
+    }
+
     fn frame(&mut self, el: &ActiveEventLoop) {
         let now = self.sys.ticks();
-        let diff = now.wrapping_sub(self.last_tick);
+        let diff = match self.cfg.fixed_frame_ms {
+            Some(ms) => ms,
+            None => now.wrapping_sub(self.last_tick),
+        };
         self.app.on_mouse_down_timer(&mut self.sys, diff);
         let events = std::mem::take(&mut self.pending);
         for ev in events {
             self.app.on_event(&mut self.sys, ev);
+        }
+        // 腳本：只在本幀會繪製時取出第 frames + 1 幀的指令，避免 diff 為 0 的空轉吃掉指令
+        let mut post = Vec::new();
+        if diff != 0
+            && let Some(mut script) = self.cfg.script.take()
+        {
+            for c in script.take_until(self.frames + 1) {
+                self.run_script_command(c, &mut post);
+            }
+            self.cfg.script = Some(script);
         }
         if !self.app.is_running() || self.sys.quit {
             el.exit();
@@ -277,9 +623,24 @@ impl<A: Application> Runner<A> {
                 Err(e) => log::error!(target: "Runner", "存畫布失敗：{e}"),
             }
         }
+        let mut exit = false;
+        for c in post {
+            match c {
+                ScriptCommand::Dump(path) => match self.app.canvas_mut().save_png(&path) {
+                    Ok(()) => log::info!(target: "Runner", "第 {} 幀畫布已存到 {}", self.frames, path.display()),
+                    Err(e) => log::error!(target: "Runner", "存畫布 {} 失敗：{e}", path.display()),
+                },
+                ScriptCommand::Exit => exit = true,
+                _ => {}
+            }
+        }
         if let Some(p) = &mut self.presenter {
             let vp = self.sys.layout.viewport;
             p.present(self.app.canvas_mut(), vp);
+        }
+        if exit {
+            log::info!(target: "Runner", "腳本要求在第 {} 幀結束", self.frames);
+            el.exit();
         }
         if let Some(max) = self.cfg.exit_after_frames
             && self.frames >= max
@@ -326,11 +687,13 @@ impl<A: Application> ApplicationHandler for Runner<A> {
         }
         if !self.initialized {
             self.initialized = true;
-            if let Err(e) = self.app.init(&mut self.sys) {
-                return self.fail(el, e.0);
-            }
+            // 先開音訊裝置再 init，見模組說明的啟動順序
             if let Some(src) = self.app.audio() {
                 self.audio = audio::start(src);
+            }
+            self.app.on_audio_device(self.audio.is_some());
+            if let Err(e) = self.app.init(&mut self.sys) {
+                return self.fail(el, e.0);
             }
             self.last_tick = self.sys.ticks();
         }
@@ -425,4 +788,76 @@ pub fn run_on<A: Application>(event_loop: EventLoop<()>, app: A, cfg: RunConfig)
 pub fn run<A: Application>(app: A, cfg: RunConfig) -> Result<(), String> {
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     run_on(event_loop, app, cfg)
+}
+
+#[cfg(test)]
+mod script_tests {
+    use super::*;
+
+    #[test]
+    fn parse_all_commands() {
+        let s = InputScript::parse(
+            "# 註解\n\n5 key Escape\n3 move 10 20\n3 click 1 2 right\n7 text 極道 Corp\n8 mods shift ctrl\n9 dump /out/a.png\n9 exit\n4 keydown F10\n4 keyup Key3\n2 down 5 6\n2 up 5 6 middle\n10 quit\n11 key A\n",
+        )
+        .unwrap();
+        let st: Vec<_> = s.steps().to_vec();
+        assert_eq!(
+            st,
+            vec![
+                (2, ScriptCommand::Down { x: 5, y: 6, button: mouse_button::LEFT }),
+                (2, ScriptCommand::Up { x: 5, y: 6, button: mouse_button::MIDDLE }),
+                (3, ScriptCommand::Move { x: 10, y: 20 }),
+                (3, ScriptCommand::Click { x: 1, y: 2, button: mouse_button::RIGHT }),
+                (4, ScriptCommand::KeyDown(KeyCode::F10)),
+                (4, ScriptCommand::KeyUp(KeyCode::Key3)),
+                (5, ScriptCommand::Key(KeyCode::Escape)),
+                (7, ScriptCommand::Text("極道 Corp".into())),
+                (8, ScriptCommand::Mods(key_mod::LSHIFT | key_mod::LCTRL)),
+                (9, ScriptCommand::Dump(PathBuf::from("/out/a.png"))),
+                (9, ScriptCommand::Exit),
+                (10, ScriptCommand::Quit),
+                (11, ScriptCommand::Key(KeyCode::A)),
+            ]
+        );
+    }
+
+    #[test]
+    fn take_until_consumes_once() {
+        let mut s = InputScript::parse("1 key A\n3 key B\n3 key C\n").unwrap();
+        assert_eq!(s.take_until(1), vec![ScriptCommand::Key(KeyCode::A)]);
+        assert!(s.take_until(2).is_empty());
+        assert_eq!(s.take_until(5).len(), 2);
+        assert!(s.is_finished());
+        assert!(s.take_until(9).is_empty());
+    }
+
+    #[test]
+    fn parse_errors_carry_line_number() {
+        let e = InputScript::parse("1 key A\nx key B\n").unwrap_err();
+        assert!(e.contains("第 2 行"), "{e}");
+        assert!(InputScript::parse("0 key A").is_err());
+        assert!(InputScript::parse("1 key NoSuchKey").is_err());
+        assert!(InputScript::parse("1 move 3").is_err());
+        assert!(InputScript::parse("1 down 3 4 side").is_err());
+        assert!(InputScript::parse("1 text").is_err());
+        assert!(InputScript::parse("1 fly").is_err());
+    }
+
+    #[test]
+    fn key_names_cover_keycodes() {
+        for (n, k) in [
+            ("F1", KeyCode::F1),
+            ("F12", KeyCode::F12),
+            ("Z", KeyCode::Z),
+            ("Key0", KeyCode::Key0),
+            ("PageDown", KeyCode::PageDown),
+            ("Return", KeyCode::Return),
+            ("Plus", KeyCode::Plus),
+        ] {
+            assert_eq!(key_code_from_name(n), Some(k), "{n}");
+        }
+        assert_eq!(key_code_from_name("a"), None);
+        assert_eq!(key_code_from_name("F13"), None);
+        assert_eq!(key_code_from_name("Key5"), None);
+    }
 }

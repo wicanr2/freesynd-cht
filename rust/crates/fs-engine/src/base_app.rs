@@ -364,6 +364,10 @@ pub trait AppHooks: MenuAudio {
         None
     }
 
+    /// 平台層開啟音訊裝置的結果，在 [`initialize_engine`](Self::initialize_engine) 之前呼叫。
+    /// 見 [`Application::on_audio_device`]。
+    fn on_audio_device(&mut self, _opened: bool) {}
+
     /// 程式被切到背景（Android）。
     fn on_suspend(&mut self, _app: &mut AppContext, _sys: &mut dyn System) {}
 }
@@ -543,6 +547,10 @@ impl<G: AppHooks> Application for BaseApp<G> {
 
     fn audio(&mut self) -> Option<SharedAudio> {
         self.game.audio()
+    }
+
+    fn on_audio_device(&mut self, opened: bool) {
+        self.game.on_audio_device(opened);
     }
 
     fn on_suspend(&mut self, sys: &mut dyn System) {

@@ -32,9 +32,15 @@ pub trait Application {
     /// 對應 `BaseApp::isRunning`。
     fn is_running(&self) -> bool;
     /// 音訊來源；平台層在音訊執行緒呼叫。沒有音訊時回傳 None。
+    ///
+    /// 平台層在 [`init`](Self::init) 之前取得它並開啟音訊裝置（C++ `SystemSDL::initialize` 的 `audio_->init()`
+    /// 也在 `BaseApp::initialize` 載入音效之前），再以 [`on_audio_device`](Self::on_audio_device) 告知結果。
     fn audio(&mut self) -> Option<crate::sound::SharedAudio> {
         None
     }
+    /// 平台層嘗試開啟音訊裝置後、[`init`](Self::init) 之前呼叫一次。`opened` 為假表示沒有裝置或串流開不起來，
+    /// 對應 C++ `audio_->init()` 失敗（之後的音效與音樂無聲略過）。[`audio`](Self::audio) 回傳 None 時也以假呼叫。
+    fn on_audio_device(&mut self, _opened: bool) {}
     /// 切到背景（Android、行動平台）前呼叫，讓遊戲存檔。
     fn on_suspend(&mut self, _sys: &mut dyn System) {}
 }

@@ -5,42 +5,50 @@
 //! 由 game 層的狀態 `G` 持有（ADR 0005）。框架只需要其中幾個動作，所以定義成 [`MenuAudio`]，
 //! 由 `G` 實作並委派給真正的 Manager；框架的泛用函式以 `G: MenuAudio` 取得。
 //!
-//! 數值常數（樣本編號、曲目編號）與 C++ 相同。`sound` 模組移植完成後，曲目可改用那邊的列舉，
-//! 這裡的常數只是數值對照。
+//! 樣本庫、樣本編號、曲目編號都指向 `sound` 模組的定義；這裡只留選單框架慣用的別名。
 
-/// 樣本庫，對應 C++ `SampleType`。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SampleType {
-    /// 片頭樣本（`ISNDS-0`、`ISNDS-1`），`SoundManager::playIntro`。
-    Intro,
-    /// 遊戲樣本（`SOUND-0`、`SOUND-1`），`SoundManager::play`。
-    Game,
-}
+use crate::sound::{InGameSample, MusicSong};
 
-/// 不播音效，對應 C++ `kNoSound`。
-pub const NO_SOUND: usize = 9999;
+/// 樣本庫，對應 C++ `SampleType`。即 [`crate::sound::SampleType`]。
+pub use crate::sound::SampleType;
 
-/// 選單上升音效，對應 C++ `InGameSample::MENU_UP`。
-pub const MENU_UP: usize = 20;
-/// 切換選單音效，對應 C++ `InGameSample::MENU_CHANGE`。轉場 FLI 的第 1 格播放。
-pub const MENU_CHANGE: usize = 21;
+/// 不播音效，對應 C++ `kNoSound`。即 [`crate::sound::NO_SOUND`]。
+pub use crate::sound::NO_SOUND;
 
-/// 曲目編號，數值同 C++ `MusicManager::MusicSong`。
+/// 選單上升音效，對應 C++ `InGameSample::MENU_UP`（[`InGameSample::MenuUp`]）。
+pub const MENU_UP: usize = InGameSample::MenuUp as i32 as usize;
+/// 切換選單音效，對應 C++ `InGameSample::MENU_CHANGE`（[`InGameSample::MenuChange`]）。轉場 FLI 的第 1 格播放。
+pub const MENU_CHANGE: usize = InGameSample::MenuChange as i32 as usize;
+
+/// 曲目編號，數值同 C++ `MusicManager::MusicSong`（[`MusicSong`] 的判別值）。
 pub type MusicSongId = i32;
 /// 對應 `kMusicSongNoSong`。
-pub const MUSIC_SONG_NO_SONG: MusicSongId = -1;
+pub const MUSIC_SONG_NO_SONG: MusicSongId = MusicSong::NoSong as i32;
 /// 對應 `kMusicSongIntro`。
-pub const MUSIC_SONG_INTRO: MusicSongId = 0;
+pub const MUSIC_SONG_INTRO: MusicSongId = MusicSong::Intro as i32;
 /// 對應 `kMusicSongAssassinate`。
-pub const MUSIC_SONG_ASSASSINATE: MusicSongId = 1;
+pub const MUSIC_SONG_ASSASSINATE: MusicSongId = MusicSong::Assassinate as i32;
 /// 對應 `kMusicSongDanger`。
-pub const MUSIC_SONG_DANGER: MusicSongId = 2;
+pub const MUSIC_SONG_DANGER: MusicSongId = MusicSong::Danger as i32;
 /// 對應 `kMusicSongGameCompleted`。
-pub const MUSIC_SONG_GAME_COMPLETED: MusicSongId = 3;
+pub const MUSIC_SONG_GAME_COMPLETED: MusicSongId = MusicSong::GameCompleted as i32;
 /// 對應 `kMusicSongMissionFailed`。
-pub const MUSIC_SONG_MISSION_FAILED: MusicSongId = 4;
+pub const MUSIC_SONG_MISSION_FAILED: MusicSongId = MusicSong::MissionFailed as i32;
 /// 對應 `kMusicSongMissionCompleted`。
-pub const MUSIC_SONG_MISSION_COMPLETED: MusicSongId = 5;
+pub const MUSIC_SONG_MISSION_COMPLETED: MusicSongId = MusicSong::MissionCompleted as i32;
+
+/// 曲目編號轉回 [`MusicSong`]；不認得的值為 [`MusicSong::NoSong`]。
+pub fn music_song_from_id(id: MusicSongId) -> MusicSong {
+    match id {
+        0 => MusicSong::Intro,
+        1 => MusicSong::Assassinate,
+        2 => MusicSong::Danger,
+        3 => MusicSong::GameCompleted,
+        4 => MusicSong::MissionFailed,
+        5 => MusicSong::MissionCompleted,
+        _ => MusicSong::NoSong,
+    }
+}
 
 /// 選單框架用到的音效與音樂動作。每個函式對應的 C++ 呼叫寫在說明裡。
 pub trait MenuAudio {
