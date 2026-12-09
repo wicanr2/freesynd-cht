@@ -5,7 +5,6 @@
   "items": [
     {"id":"ver-decode-hashes","layer":"verification","group":"engine-menus","title":"FLI 解碼與 C++ 參考版雜湊一致（sprite、tile、調色盤、動畫、logo 已由 fs-engine gfx::oracle_tests 對拍通過）；字型繪製尚無 C++ 對拍","verify":{"kind":"manual","note":"完成後綁 rust/tests 的 oracle 雜湊測試名稱"}},
     {"id":"ver-menu-pixels","layer":"verification","group":"engine-menus","title":"主選單等非戰場畫面與 C++ 畫布逐像素一致","verify":{"kind":"manual","note":"完成後綁 docs/rust-remake/oracle 報告"}},
-    {"id":"ver-sim-oracle","layer":"verification","group":"kernel-sim","title":"固定種子下任務逐 tick 狀態與 C++ 一致","verify":{"kind":"manual","note":"kernel-ticks 第 1、2、10 關逐 tick 一致；含 sim_tests 中被略過的 instant_impact_weapons_hit_target_and_use_ammo（霰彈槍命中）以 C++ 判定"}},
     {"id":"ver-playthrough","layer":"verification","group":"game","title":"玩家路徑：主選單、簡報、隊伍、戰場、結算、存讀檔","verify":{"kind":"manual"}},
     {"id":"plat-linux","layer":"platform","group":"platform","title":"Linux AppImage","verify":{"kind":"manual"}},
     {"id":"plat-windows","layer":"platform","group":"platform","title":"Windows zip（mingw 交叉編譯，Wine 驗證）","verify":{"kind":"manual","note":"測試畫面已在 Wine 跑通（lavapipe Vulkan），遊戲本體待驗"}},
@@ -16,6 +15,7 @@
     {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}},
     {"id":"feat-touch-snapshot","layer":"feature","group":"android","title":"引擎與 game 層每幀產生 TouchSnapshot（fs-touch 報告第 7 節各畫面的可點區與熱鍵）","verify":{"kind":"absent","paths":["rust/crates/fs-game/src"],"pattern":"TouchSnapshot"}},
     {"id":"feat-touch-charset","layer":"feature","group":"android","title":"覆蓋層標籤缺字 ☰ ✎ 音 樂 棄 閉：補進 tools/charset.txt 並重產字型，或改用字集內的標籤","verify":{"kind":"manual"}},
-    {"id":"fix-debrief-cjk-overlap","layer":"feature","group":"game","title":"結算畫面中文標籤放大兩倍後列距 14 像素互相重疊（C++ 中文版三個分支同樣）：比照研究畫面改單倍大小，英文畫面維持與 C++ 一致","verify":{"kind":"manual","note":"debrief_menu.rs；修正後登記刻意差異"}}
+    {"id":"fix-debrief-cjk-overlap","layer":"feature","group":"game","title":"結算畫面中文標籤放大兩倍後列距 14 像素互相重疊（C++ 中文版三個分支同樣）：比照研究畫面改單倍大小，英文畫面維持與 C++ 一致","verify":{"kind":"manual","note":"debrief_menu.rs；修正後登記刻意差異"}},
+    {"id":"ver-sim-oracle-gaps","layer":"verify","group":"kernel-sim","title":"逐 tick 對拍尚未涵蓋的路徑：火車、全隊陣亡導致任務失敗、說服點數不足時說服警察或守衛；軌跡每 tick 加上 checkObjectives、incrMissionDuration、updateAllIPA","verify":{"kind":"manual","note":"rust/oracle/kernel-scenarios.txt 加情境，C++ 與 Rust 兩邊同步"}}
   ]
 }
