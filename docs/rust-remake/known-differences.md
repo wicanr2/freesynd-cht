@@ -26,6 +26,8 @@
 | `PortableFile::seek` 超過檔案系統上限 | 立刻失敗 | 下次讀取時失敗 | 檔尾外但在上限內的位置兩者相同 |
 | 日誌 | 類別旗標加方法名，自有格式 | `log` crate；遮罩只決定是否開檔，行格式 `[等級] [target]: 訊息` | 用 Rust 生態的記錄器 |
 | `uniform_int_distribution` | 依平台 libstdc++／MSVC 實作 | 固定採 x86_64 Linux libstdc++ 的演算法（`uint_fast32_t` 為 64 位元） | 各平台結果一致；以 Linux C++ 版為對拍基準 |
+| 戰場字型的 CJK 色調 | `GameFont::drawText` 畫完不還原色彩調變；它與選單 SIZE_3、SIZE_4 及片頭字型共用同一張 16 像素圖集，任務結束後結算標題與主選單的中文沿用最後一次提示的顏色，常是黑色而看不見（C++ 中文版結算畫面截圖可見） | 畫完把 CJK 圖集還原成白色 | 中文化的顯示錯誤；英文不受影響 |
+| 結算畫面的中文列 | 標題以外的文字以 SIZE_2 放大成 24 像素，列距 14，各列重疊到讀不出來（C++ 中文版三個分支相同） | 中文字形維持 12 像素，西文照常放大兩倍；英文畫面與 C++ 逐像素相同 | 比照中文化補丁對研究畫面的修法（`setDoubleSize(false)`），但 C++ 的作法會連西文一起縮小，Rust 以 `cjk_x2` 只縮中文 |
 
 ## Rust 自有
 
@@ -48,7 +50,6 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `AppContext::updateSoundVolume` | 只寫檔，不更新記憶體內的音量值 |
 | `Tile::notTransparent` | 索引寫成 `h * kTileHeight + w`（應為寬）；以對拍確認結果與 C++ 相同 |
 | RLE sprite 解碼 | 只以整個緩衝區結尾截斷，壞資料可寫進下一列 |
-| `GameFont::draw_text` 的 CJK 色調 | 畫完不還原色彩調變，與選單 SIZE_3、SIZE_4 及片頭字型共用同一張 16 像素圖集，之後畫的中文會沿用戰場字型的顏色（待在 C++ 版確認玩家是否看得到，見 worklist `ver-cjk-tint-leak`） |
 | `getColorFromPalette` | 邊界差一 |
 | `FontRange` 的 `strtol` | 數字截成 `u8`、空區段讀成 0、`"0x30-"` 被接受且範圍為空 |
 | 換行位移 | 固定用 `text_height(true)`，不管 `x2` |
@@ -275,3 +276,11 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `checkNewWeaponFound` 在武器移回冷凍艙之後才檢查 | 永遠找不到新武器 |
 | 結算畫面的分隔線與 logo 沒有經過 `mapY` | HD 版面位置 |
 | 戰場小地圖的十字線初始座標在 viewport 外 | 第一個 tick 之前不畫 |
+
+遊戲層第二段試玩時確認的照搬行為：
+
+| 行為 | 依據 |
+|---|---|
+| 背著射擊武器死亡的行人畫成站姿 | `FallDeadHitAction::doExecute` 先播死亡動畫再 `handleDeath`；掉落武器時 `deselectWeapon` 觸發 `handleWeaponDeselected`，無條件 `playStandOrWalkAnimation` 蓋掉死亡動畫（`ped.cpp:831-844`、`weaponholder.cpp:81`）。Recoil 路徑之後會再 `playDeadAnimation`，不受影響。是否修正待使用者決定（worklist `fix-dead-ped-standing`） |
+| 點擊同一格上的車輛時上車失敗 | `initMovementToDestination` 遇到同一格就失敗 |
+| 遊戲層對 ShootingWeaponSelected、AgentDied 只更新選取 | kernel 已處理持槍名單、廣播與全隊陣亡（ADR 0004 補充）；遊戲層再做一次會讓任務結束多次、統計乘倍 |
