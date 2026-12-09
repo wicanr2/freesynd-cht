@@ -32,15 +32,6 @@
 
 - 組包與編碼自檢在同一支 python 內完成：zip 內檔名為 ASCII、`.bat` 能以 CP950 解碼且無 BOM、`.txt` 有 BOM、兩者沒有只用 LF 的行。
 
-## 驗證
-
-| 平台 | 方法 |
-|---|---|
-| Linux | Xvfb 加 mesa lavapipe 在容器內啟動 AppImage（`APPIMAGE_EXTRACT_AND_RUN=1`），以輸入腳本走玩家路徑並存畫布 |
-| Windows | Wine 加 lavapipe 啟動 exe |
-| macOS | 只能做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、只連系統框架。功能需在 Mac 上確認 |
-| Android | 模擬器與真機，見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
-
 ## macOS
 
 - 兩個架構各編一次（`x86_64-apple-darwin`、`aarch64-apple-darwin`），`lipo` 合成 universal。最低系統版本 11.0。
@@ -51,3 +42,13 @@
 - `RUSTUP_TOOLCHAIN` 蓋過 `rust-toolchain.toml`，映像只裝 minimal 工具鏈，不需要 clippy、rustfmt。
 - SDK 授權只允許在 Apple 硬體上使用：映像只供本機自用，不推送、不散布。
 - Linux 上執行不了 macOS 執行檔，功能要在 Mac 上確認。
+
+## 驗證
+
+| 平台 | 方法 |
+|---|---|
+| Linux | Xvfb 加 mesa lavapipe 在容器內啟動 AppImage（`APPIMAGE_EXTRACT_AND_RUN=1`），以輸入腳本走玩家路徑並存畫布 |
+| Windows | Wine 加 lavapipe 啟動 exe |
+| macOS | 只能做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、只連系統框架。功能需在 Mac 上確認 |
+| Android | 模擬器與真機，見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
+
