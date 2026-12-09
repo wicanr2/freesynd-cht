@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 對應 FreeSynd `kernel/src/model/pedactions.cpp` 的一部分：行人動作鏈的管理。
+//! 移植自 FreeSynd `kernel/src/model/pedactions.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 已有的部分是載入任務與上下車需要的鏈結操作（`addMovementAction`、`addToDefaultActions`、`addToAltActions`、
-//! `destroyAllActions`、`destroyUseWeaponAction`、`resetActions`、`setCurrentActionWithSource`、`addActionWalk`、
-//! `createActionEnterVehicle`、`addActionDriveVehicle`）。動作的執行（`executeAction`、`executeUseWeaponAction`）、
-//! 受擊與射擊動作（`insertHitAction`、`addActionShootAt` 等）由 kernel-sim 第二段移植，完成時在本檔加上 `pedactions.cpp` 的來源行。
+//! 行人動作鏈的管理與執行。C++ 的 `currentAction_` 等指標改成 `PedInstance::actions` 內的 [`ActionId`]，見 `ia/actions.rs`。
 //!
-//! C++ 的 `currentAction_` 等指標改成 `PedInstance::actions` 內的 [`ActionId`]，見 `ia/actions.rs`。
+//! 與 C++ 的差異：
+//!
+//! - `destroyUseWeaponAction` 呼叫 `leaveState` 要用到動畫管理器，所以多一個 `env` 參數。
+//! - `addActionShootAt` 依序通知被說服者開槍；C++ 的 `std::set<PedInstance *>` 以指標位址排序，Rust 以行人編號排序。
+//!   這段不用亂數，每個被說服者的動作也各自獨立，順序不影響結果。
 
-use crate::ia::actions::{ActionId, ActionSource, MovementAction};
-use crate::model::ids::{PedId, VehicleId, WeaponId};
-use crate::model::position::TilePoint;
+use crate::ia::actions::{
+    ActionId, ActionSource, ActionStatus, ActionType, HitKind, MovementAction, MovementActionKind, UseWeaponAction,
+    SHOOT_ACTION_AUTOMATIC_SHOOT, SHOOT_ACTION_NOT_ADDED, SHOOT_ACTION_SINGLE_SHOOT,
+};
+use crate::ia::behaviour::{BehaviourEventCtx, BehaviourEventType};
+use crate::model::damage::{DamageToInflict, DamageType};
+use crate::model::game_mod::{ModType, ModVersion};
+use crate::model::ids::{ObjRef, PedId, VehicleId, WeaponId};
+use crate::model::ped::{PA_SM_FIRING, PA_SM_HIT};
+use crate::model::position::{TilePoint, WorldPoint};
 
 use super::mission::{Mission, SimEnv};
 
@@ -96,9 +104,12 @@ impl Mission {
         }
     }
 
-    /// 對應 `destroyUseWeaponAction()`。
-    pub fn ped_destroy_use_weapon_action(&mut self, pid: PedId) {
-        self.peds[pid.index()].use_weapon_action = None;
+    /// 對應 `destroyUseWeaponAction()`：刪除前先離開射擊狀態，平常這一步在動作的 `stop()` 或 `execute()` 內完成。
+    pub fn ped_destroy_use_weapon_action(&mut self, pid: PedId, env: &mut SimEnv<'_>) {
+        if self.peds[pid.index()].use_weapon_action.is_some() {
+            self.ped_leave_state(pid, PA_SM_FIRING, env);
+            self.peds[pid.index()].use_weapon_action = None;
+        }
     }
 
     /// 對應 `resetActions(source)`：以預設或替代動作鏈為目前動作，並重設鏈上每個動作。
@@ -154,21 +165,213 @@ impl Mission {
         self.ped_add_to_default_actions(pid, a);
     }
 
-    // ---- kernel-sim 第二段（行人動作）的空殼 ----
-
     /// 對應虛擬函式 `MovementAction::suspend(pPed)`：可以暫停時回傳 `true`。
-    pub fn ped_action_suspend(&mut self, _pid: PedId, _action: ActionId, _env: &mut SimEnv<'_>) -> bool {
-        unimplemented!("kernel-sim 第二段：行人動作")
+    pub fn ped_action_suspend(&mut self, pid: PedId, action: ActionId, env: &mut SimEnv<'_>) -> bool {
+        self.movement_action_suspend(pid, action, env)
     }
 
-    /// 對應 `addActionUseMedikit(pMedikit)`。
-    pub fn ped_add_action_use_medikit(&mut self, _pid: PedId, _medikit: WeaponId, _env: &mut SimEnv<'_>) {
-        unimplemented!("kernel-sim 第二段：行人動作")
+    /// 對應 `addActionUseMedikit(pMedikit)`：不檢查是否已有武器動作，同 C++。
+    pub fn ped_add_action_use_medikit(&mut self, pid: PedId, medikit: WeaponId, _env: &mut SimEnv<'_>) {
+        self.peds[pid.index()].use_weapon_action = Some(UseWeaponAction::use_medikit(medikit));
     }
 
     /// 對應 `addActionUseEnergyShield(pEnergyShield)`。
-    pub fn ped_add_action_use_energy_shield(&mut self, _pid: PedId, _shield: WeaponId, _env: &mut SimEnv<'_>) {
-        unimplemented!("kernel-sim 第二段：行人動作")
+    pub fn ped_add_action_use_energy_shield(&mut self, pid: PedId, shield: WeaponId, _env: &mut SimEnv<'_>) {
+        self.peds[pid.index()].use_weapon_action = Some(UseWeaponAction::use_energy_shield(shield));
+    }
+
+    /// 對應 `canTakeAction(type)`：目前只有受擊動作會檢查，活著且不在受擊硬直中才能受擊。
+    pub fn ped_can_take_action(&self, pid: PedId, action_type: ActionType) -> bool {
+        let p = &self.peds[pid.index()];
+        action_type == ActionType::Hit && p.shootable.is_alive() && !p.is_state(PA_SM_HIT)
+    }
+
+    /// 對應 `executeAction(elapsed, pMission)`：盡量往前執行動作鏈。回傳畫面是否需要更新。
+    pub(crate) fn ped_execute_action(&mut self, pid: PedId, elapsed: u32, env: &mut SimEnv<'_>) -> bool {
+        let mut updated = false;
+        while let Some(cur) = self.peds[pid.index()].current_action {
+            if !self.peds[pid.index()].actions[cur].is_suspended() {
+                updated |= self.movement_action_execute(pid, cur, elapsed, env);
+            }
+            // 執行中可能換了目前動作（例如受擊插入），以下沿用 C++ 重新讀 currentAction_ 的寫法
+            let Some(cur) = self.peds[pid.index()].current_action else { break };
+            let a = &self.peds[pid.index()].actions[cur];
+            if a.is_finished() {
+                if self.peds[pid.index()].shootable.health() == 0 {
+                    // 行人可能在受擊動作中死亡
+                    self.ped_destroy_all_actions(pid, true);
+                    self.ped_destroy_use_weapon_action(pid, env);
+                } else {
+                    let warn_behaviour = a.warn_behaviour;
+                    let action_type = a.action_type;
+                    // 目前動作結束，換下一個
+                    let next = a.next;
+                    if a.source == ActionSource::NotScripted {
+                        let p = &mut self.peds[pid.index()];
+                        p.actions.remove_and_join_chain(cur);
+                        p.actions.free(cur);
+                        p.current_action = None;
+                    }
+                    if warn_behaviour {
+                        self.ped_handle_behaviour_event(pid, BehaviourEventType::ActionEnded, BehaviourEventCtx::ActionType(action_type), env);
+                    }
+                    // 下一個動作被暫停過就恢復它
+                    if let Some(n) = next
+                        && self.peds[pid.index()].actions[n].is_suspended()
+                    {
+                        self.movement_action_resume(pid, n, env);
+                    }
+                    self.peds[pid.index()].current_action = next;
+                }
+            } else if a.action_type == ActionType::Reset {
+                let MovementActionKind::ResetScripted { source_to_reset } = a.kind else {
+                    unreachable!("kActTypeReset 一定是 ResetScriptedAction")
+                };
+                if a.source == ActionSource::NotScripted {
+                    let p = &mut self.peds[pid.index()];
+                    p.actions.remove_and_join_chain(cur);
+                    p.actions.free(cur);
+                }
+                self.ped_reset_actions(pid, source_to_reset);
+                break;
+            } else if a.action_type == ActionType::ReplaceCurrent {
+                let MovementActionKind::ReplaceCurrent { target_action } = a.kind else {
+                    unreachable!("kActTypeReplaceCurrent 一定是 ReplaceCurrentAction")
+                };
+                self.ped_destroy_all_actions(pid, false);
+                self.peds[pid.index()].current_action = Some(target_action);
+                break;
+            } else {
+                // 目前動作還在執行，下一個 tick 再繼續
+                break;
+            }
+        }
+        updated
+    }
+
+    /// 對應 `executeUseWeaponAction(elapsed, pMission)`：執行武器動作，結束後刪除；選取的武器沒彈藥時換武器。
+    pub(crate) fn ped_execute_use_weapon_action(&mut self, pid: PedId, elapsed: u32, env: &mut SimEnv<'_>) -> bool {
+        let mut updated = false;
+        if self.peds[pid.index()].use_weapon_action.is_some() {
+            updated |= self.use_weapon_action_execute(pid, elapsed, env);
+            if self.peds[pid.index()].use_weapon_action.as_ref().is_some_and(UseWeaponAction::is_finished) {
+                self.peds[pid.index()].use_weapon_action = None;
+                if let Some(w) = self.peds[pid.index()].selected_weapon
+                    && self.weapons[w.index()].ammo_remaining() == 0
+                {
+                    self.ped_handle_selected_weapon_has_no_ammo(pid, env);
+                }
+            }
+        }
+        updated
+    }
+
+    /// 對應 `addActionFollowPed(pPed)`。
+    pub fn ped_add_action_follow_ped(&mut self, pid: PedId, target: PedId, env: &mut SimEnv<'_>) {
+        let a = self.peds[pid.index()].actions.alloc(MovementAction::follow(target));
+        self.ped_add_movement_action(pid, Some(a), false, env);
+    }
+
+    /// 對應 `setNewOwner(pNewOwner)`：原主人死亡時改跟新主人。
+    pub fn ped_set_new_owner(&mut self, pid: PedId, new_owner: PedId) {
+        self.ped_add_persuaded(new_owner, pid);
+        let p = &mut self.peds[pid.index()];
+        p.owner = Some(new_owner);
+        // 跟隨新主人
+        if let Some(d) = p.default_action
+            && p.actions[d].action_type == ActionType::Follow
+            && let MovementActionKind::Follow { target, .. } = &mut p.actions[d].kind
+        {
+            *target = new_owner;
+        }
+    }
+
+    /// 對應 `addActionPutdown(weaponIndex, appendAction)`。
+    pub fn ped_add_action_putdown(&mut self, pid: PedId, weapon_index: u8, append_action: bool, env: &mut SimEnv<'_>) {
+        let a = self.peds[pid.index()].actions.alloc(MovementAction::putdown_weapon(weapon_index));
+        self.ped_add_movement_action(pid, Some(a), append_action, env);
+    }
+
+    /// 對應 `createActionPickup(pWeapon)`：先走到武器的位置，再撿起來。回傳鏈頭。
+    pub fn ped_create_action_pickup(&mut self, pid: PedId, weapon: WeaponId) -> ActionId {
+        let pos = *self.weapons[weapon.index()].base.position();
+        let p = &mut self.peds[pid.index()];
+        let walk = p.actions.alloc(MovementAction::walk(pos));
+        let pick = p.actions.alloc(MovementAction::pickup_weapon(weapon));
+        p.actions.link(walk, Some(pick));
+        walk
+    }
+
+    /// 對應 `insertHitAction(d)`：依傷害種類建立受擊動作，放在動作鏈最前面，並暫停目前動作。
+    pub fn ped_insert_hit_action(&mut self, pid: PedId, d: &DamageToInflict, env: &mut SimEnv<'_>) {
+        let hit_kind = if d.d_owner == Some(ObjRef::Ped(pid)) {
+            // 自殺
+            if d.dtype == DamageType::Bullet {
+                // 立刻死亡
+                Some(HitKind::FallDead)
+            } else {
+                // 爆炸：邊走邊燒
+                Some(HitKind::walk_burn())
+            }
+        } else if d.dtype == DamageType::Explosion {
+            if self.peds[pid.index()].mods.has_minimum_version_of_mod(ModType::Chest, ModVersion::V2) {
+                Some(HitKind::Recoil)
+            } else {
+                Some(HitKind::walk_burn())
+            }
+        } else if Self::dmg_type_in(d.dtype, DamageType::Bullet.bits() | DamageType::Collision.bits()) {
+            // 被子彈或碰撞打中時被擊退
+            Some(HitKind::Recoil)
+        } else if d.dtype == DamageType::Burn {
+            Some(HitKind::walk_burn())
+        } else if d.dtype == DamageType::Laser {
+            // 被雷射打中時氣化
+            Some(HitKind::Laser)
+        } else if d.dtype == DamageType::Persuasion {
+            Some(HitKind::Persuaded)
+        } else {
+            None
+        };
+        let Some(hit_kind) = hit_kind else { return };
+        let hit = self.peds[pid.index()].actions.alloc(MovementAction::hit(hit_kind, d));
+        // 有動作在執行時先暫停它（不管能不能暫停，同 C++）
+        if let Some(cur) = self.peds[pid.index()].current_action {
+            self.ped_action_suspend(pid, cur, env);
+            self.peds[pid.index()].actions.insert_previous(cur, hit);
+        }
+        // 受擊成為目前動作
+        self.peds[pid.index()].current_action = Some(hit);
+    }
+
+    /// 對應 `addActionShootAt(aimedLocW)`：建立射擊動作，並讓被說服者朝同一點開槍。
+    /// 回傳 [`SHOOT_ACTION_NOT_ADDED`]（見 `canAddUseWeaponAction`）、[`SHOOT_ACTION_AUTOMATIC_SHOOT`] 或 [`SHOOT_ACTION_SINGLE_SHOOT`]。
+    pub fn ped_add_action_shoot_at(&mut self, pid: PedId, aimed_loc_w: &WorldPoint) -> u8 {
+        if !self.ped_can_add_use_weapon_action(pid, None) {
+            return SHOOT_ACTION_NOT_ADDED;
+        }
+        let w = self.peds[pid.index()].selected_weapon.expect("canAddUseWeaponAction 已確認有選取武器");
+        // 加上射程與精準度的修正
+        let mut adj_aimed_loc_w = *aimed_loc_w;
+        let class = self.weapons[w.index()].get_class().clone();
+        self.ped_adjust_aimed_pt_with_range_and_accuracy(pid, &class, &mut adj_aimed_loc_w);
+        let res = if class.is_automatic() {
+            self.peds[pid.index()].use_weapon_action = Some(UseWeaponAction::automatic_shoot(adj_aimed_loc_w, w, class.fire_rate()));
+            SHOOT_ACTION_AUTOMATIC_SHOOT
+        } else {
+            self.peds[pid.index()].use_weapon_action = Some(UseWeaponAction::shoot(adj_aimed_loc_w, w));
+            SHOOT_ACTION_SINGLE_SHOOT
+        };
+        // 通知被說服者開槍
+        let persuaded: Vec<PedId> = self.peds[pid.index()].persuaded_set.iter().copied().collect();
+        for p in persuaded {
+            self.ped_add_action_shoot_at(p, aimed_loc_w);
+        }
+        res
+    }
+
+    /// 測試與除錯用：武器動作的狀態。
+    pub fn ped_use_weapon_action_status(&self, pid: PedId) -> Option<ActionStatus> {
+        self.peds[pid.index()].use_weapon_action.as_ref().map(|u| u.status)
     }
 }
 
