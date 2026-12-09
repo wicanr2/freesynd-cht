@@ -10,13 +10,14 @@
 //!   [`GameController::events`](crate::core::game_controller::GameController::events) 中的 `ResearchEnded` 處理，
 //!   其餘事件與 `checkNewWeaponFound` 之後的事件丟棄（C++ 此時沒有結算畫面的監聽）。
 //! - 沒有任務時 `handle_before_show` 回傳 false（C++ 解參考空指標）。
+//! - 統計各列的間距是 14 像素。C++ 的中文字以 `SIZE_2` 放大兩倍畫成 24 像素高，各列互相重疊到讀不出來（三個分支都是）。
+//!   Rust 版標題以外的文字讓中文字形維持單倍 12 像素（[`MenuText::set_cjk_double_size`](fs_engine::menus::MenuText::set_cjk_double_size)），西文字形照常放大，
+//!   英文畫面與 C++ 逐像素相同。副標題下分隔線的長度也照這個寬度算。
 //!
 //! C++ 原樣保留：
 //!
 //! - `checkNewWeaponFound` 在把武器移回冷凍艙之後才檢查小隊行人身上的武器，此時行人已經沒有武器，找不到新武器。
 //! - HD 分支的 widget 經 `mapY` 重新定位，標題下的兩條分隔線（y = 116、117）與公司 logo 沒有。
-//! - 統計各列的間距是 14 像素。中文以 `SIZE_2` 放大兩倍畫成約 24 像素高，各列互相重疊；C++ 中文版的結算畫面相同
-//!   （中文化分支只調整了簡報與清單框的行距）。
 
 use fs_engine::common::Point2D;
 use fs_engine::gfx::font_manager::FontSize;
@@ -57,11 +58,12 @@ impl DebriefMenu {
         let left_x = 20;
 
         let subtitle = ctx.get_message("DEBRIEF_SUBTITLE");
-        let separator_size = ctx.res.menu_text_width(FontSize::Size2, &subtitle, true);
+        // 分隔線與副標題等寬。副標題的中文字以單倍畫（見下），寬度也照單倍算；西文與 C++ 相同
+        let separator_size = ctx.res.menu_text_width_scaled(FontSize::Size2, &subtitle, true, false);
         let env = ctx.env();
 
         let mut y = 35;
-        base.add_static_width(&env, 85, y, 545, "#DEBRIEF_TITLE", FontSize::Size4, false);
+        let title_id = base.add_static_width(&env, 85, y, 545, "#DEBRIEF_TITLE", FontSize::Size4, false);
 
         y = 100;
         base.add_static(&env, left_x, y, &subtitle, FontSize::Size2, true);
@@ -99,6 +101,15 @@ impl DebriefMenu {
         let txt_new_weap1_id = base.add_static(&env, left_x, y, "", FontSize::Size2, true);
         y += 14;
         let txt_new_weap2_id = base.add_static(&env, left_x, y, "", FontSize::Size2, true);
+
+        // 各列以 14 像素排列（為西文排版）。12 像素的中文字放大兩倍是 24 像素，各列重疊到讀不出來，
+        // 所以標題以外的文字讓中文字形維持單倍；西文字形照常放大兩倍，英文畫面與 C++ 相同
+        let ids: Vec<WidgetId> = base.statics().iter().map(|s| s.id()).filter(|&id| id != title_id).collect();
+        for id in ids {
+            if let Some(s) = base.static_mut(id) {
+                s.set_cjk_double_size(false);
+            }
+        }
 
         base.add_option(&env, 16, 346, 129, 25, "#MENU_ACC_BUT", FontSize::Size2, MENU_ID_MAP);
         base.add_option(&env, 500, 347, 128, 25, "#MENU_MAIN_BUT", FontSize::Size2, MENU_ID_MAIN);

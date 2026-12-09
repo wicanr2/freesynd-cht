@@ -495,6 +495,17 @@ impl GamePlayMinimapRenderer {
         }
     }
 
+    /// 目前訊號的種類（0 沒有、1 目標、2 撤離）、半徑與顏色（測試用）。
+    #[cfg(test)]
+    pub(crate) fn signal_state(&self) -> (u8, u16, u8) {
+        let kind = match self.signal_type {
+            SignalType::None => 0,
+            SignalType::Target => 1,
+            SignalType::Evacuation => 2,
+        };
+        (kind, self.signal_radius, self.signal_color)
+    }
+
     /// 清除訊號，對應 `handleClearSignal`。
     fn handle_clear_signal(&mut self) {
         self.signal_radius = 0;

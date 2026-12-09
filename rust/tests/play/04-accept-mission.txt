@@ -1,13 +1,14 @@
-# 接受任務：載入畫面（略過任務載入）→ 戰場占位 → Esc → 結算占位 → 主選單
+# 接受任務：載入畫面 → 戰場 → Esc → 放棄任務動畫 → 結算 → 主選單（hd-crisp 座標）
 10 key Space
 110 key F2
 220 click 80 430
 340 click 80 430
 450 click 80 430
 470 dump /out/run4/010-loading.png
-700 dump /out/run4/020-gameplay-placeholder.png
-710 key Escape
-820 dump /out/run4/030-debrief-placeholder.png
-830 click 560 430
-940 dump /out/run4/040-main.png
-950 exit
+600 dump /out/run4/020-gameplay.png
+700 key Escape
+740 dump /out/run4/030-abort-fli.png
+1100 dump /out/run4/040-debrief.png
+1110 click 560 430
+1220 dump /out/run4/050-main.png
+1230 exit

@@ -646,3 +646,141 @@ fn gameplay_wasd_pan_and_escape() {
     assert_eq!(h.nav.next_menu_id(), MENU_ID_FLI_MISSION_ABORTED);
     leave(&mut menu, &mut h.ctx());
 }
+
+
+/// 載入選取地區的任務（含地表），回傳顯示好的戰場選單。
+fn load_gameplay(h: &mut Harness) -> GameplayMenu {
+    select_first_available_block(h);
+    {
+        let GameState { ctrl, anim, .. } = &mut h.game;
+        assert!(ctrl.load_selected_mission(&h.app, anim));
+    }
+    let mut menu = GameplayMenu::new(&mut h.ctx());
+    assert!(menu.handle_before_show(&mut h.ctx()));
+    menu
+}
+
+/// 固定種子時同一個任務跑兩次結果相同；任務消耗了 `rand()`，結算後 `rand()` 從任務用到的地方接著往下
+/// （C++ 的 `rand()` 是全域的一串，見 `game_controller.rs` 的模組說明）。
+#[test]
+fn mission_rng_is_reproducible_and_handed_back_after_debrief() {
+    fn run(tag: &str) -> Option<(Vec<fs_kernel::model::position::TilePoint>, i32, i32, i32)> {
+        let mut h = Harness::with_original_data(tag)?;
+        let before_mission = h.game.ctrl.rng.clone().rand();
+        let mut menu = load_gameplay(&mut h);
+        // 30 秒：平民閒逛、暗殺目標走向汽車（這段只用任務專用的 mt19937）
+        for _ in 0..1500 {
+            g_tick(&mut menu, &mut h, 20);
+        }
+        // 第 1 名幹員自殺：掉落武器時每把呼叫兩次 rand()
+        g_press(&mut menu, &mut h, KeyCode::Key1);
+        h.sys.key_mods = key_mod::LCTRL;
+        g_press(&mut menu, &mut h, KeyCode::D);
+        h.sys.key_mods = 0;
+        for _ in 0..50 {
+            g_tick(&mut menu, &mut h, 20);
+        }
+        assert!(!mission(&h).ped(member(mission(&h), 0)).shootable().is_alive());
+        let positions = mission(&h).peds().iter().map(|p| *p.base().position()).collect();
+        let next_in_mission = mission(&h).rng.clone().rand();
+        g_press(&mut menu, &mut h, KeyCode::Escape);
+        leave(&mut menu, &mut h.ctx());
+        let mut ctx = h.ctx();
+        let mut debrief = DebriefMenu::new(&mut ctx);
+        assert!(debrief.handle_before_show(&mut ctx));
+        let after_debrief = ctx.game.ctrl.rng.rand();
+        leave(&mut debrief, &mut ctx);
+        Some((positions, before_mission, next_in_mission, after_debrief))
+    }
+    let Some(a) = run("rng-a") else { return };
+    let b = run("rng-b").unwrap();
+    assert_eq!(a, b, "同一種子跑兩次，行人位置或亂數不同");
+    let (_, before_mission, next_in_mission, after_debrief) = a;
+    // 任務期間（幹員掉落武器）消耗了 rand()
+    assert_ne!(before_mission, next_in_mission);
+    // 放棄任務的結算不用 rand()：結算後的下一個值就是任務裡的下一個值
+    assert_eq!(after_debrief, next_in_mission);
+}
+
+/// 長時間推進戰場：目標訊號、撤離訊號與警察警告經任務的事件佇列送到小地圖與戰場選單，每次推進後佇列清空。
+#[test]
+fn long_tick_event_dispatch() {
+    let Some(mut h) = Harness::with_original_data("long-tick") else { return };
+    let mut menu = load_gameplay(&mut h);
+
+    // 開場的暗殺目標：小地圖以目標為訊號源，訊號圈隨時間擴大後重來
+    g_tick(&mut menu, &mut h, 20);
+    assert_eq!(menu.minimap_renderer().signal_state().0, 1);
+    let mut radii = std::collections::BTreeSet::new();
+    for _ in 0..3000 {
+        g_tick(&mut menu, &mut h, 20);
+        assert!(mission(&h).events.is_empty());
+        assert_eq!(menu.minimap_renderer().signal_state().0, 1);
+        radii.insert(menu.minimap_renderer().signal_state().1);
+    }
+    assert!(radii.len() > 3, "訊號圈沒有變化：{radii:?}");
+
+    // 警察警告反覆送出：由戰場選單處理，不留在佇列
+    for _ in 0..5 {
+        h.game.ctrl.mission_mut().unwrap().events.push(KernelEvent::PoliceWarningEmitted);
+        g_tick(&mut menu, &mut h, 20);
+        assert!(mission(&h).events.is_empty());
+    }
+
+    // 撤離點在隊長腳下：小地圖改畫固定大小的暗紅圈，長時間推進也不變
+    let leader = member(mission(&h), 0);
+    let mut evacuation_point = fs_kernel::model::position::WorldPoint::default();
+    evacuation_point.convert_from_tile_point(mission(&h).ped(leader).base().position());
+    h.game.ctrl.mission_mut().unwrap().events.push(KernelEvent::EvacuateObjectiveStarted { evacuation_point });
+    g_tick(&mut menu, &mut h, 20);
+    for _ in 0..1000 {
+        g_tick(&mut menu, &mut h, 20);
+        assert_eq!(menu.minimap_renderer().signal_state(), (2, 15, fs_engine::common::game_color::DARK_RED));
+    }
+
+    // 目標結束：訊號清除
+    h.game.ctrl.mission_mut().unwrap().events.push(KernelEvent::ObjectiveEnded { succeeded: true });
+    g_tick(&mut menu, &mut h, 20);
+    assert_eq!(menu.minimap_renderer().signal_state().0, 0);
+    leave(&mut menu, &mut h.ctx());
+}
+
+/// 同一個 tick 內全員陣亡：任務只結束一次。C++ 在最後一名幹員死亡的當下呼叫一次 `endWithStatus(Failed)`（Rust 由 kernel 執行）；
+/// 戰場選單收到 `AgentDied` 時若再呼叫，`updateStats` 會重複累計。
+#[test]
+fn squad_suicide_ends_mission_once() {
+    use fs_kernel::model::damage::{DamageToInflict, DamageType};
+    use fs_kernel::model::ped::PedType;
+    let Some(mut h) = Harness::with_original_data("suicide-once") else { return };
+    let mut menu = load_gameplay(&mut h);
+    // 先讓一名平民（不是暗殺目標）死亡，結算的統計會計入它
+    let m = mission(&h);
+    let is_target = |p: PedId| m.objectives().iter().any(|o| o.target() == Some(ObjRef::Ped(p)));
+    let civilian = (0..m.num_peds()).map(|i| PedId(i as u16)).find(|&p| m.ped(p).ped_type() == PedType::Civilian && !is_target(p)).unwrap();
+    {
+        let GameState { ctrl, anim, .. } = &mut h.game;
+        let (Some(m), _, counters) = ctrl.mission_weapons_counters() else { panic!() };
+        let mut env = fs_kernel::model::mission::SimEnv { anim_mgr: anim, counters };
+        let mut d = DamageToInflict { dtype: DamageType::Bullet, dvalue: 1000, d_owner: Some(ObjRef::Ped(member(m, 0))), ..Default::default() };
+        m.ped_handle_hit(civilian, &mut d, &mut env);
+    }
+    for _ in 0..50 {
+        g_tick(&mut menu, &mut h, 20);
+    }
+    assert!(!mission(&h).ped(civilian).shootable().is_alive());
+    assert!(mission(&h).is_running());
+
+    // 全選後 Ctrl+D：四名幹員同一個 tick 死亡
+    g_press(&mut menu, &mut h, KeyCode::Key0);
+    h.sys.key_mods = key_mod::LCTRL;
+    g_press(&mut menu, &mut h, KeyCode::D);
+    h.sys.key_mods = 0;
+    for _ in 0..50 {
+        g_tick(&mut menu, &mut h, 20);
+    }
+    let m = mission(&h);
+    assert!(m.get_squad().is_all_dead(m.peds()));
+    assert_eq!(m.get_status(), MissionStatus::Failed);
+    assert_eq!(m.stats().civil_killed(), 1);
+    leave(&mut menu, &mut h.ctx());
+}

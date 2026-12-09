@@ -203,6 +203,21 @@ impl MenuResources {
         self.fonts.menu_text_width(&self.menu_sprites, size, text, x2)
     }
 
+    /// 以選單字型畫文字，ASCII 字形照 `x2`、CJK 字形照 `cjk_x2` 放大（Rust 版新增，見 [`MenuText::set_cjk_double_size`](crate::menus::MenuText::set_cjk_double_size)）。
+    pub fn draw_menu_text_scaled(&self, canvas: &mut Canvas, size: FontSize, x: i32, y: i32, text: &str, highlighted: bool, x2: bool, cjk_x2: bool) {
+        self.fonts.draw_menu_text_scaled(canvas, &self.menu_sprites, size, x, y, text, highlighted, x2, cjk_x2);
+    }
+
+    /// 上色的 [`draw_menu_text_scaled`](Self::draw_menu_text_scaled)。
+    pub fn draw_menu_text_tinted_scaled(&mut self, canvas: &mut Canvas, size: FontSize, x: i32, y: i32, text: &str, color: Color, x2: bool, cjk_x2: bool) {
+        self.fonts.draw_menu_text_tinted_scaled(canvas, &mut self.menu_sprites, size, x, y, text, color, x2, cjk_x2);
+    }
+
+    /// 文字寬度，ASCII 字形照 `x2`、CJK 字形照 `cjk_x2` 計算（Rust 版新增）。
+    pub fn menu_text_width_scaled(&self, size: FontSize, text: &str, x2: bool, cjk_x2: bool) -> i32 {
+        self.fonts.menu_text_width_scaled(&self.menu_sprites, size, text, x2, cjk_x2)
+    }
+
     /// 選單字型的高度，對應 `getMenuFont(size)->textHeight(x2)`。字型尚未載入時為 0。
     pub fn menu_text_height(&self, size: FontSize, x2: bool) -> i32 {
         self.fonts.menu_font(size).map_or(0, |f| f.text_height(x2))

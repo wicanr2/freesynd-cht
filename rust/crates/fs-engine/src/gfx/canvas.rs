@@ -167,16 +167,32 @@ impl Canvas {
         self.blend(p.x, p.y, c);
     }
 
-    /// 對應 `drawHLine`：從 start 向右畫 length 個像素。
+    /// 對應 `drawHLine`：`SDL_RenderDrawLine(x, y, x + length, y)`，兩端點都畫，共 `length + 1` 個像素。
+    /// `length` 為負時往左畫。
     pub fn draw_hline(&mut self, start: Point2D, length: i32, c: Color) {
-        for i in 0..length.max(0) {
+        for i in length.min(0)..=length.max(0) {
             self.blend(start.x + i, start.y, c);
         }
     }
 
-    /// 對應 `drawVLine`：從 start 向下畫 length 個像素。
+    /// 對應 `drawVLine`：`SDL_RenderDrawLine(x, y, x, y + length)`，兩端點都畫，共 `length + 1` 個像素。
+    /// `length` 為負時往上畫。
     pub fn draw_vline(&mut self, start: Point2D, length: i32, c: Color) {
-        for i in 0..length.max(0) {
+        for i in length.min(0)..=length.max(0) {
+            self.blend(start.x, start.y + i, c);
+        }
+    }
+
+    /// 從 start 向右畫恰好 `n` 個像素（外框與虛線用）。
+    fn span_h(&mut self, start: Point2D, n: i32, c: Color) {
+        for i in 0..n.max(0) {
+            self.blend(start.x + i, start.y, c);
+        }
+    }
+
+    /// 從 start 向下畫恰好 `n` 個像素（外框與虛線用）。
+    fn span_v(&mut self, start: Point2D, n: i32, c: Color) {
+        for i in 0..n.max(0) {
             self.blend(start.x, start.y + i, c);
         }
     }
@@ -184,7 +200,7 @@ impl Canvas {
     /// 對應 `drawDashedHLine`：畫 dash_length、空 dash_length，交錯；dash_offset 為起始相位。
     pub fn draw_dashed_hline(&mut self, start: Point2D, length: i32, dash_length: i32, dash_offset: i32, c: Color) {
         if dash_length <= 0 {
-            self.draw_hline(start, length, c);
+            self.span_h(start, length, c);
             return;
         }
         let period = dash_length * 2;
@@ -198,7 +214,7 @@ impl Canvas {
     /// 對應 `drawDashedVLine`。
     pub fn draw_dashed_vline(&mut self, start: Point2D, length: i32, dash_length: i32, dash_offset: i32, c: Color) {
         if dash_length <= 0 {
-            self.draw_vline(start, length, c);
+            self.span_v(start, length, c);
             return;
         }
         let period = dash_length * 2;
@@ -240,11 +256,11 @@ impl Canvas {
         if width <= 0 || height <= 0 {
             return;
         }
-        self.draw_hline(pos, width, c);
-        self.draw_hline(pos.add(0, height - 1), width, c);
+        self.span_h(pos, width, c);
+        self.span_h(pos.add(0, height - 1), width, c);
         if height > 2 {
-            self.draw_vline(pos.add(0, 1), height - 2, c);
-            self.draw_vline(pos.add(width - 1, 1), height - 2, c);
+            self.span_v(pos.add(0, 1), height - 2, c);
+            self.span_v(pos.add(width - 1, 1), height - 2, c);
         }
     }
 
@@ -322,6 +338,28 @@ mod tests {
         assert_eq!(c.get(2, 3), Some(Color::WHITE));
         assert_eq!(c.get(5, 6), Some(Color::WHITE));
         assert_eq!(c.get(6, 6), Some(Color::TRANSPARENT));
+    }
+
+    #[test]
+    fn hline_vline_include_both_ends() {
+        // SDL_RenderDrawLine 畫兩端點：長度 3 是 4 個像素
+        let mut c = Canvas::new(8, 8);
+        c.draw_hline(Point2D::new(1, 1), 3, Color::WHITE);
+        assert_eq!((0..8).filter(|&x| c.get(x, 1) == Some(Color::WHITE)).count(), 4);
+        assert_eq!(c.get(4, 1), Some(Color::WHITE));
+        assert_eq!(c.get(5, 1), Some(Color::TRANSPARENT));
+        c.draw_vline(Point2D::new(6, 2), 2, Color::WHITE);
+        assert_eq!((0..8).filter(|&y| c.get(6, y) == Some(Color::WHITE)).count(), 3);
+        // 負長度往回畫
+        c.draw_vline(Point2D::new(0, 7), -1, Color::WHITE);
+        assert_eq!(c.get(0, 6), Some(Color::WHITE));
+        assert_eq!(c.get(0, 7), Some(Color::WHITE));
+        // 外框維持 SDL_RenderDrawRect 的大小
+        let mut r = Canvas::new(8, 8);
+        r.draw_rect(Point2D::new(0, 0), 3, 3, Color::WHITE);
+        assert_eq!(r.get(2, 2), Some(Color::WHITE));
+        assert_eq!(r.get(3, 0), Some(Color::TRANSPARENT));
+        assert_eq!(r.get(0, 3), Some(Color::TRANSPARENT));
     }
 
     #[test]
