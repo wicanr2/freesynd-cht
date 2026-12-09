@@ -1,74 +1,95 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 桌面主程式，對應 C++ `game/freesynd.cpp`。
+//! 移植自 FreeSynd `game/freesynd.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 目前為平台層驗收用的測試畫面：色階、格線、游標。遊戲 App 接上後改為正式進入點。
+//! 桌面主程式：Linux、Windows、macOS。步驟見 `fs_engine::base_app` 的模組說明：
+//! 解析命令列、開日誌、讀設定、設定顯示設定檔，交給 `fs_platform::run`。
+//!
+//! 資料夾預設照 C++ 讀 `freesynd.ini`（`freesynd_data_dir`、`data_dir`）。開發與測試可改用環境變數，
+//! 不需要 `freesynd.ini`：
+//!
+//! | 變數 | 意思 |
+//! |---|---|
+//! | `FSR_SYND_DATA` | 原版資料夾。設定後不讀 `freesynd.ini` |
+//! | `FSR_DATA_DIR` | FreeSynd 自有資料夾，預設是 repo 的 `rust/assets`（只在設定 `FSR_SYND_DATA` 時使用） |
+//! | `FSR_PROFILE` | 蓋過 `user.conf` 的 `display_profile`：`classic`、`hd-crisp`、`hd-smooth` |
+//! | `FSR_SEED` | 固定亂數種子（決定性試玩）；未設定時以時間為種子，同 C++ `srand(time(NULL))` |
+//!
+//! 平台層另外認得 `FSR_EXIT_AFTER`、`FSR_DUMP`、`FSR_SCRIPT`、`FSR_FIXED_DT`，見 `fs_platform::runner`。
 
-use fs_engine::app::Application;
-use fs_engine::common::{Color, DisplayProfile, InitializationFailed, Point2D, set_display_profile};
-use fs_engine::gfx::canvas::Canvas;
-use fs_engine::system::{CursorKind, Event, System};
+use std::path::{Path, PathBuf};
+
+use fs_engine::base_app::CliOutcome;
+use fs_engine::common::{DisplayProfile, set_display_profile};
+use fs_game::{GameState, new_app};
 use fs_platform::RunConfig;
+use fs_utils::io::file::FilePaths;
+use fs_utils::misc::rng::GameRng;
 
-struct TestPattern {
-    canvas: Canvas,
-    running: bool,
-    clicks: u32,
+/// C++ 主程式開頭印的版本列。
+const VERSION_LINE: &str = "FreeSynd v0.959 (mar 2026)";
+
+/// 未設定 `FSR_DATA_DIR` 時的 FreeSynd 自有資料夾。
+fn default_assets_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets")
 }
 
-impl Application for TestPattern {
-    fn init(&mut self, sys: &mut dyn System) -> Result<(), InitializationFailed> {
-        sys.show_cursor();
-        sys.set_cursor(CursorKind::Menu);
-        Ok(())
-    }
-    fn on_mouse_down_timer(&mut self, _sys: &mut dyn System, _diff: u32) {}
-    fn on_event(&mut self, _sys: &mut dyn System, ev: Event) {
-        match ev {
-            Event::Quit => self.running = false,
-            Event::MouseDown { .. } => self.clicks += 1,
-            Event::KeyDown { key, .. } if key.key_code == fs_engine::io::keys::KeyCode::Escape => self.running = false,
-            _ => {}
-        }
-    }
-    fn on_frame(&mut self, _sys: &mut dyn System, _diff: u32) {
-        let c = &mut self.canvas;
-        c.clear(Color::BLACK);
-        let (w, h) = (c.width(), c.height());
-        for x in 0..w {
-            let v = (x * 255 / w.max(1)) as u8;
-            c.draw_vline(Point2D::new(x, 0), h / 4, Color::rgb(v, 0, 255 - v));
-        }
-        for y in (0..h).step_by(40) {
-            c.draw_hline(Point2D::new(0, y), w, Color::rgb(80, 80, 80));
-        }
-        for x in (0..w).step_by(40) {
-            c.draw_vline(Point2D::new(x, 0), h, Color::rgb(80, 80, 80));
-        }
-        c.draw_rect(Point2D::new(0, 0), w, h, Color::rgb(255, 255, 0));
-        c.draw_fill_rect(Point2D::new(10 + (self.clicks as i32 % 10) * 20, h / 2), 16, 16, Color::rgb(0, 255, 0));
-    }
-    fn canvas_mut(&mut self) -> &mut Canvas {
-        &mut self.canvas
-    }
-    fn is_running(&self) -> bool {
-        self.running
+/// 開日誌：照 C++ 寫 `game.log`，同時轉送到標準錯誤（`RUST_LOG` 控制，預設 info）。
+fn init_logging(mask: &str) {
+    let stderr = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).build();
+    if let Err(e) = fs_utils::log::initialize_with_chain(mask, "game.log", Some(Box::new(stderr))) {
+        // game.log 開不了（例如目前資料夾不能寫）：只寫標準錯誤
+        let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).try_init();
+        log::warn!(target: "Main", "Cannot open game.log: {e}");
     }
 }
 
 fn main() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
-    let profile = std::env::var("FSR_PROFILE").ok().and_then(|s| DisplayProfile::from_name(&s)).unwrap_or(DisplayProfile::HdCrisp);
+    println!("{VERSION_LINE}");
+
+    let game = match std::env::var("FSR_SEED").ok().and_then(|s| s.trim().parse::<u32>().ok()) {
+        Some(seed) => GameState::with_rng(GameRng::with_seed(seed)),
+        None => GameState::new(),
+    };
+    let mut app = new_app(game);
+    match app.parse_command_line(std::env::args()) {
+        CliOutcome::Run => {}
+        CliOutcome::Help => return,
+        CliOutcome::Error => std::process::exit(1),
+    }
+    init_logging(app.cli.log_mask());
+
+    let lang = fs_platform::system_language();
+    let res = match std::env::var("FSR_SYND_DATA") {
+        Ok(synd) => {
+            let assets = std::env::var("FSR_DATA_DIR").map(PathBuf::from).unwrap_or_else(|_| default_assets_dir());
+            let paths = FilePaths::new(assets, synd, "", ".");
+            let user = app.cli.user_conf_dir().to_string();
+            app.read_configuration_with_paths(paths, &user, lang)
+        }
+        Err(_) => app.read_configuration(lang),
+    };
+    if let Err(e) = res {
+        log::error!(target: "Main", "{}", e.0);
+        eprintln!("{}", e.0);
+        std::process::exit(1);
+    }
+
+    let profile = std::env::var("FSR_PROFILE").ok().and_then(|s| DisplayProfile::from_name(&s)).unwrap_or(app.context.display_profile());
     set_display_profile(profile);
+
     let mut cfg = RunConfig::new("極道梟雄", profile);
-    let cursor_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/cursors/cursors.png");
-    cfg.cursor_png = std::fs::read(cursor_path).ok();
-    if let Ok(n) = std::env::var("FSR_EXIT_AFTER") {
-        cfg.exit_after_frames = n.parse().ok();
+    cfg.fullscreen = app.context.is_full_screen();
+    cfg.scale_factor = app.context.scale_factor();
+    let cursor_path = app.context.paths.get_freesynd_data_full_path("cursors/cursors.png");
+    cfg.cursor_png = std::fs::read(&cursor_path).ok();
+    if cfg.cursor_png.is_none() {
+        log::warn!(target: "Main", "Cannot read cursor image {}", cursor_path.display());
     }
-    if let Ok(p) = std::env::var("FSR_DUMP") {
-        cfg.dump_canvas = Some((cfg.exit_after_frames.unwrap_or(5).saturating_sub(1).max(1), p.into()));
+    if let Err(e) = cfg.apply_env() {
+        eprintln!("{e}");
+        std::process::exit(1);
     }
-    let app = TestPattern { canvas: Canvas::new(640, profile.screen_height()), running: true, clicks: 0 };
+
     if let Err(e) = fs_platform::run(app, cfg) {
         eprintln!("{e}");
         std::process::exit(1);
