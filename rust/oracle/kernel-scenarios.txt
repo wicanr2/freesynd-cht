@@ -5,7 +5,7 @@
 # 每段寫一個 expected/kernel-scenario-<名稱>.json；段落原文（去掉行首尾空白與註解行）的 SHA-256 記在 scenario_sha256。
 #
 # scenario <名稱> <關卡> <tick 數> <取樣間隔>
-# <tick> <小隊欄位 0 到 3，或 all> <動詞> [<參數>]
+# <tick> <小隊欄位 0 到 3，或 all> <動詞> [<參數> [<第二個參數>]]
 # tick 欄可寫 A-B/S，展開成 A、A+S、…（不超過 B）各一行。展開後依 tick 穩定排序。
 # end
 #
@@ -15,7 +15,8 @@
 #   putdown <武器類型>  放下身上第一把該類型武器（addActionPutdown；時限炸彈放下即啟動）
 #   shoot <類型遮罩>    對最近的符合行人開火（addActionShootAt）；瞄準點是位置加半個高度，同 GameplayMenu::getAimedAt
 #   shootfeet <類型遮罩> 同 shoot，但瞄準腳底（位置本身）
-#   bring <類型遮罩>    把最近的符合行人移到幹員 x 方向隔一格（tx + 1，其餘不變）
+#   bring <類型遮罩> [<位移>]  把最近的符合行人移到幹員 x 方向隔一格（tx + 1，其餘不變）；有位移時改成
+#                       幹員位置的世界座標 x 加位移（例如 64，進入說服器的範圍 100 內）
 #   walk <類型遮罩>     走到最近的符合行人的位置（addActionWalk，取代原有動作）
 #   follow <類型遮罩>   跟隨最近的符合行人（addActionFollowPed）
 #   stop                停止自動武器射擊（stopShooting）
@@ -23,13 +24,18 @@
 #   entercar            走去搭最近的車（不含火車；createActionEnterVehicle、informPersuadedToEnterVehicle）
 #   drive <類型遮罩>    幹員是駕駛時，把車開往最近的符合行人所在的方格（換算同 SquadSelection::moveTo）
 #   shootcar            對最近的車輛（含火車、沒毀壞）開火，瞄準點同 shoot
+#   entertrain          走去搭最近的火車車廂（不含車頭；createActionEnterVehicle、informPersuadedToEnterVehicle）。
+#                       同 SquadSelection::enterOrLeaveVehicle 對火車的處理：火車不是汽車，不論是否已在車上都走上車分支
+#   ipa <類型> <百分比>  GameplayMenu::setIPAForAgent：0 腎上腺素、1 感知、2 智力，setIPAAmount
 # 武器類型：1 手槍、2 高斯槍、3 霰彈槍、4 衝鋒槍、5 機槍、6 雷射、7 火焰槍、8 長程槍、10 醫療包、11 時限炸彈、
 #           13 能量盾、14 說服器
 # 類型遮罩：1 平民、2 幹員、4 警察、8 守衛、16 罪犯，可相加
 # 「最近」：不是我方幹員、活著、不在車上、沒被說服，世界座標差的平方和最小，相同時取行人索引小者
 # 同一 objGroupID 的行人不擋子彈（Mission::checkBlockedByObject），隊友不能當靶。
 #
-# 第 t 個 tick：t > 0 時先 handleTick(40, 40)，再執行排在 t 的指令（同一 tick 依檔案順序），t 是取樣間隔的倍數時取樣。
+# 第 t 個 tick：t > 0 時先照 GameplayMenu::handleTick 跑一個 tick（任務進行中時 incrMissionDuration(40)、checkObjectives；
+# handleTick(40, 40)；updateMarkersPosition；小隊活著的成員 updateAllIPA(40)），再執行排在 t 的指令（同一 tick 依檔案順序），
+# t 是取樣間隔的倍數時取樣。
 
 # 第 1 關：手槍走向守衛並反覆開火
 scenario m01-pistol 1 600 10
@@ -164,4 +170,34 @@ scenario m03-shotgun-feet 3 400 10
 0 0 select 3
 10-340/30 0 bring 1
 10-340/30 0 shootfeet 1
+end
+
+# 第 14 關：火車停在幹員附近的車站時（第 770 到 950 tick 停在 x=97），四人走去搭最近的車廂；
+# 火車開到另一站（約第 1325 tick）後 DriveTrainAction::dropAgents 讓乘客在中間車廂的位置下車，
+# 再走到下車點旁排成小隊隊形；第 1500 tick 時火車已開回程。
+scenario m14-train 14 1500 10
+780 all entertrain
+end
+
+# 第 1 關：0 號放下時限炸彈，2、3 號調整 IPA（腎上腺素 100、智力 0）；爆炸前把最近的平民移到幹員旁。
+# 全隊陣亡那個 tick 由 checkObjectives 判定目標失敗、任務失敗；下一個 tick 四個 AgentDiedEvent
+# 各自再呼叫一次 endWithStatus（GameplayMenu::onAgentDiedEvent），之後的 tick 不再推進任務時間與目標。
+scenario m01-alldead 1 600 10
+0 0 give 11
+0 2 ipa 0 100
+0 3 ipa 2 0
+5 0 putdown 11
+395 0 bring 1
+end
+
+# 第 24 關：0 號用說服器。沒有 mod 的幹員說服警察要 8 點（getRequiredPointsToPersuade），平民各給 1 點（addPersuaded）。
+# 0 點與 7 點時把最近的警察移到說服器範圍內，都說服不了；說服第 8 個平民後再試，說服成功（警察給 4 點）。
+scenario m24-persuade 24 700 10
+0 0 give 14
+0 0 select 14
+10 0 bring 4 64
+70-430/60 0 bring 1 64
+500 0 bring 4 64
+530 0 bring 1 64
+600 0 bring 4 64
 end

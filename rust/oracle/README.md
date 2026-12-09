@@ -69,9 +69,9 @@ kernel 的對拍同樣呼叫參考版自己的 `MissionManager::loadMission`、`
 | `kernel-surfaces.json` | `walkable`；`mtsurfaces_totals`；`mdpoints_totals` | 50 關 `bfNodeDesc & m_fdWalkable` 的點數合計（`415707`）；50 關 walkdata 值與 `bfNodeDesc` 值的合計直方圖，格式同上 |
 | `kernel-surfaces.json` | `listing` | 上列 100 項依關卡、`mtsurfaces`、`mdpoints` 的順序寫成 `missionNN.<項目> <值>` 一行一項後的 SHA-256，與 Rust 測試 `surfaces_of_all_fifty_missions` 的 listing 雜湊相同。每關的表（尺寸、可走點數、`bfNodeDesc` 直方圖）在 `kernel.log` |
 | `kernel-ticks-missionNN.json` | `mission`、`seed_rand`、`seed_mt`、`elapsed`、`diff`、`ticks`、`interval` | 軌跡的設定（整數） |
-| `kernel-ticks-missionNN.json` | `tickTTT.<類別>`：`TTT` 為 `000` 到 `600`，每 10 tick 一組，類別依序 `peds`、`vehicles`、`statics`、`weapons` | `"<行數>:<SHA-256>"`，摘要格式同 `kernel-missions`。`tick000` 是 `start` 之後、第一次 `handleTick` 之前 |
-| `kernel-ticks-missionNN.json` | `summary` | 軌跡結束時的統計 `dead=<死亡行人數> hurt=<受傷未死> persuaded=<被說服> ammo=<全部武器減少的彈藥合計> sfx=<期間新建的 sfx 數> shots=<我方射擊數> hits=<我方命中數>`。後兩項取自 `MissionStats` |
-| `kernel-ticks-all.json` | `missions`、`elapsed`、`diff`、`ticks`、`interval`；`missionNN.tickTTT`：`NN` 為 `01` 到 `50`，`TTT` 為 `000` 到 `600`，每 20 tick 一組；`missionNN.summary` | `missions` 為以 `,` 連接的關卡編號；取樣值為 `"<四類行數以 , 連接>:<四類摘要文字依序串接後的 SHA-256>"`；`summary` 同上 |
+| `kernel-ticks-missionNN.json` | `tickTTT.<類別>`：`TTT` 為 `000` 到 `600`，每 10 tick 一組，類別依序 `peds`、`vehicles`、`statics`、`weapons`、`objectives`、`mission` | `"<行數>:<SHA-256>"`，前五類的摘要格式同 `kernel-missions`。`mission` 只有一行：`mission status=<Mission::Status 數值，0 進行中、1 中止、2 失敗、3 完成> cur=<cur_objective_>/<目標數> dur=<任務時間毫秒> agents= captured= killed=<敵方幹員,罪犯,平民,警察,守衛> convinced= shots= hits= markers=<sfx 第 4 到 7 個（小隊標記）的位置，以 / 連接>`，除 `cur` 與 `markers` 外取自 `MissionStats`。`tick000` 是 `start` 與 `updateMarkersPosition` 之後、第一個 tick 之前 |
+| `kernel-ticks-missionNN.json` | `summary` | 軌跡結束時的統計 `dead=<死亡行人數> hurt=<受傷未死> persuaded=<被說服> ammo=<全部武器減少的彈藥合計> sfx=<期間新建的 sfx 數> shots=<我方射擊數> hits=<我方命中數> status=<running、completed、failed、aborted> obj=<cur_objective_>/<目標數> goals=<各目標的 status，0 未開始、1 進行中、2 失敗、3 完成，以 , 連接> dur=<任務時間毫秒>`。`shots`、`hits`、`dur` 取自 `MissionStats` |
+| `kernel-ticks-all.json` | `missions`、`elapsed`、`diff`、`ticks`、`interval`；`missionNN.tickTTT`：`NN` 為 `01` 到 `50`，`TTT` 為 `000` 到 `600`，每 20 tick 一組；`missionNN.summary` | `missions` 為以 `,` 連接的關卡編號；取樣值為 `"<六類行數以 , 連接>:<六類摘要文字依序串接後的 SHA-256>"`；`summary` 同上 |
 | `kernel-scenario-<名稱>.json` | `scenario`、`scenario_sha256`、`mission`、`seed_rand`、`seed_mt`、`elapsed`、`diff`、`ticks`、`interval`；`tickTTT.<類別>`；`summary` | 情境名稱與 `kernel-scenarios.txt` 中該段原文的雜湊，其餘同 `kernel-ticks-missionNN.json` |
 | `kernel-path.json` | `missionNN.path`、`missionNN.dir`：`NN` 為 `01` 到 `50` | `"<行數>:<SHA-256>"`，dump 工具尚未實作。雜湊對象的文字格式與 `../crates/fs-kernel/src/model/ped_pathfinding.rs` 的 `cross_check_with_reference_version` 相同：`path` 每個情境一行 `P <initMovementToDestination 回傳> <speed> <dest_path_ 點數> | <tx ty tz ox oy oz>, ...`，接著每次 `doMove` 一行 `T <次序> <回傳> <tx ty tz ox oy oz> <dir> <speed> <dest_path_ 點數>`，直到 `dest_path_` 為空或 400 次；`dir` 每次 `moveToDir` 一行 `M <次序> <遮罩> <tx ty tz ox oy oz> <dir> | <dir_move 的 dir_orig dir_last dir_closest dir_closer dir_modifier modifier_value on_new_tile> | <dist>`，每個情境最後一行 `R <rand()>`。C++ 在 `moveToDir` 起點不可走時以 `printf` 印出的兩行不計。取樣點與前置狀態同 `kernel-missions.json`。情境以 `lcg`（`s = s * 1664525 + 1013904223`，取 `s >> 8`，種子為 `n`）抽出：`path` 16 個，起點為 `peds_` 中 health 大於 0 且不在車上的行人，目的地為 `mdpoints_` 中 `bfNodeDesc` 含 `m_fdWalkable` 的 tile 加上 0 到 255 的偏移，`doMove` 的 elapsed 從 `{16, 33, 50, 100, 125, 250, 1000}` 抽；`dir` 8 個，各連續呼叫 12 次，參數抽法同上述測試（`bounce` 為假時 `dir_modifier` 設 0，避開 C++ 不會結束的情況）。每個情境前把該行人的位置、方向、速度、`dest_path_`、`state_` 還原為載入時的值 |
 
@@ -166,25 +166,51 @@ Rust 端：`mission_tests.rs` 的 `surfaces_match_cpp_oracle` 以 `load_mission`
 
 逐 tick 的模擬軌跡。三個子命令共用 `dump_kernel.cpp` 的 `runTrace`，Rust 端是 `crates/fs-kernel/src/mgr/tick_tests.rs` 的 `run_trace`，步驟相同：
 
-1. 新遊戲狀態與種子同「kernel 的共同設定」，種子為關卡編號 n（`srand(n)` 與 `oracleSeedMissionRng(n)`，都在 `loadMission` 之前），`loadMission(n, 1)`、`Mission::start`。
+1. 新遊戲狀態與種子同「kernel 的共同設定」，種子為關卡編號 n（`srand(n)` 與 `oracleSeedMissionRng(n)`，都在 `loadMission` 之前），`loadMission(n, 1)`、`Mission::start`、`updateMarkersPosition`（`GameplayMenu::handleBeforeShow` 在 `start` 之後呼叫，`game/menus/gameplaymenu.cpp` 第 245 行）。
 2. 登記遊戲層的兩個事件處理（見下方「遊戲層的事件處理」）。
-3. 第 t 個 tick（從 0 起）：t > 0 時 `Mission::handleTick(40, 40)`（elapsed 與 diff 都是 40 毫秒）；執行排在 t 的情境指令；t 是取樣間隔的倍數時取樣。`tick000` 是 `start` 之後、第一次 `handleTick` 之前。
+3. 第 t 個 tick（從 0 起）：t > 0 時照 `GameplayMenu::handleTick`（第 273 到 351 行）中改 kernel 狀態的部分跑一個 tick，再執行排在 t 的情境指令；t 是取樣間隔的倍數時取樣。`tick000` 是 `start` 之後、第一個 tick 之前。
 4. 結束時寫 `summary`（格式見「雜湊格式」）。
+
+一個 tick 的四步，順序與條件同 `GameplayMenu::handleTick`，elapsed 與 diff 都是 40 毫秒（遊戲的 `tick_count_ - last_animate_tick_ > 33` 每次都成立）：
+
+| 步驟 | C++ 行號 | 內容 |
+|---|---|---|
+| 1 | 280–284 | 任務進行中時 `MissionStats::incrMissionDuration(40)`、`Mission::checkObjectives()` |
+| 2 | 335 | `Mission::handleTick(40, 40)` |
+| 3 | 337 | `updateMarkersPosition()`：小隊標記（sfx 第 4 到 7 個）移到活著的幹員頭上 |
+| 4 | 342 | `updateIPALevelMeters(40)`：小隊活著的成員 `updateAllIPA(40)` |
+
+dump 工具的 `gameplayTick` 與 Rust 測試的 `gameplay_tick` 逐行照抄這四步（`updateMarkersPosition`、`updateIPALevelMeters` 也照抄），不連結遊戲層。其餘步驟（捲動、小地圖、警告音計時）不改 kernel 狀態。
+
+四步改到的狀態由下列取樣涵蓋：
+
+| 狀態 | 所在類別 |
+|---|---|
+| 任務狀態、目前目標索引、任務時間、`MissionStats` 的擊殺與說服統計 | `mission` |
+| 每個目標的 status | `objectives`（格式同 `kernel-missions`） |
+| IPA（每個行人三組 `ipa=<amount>,<dependency>,<effect>`） | `peds` |
+| 小隊標記的位置 | `mission` 的 `markers` |
+
+目標與 IPA 沿用既有類別的欄位；任務層級的值原本沒有類別，另開 `mission` 一行，每個取樣點都進雜湊，不一致時測試指出第一個不同的 tick。`summary` 另寫結束時的任務狀態、目標與任務時間，方便在 `kernel.log` 直接閱讀。`peds` 每行另有 `pp=<totalPersuasionPoints_> owner=<說服者索引>`，說服點數的門檻因此可逐 tick 比對。
 
 | 子命令 | 關卡 | 長度 | 取樣 | 指令 | Rust 測試 |
 |---|---|---|---|---|---|
-| kernel-ticks | 1、2、10（`ORACLE_KERNEL_TICK_MISSIONS` 可另指，以逗號分隔） | 600 tick（遊戲時間 24 秒） | 每 10 tick，四類各一個值 | 無 | `kernel_ticks_match_cpp_oracle` |
-| kernel-ticks-all | 1 到 50（`ORACLE_KERNEL_ALL_MISSIONS`） | 600 tick（`ORACLE_KERNEL_ALL_TICKS`） | 每 20 tick（`ORACLE_KERNEL_ALL_INTERVAL`），四類合成一個值 | 無 | `kernel_ticks_all_missions_match_cpp_oracle` |
+| kernel-ticks | 1、2、10（`ORACLE_KERNEL_TICK_MISSIONS` 可另指，以逗號分隔） | 600 tick（遊戲時間 24 秒） | 每 10 tick，六類各一個值 | 無 | `kernel_ticks_match_cpp_oracle` |
+| kernel-ticks-all | 1 到 50（`ORACLE_KERNEL_ALL_MISSIONS`） | 600 tick（`ORACLE_KERNEL_ALL_TICKS`） | 每 20 tick（`ORACLE_KERNEL_ALL_INTERVAL`），六類合成一個值 | 無 | `kernel_ticks_all_missions_match_cpp_oracle` |
 | kernel-scenarios | 情境檔指定 | 情境檔指定 | 情境檔指定（`ORACLE_KERNEL_SCENARIO_INTERVAL` 可覆蓋） | `kernel-scenarios.txt` | `kernel_scenarios_match_cpp_oracle` |
 
-- 每 tick 只呼叫 `Mission::handleTick`。遊戲的 `GameplayMenu::handleTick` 另外在任務進行中呼叫 `MissionStats::incrMissionDuration` 與 `Mission::checkObjectives`，之後 `updateMarkersPosition`（移動小隊標記的 sfx）與 `updateIPALevelMeters`（小隊的 `updateAllIPA`），軌跡不含這些，任務目標一直停在未開始。
 - 同一行程依序跑多關；單獨跑第 2、10 關（`ORACLE_KERNEL_TICK_MISSIONS`）結果與依序跑逐位元相同，軌跡不受前一關影響。
 - 種子會影響結果：以 `ORACLE_KERNEL_TICK_SEED=12345`（只供實驗）重跑，第 2 關 `weapons` 從 `tick000` 起不同（mt19937 決定 `start` 給敵方幹員的武器），第 2、10 關 `peds` 分別從 `tick020`、`tick030` 起不同，`statics` 稍後也不同；第 1 關 600 tick 內與種子無關。
-- 沒有指令的軌跡在 600 tick 結束時都還在進行中。50 關只有第 37 關發生戰鬥（我方幹員的自衛行為開火，`summary` 有射擊、命中與受傷），其餘 49 關的 `summary` 全為 0（`kernel.log`）。
+- 沒有指令的軌跡（kernel-ticks 的 3 關、kernel-ticks-all 的 50 關）在 600 tick 結束時都是 `status=running`、`obj=0/<目標數>`、`dur=24000`：第一個目標在第 1 tick 的 `checkObjectives` 變成進行中（`goals` 第一項為 1），沒有目標完成或失敗，其餘目標仍未開始（`kernel.log`）。
+- 50 關只有第 37 關發生戰鬥（我方幹員的自衛行為開火，`summary` 有射擊、命中與受傷），其餘 49 關的擊殺、射擊與彈藥統計全為 0。
+- 我方幹員的 IPA 初值三項都是 50，`updateAllIPA` 不改任何值；IPA 只在情境下 `ipa` 指令後變化。
+- 第 3、6、14、22、35 關有火車（車頭、車廂、尾端車頭），由劇本駕駛的 `DriveTrain` 動作行駛，kernel-ticks-all 的 600 tick 內已涵蓋火車行駛；上下車由情境 `m14-train` 涵蓋。
 
 #### 情境
 
-格式與動詞見 `kernel-scenarios.txt` 檔頭。指令呼叫的是玩家介面也會呼叫的 kernel 函式（`selectWeapon`、`addActionShootAt`、`addActionWalk`、`createActionPickup`、`createActionEnterVehicle`、`addActionDriveVehicle` 等，對應 `game/menus/squadselection.cpp`），另有兩個測試用動詞：`give` 直接新建武器交給幹員，`bring` 把行人移到幹員旁一格。目標一律取「最近的符合行人或車輛」，兩邊算法相同。每段的原文雜湊寫在對拍檔的 `scenario_sha256`，Rust 測試先比對它，情境檔改了沒重跑 `run-dump.sh` 時會直接指出。
+格式與動詞見 `kernel-scenarios.txt` 檔頭。指令呼叫的是玩家介面也會呼叫的 kernel 函式（`selectWeapon`、`addActionShootAt`、`addActionWalk`、`createActionPickup`、`createActionEnterVehicle`、`addActionDriveVehicle` 等，對應 `game/menus/squadselection.cpp`；`ipa` 對應 `GameplayMenu::setIPAForAgent` 的 `setIPAAmount`），另有兩個測試用動詞：`give` 直接新建武器交給幹員，`bring` 把行人移到幹員旁一格，或移到幹員位置加上指定的世界座標 x 位移。目標一律取「最近的符合行人或車輛」，兩邊算法相同。每段的原文雜湊寫在對拍檔的 `scenario_sha256`，Rust 測試先比對它，情境檔改了沒重跑 `run-dump.sh` 時會直接指出。
+
+`entertrain` 與 `entercar` 都是 `createActionEnterVehicle` 加 `informPersuadedToEnterVehicle`，差在對象與條件：`SquadSelection::enterOrLeaveVehicle` 對火車不分是否已在車上都走上車分支，對汽車則已在同一輛車上時改為下車，所以 `entertrain` 沒有「已在車上就略過」的條件，對象是最近的火車車廂（不含車頭）。下車沒有玩家指令，由 `DriveTrainAction::dropAgents` 在火車到站時處理。
 
 | 情境 | 涵蓋 |
 |---|---|
@@ -196,6 +222,9 @@ Rust 端：`mission_tests.rs` 的 `surfaces_match_cpp_oracle` 以 `load_mission`
 | `m15-vehicles` | 上車、駕駛、放下與撿起武器、對車輛開火、車輛毀壞時乘客死亡 |
 | `m02-support` | 能量盾持續消耗；受傷的幹員用醫療包回滿（之後自動換回手槍）；敵方幹員還擊 |
 | `m03-shotgun-aim`、`m03-shotgun-feet` | 霰彈槍打 256 外的目標各 12 發，瞄準半高與瞄準腳底兩種。aim 12 發全中，feet 12 發有 4 發整發落空 |
+| `m14-train` | 搭火車：火車停站時四人走上最近的車廂（第 841 到 845 tick 分別上了車輛索引 2、3、4 的車廂），火車約第 950 tick 開出，第 1325 tick 到另一站時 `dropAgents` 讓乘客在中間車廂的位置下車，第 1379 tick 四人在下車點旁排好隊形；第 1500 tick 火車已開回程。結束時 `status=running obj=0/1 goals=1 dur=60000`，沒有傷亡 |
+| `m01-alldead` | 全隊陣亡：0 號放下時限炸彈，爆炸前把最近的平民移到幹員旁；2、3 號先調 IPA（腎上腺素 100、智力 0）。第 423 tick 四人與平民生命歸 0，第 424 tick `checkObjectives` 判定目標失敗、任務失敗；第 425 tick 四人進入死亡狀態，四個 `AgentDiedEvent` 各呼叫一次 `endWithStatus`，平民擊殺數累計成 5（見「遊戲層的事件處理」）。之後任務時間停在 16960 毫秒、目標不再推進，IPA 也不再變化。結束時 `dead=5 status=failed obj=0/1 goals=2 dur=16960` |
+| `m24-persuade` | 說服點數門檻：沒有 mod 的幹員說服警察要 8 點，平民各給 1 點。第 10 tick（0 點）與第 500 tick（7 點）把最近的警察移到說服器範圍內，都沒被說服；第 581 tick 說服第 8 個平民後，第 600 tick 再試，警察第 601 tick 受說服器影響、第 651 tick 被說服，點數變成 12。結束時 `persuaded=9 status=running obj=0/1 goals=1 dur=28000` |
 
 結束時的統計見各 json 的 `summary`。
 
@@ -206,7 +235,9 @@ C++ kernel 送出 `ShootingWeaponSelectedEvent`、`AgentDiedEvent` 後，改 ker
 | 事件 | `GameplayMenu` 的處理 |
 |---|---|
 | `ShootingWeaponSelectedEvent` | `onShootingWeaponSelectedEvent`：選上時 `addArmedPed`，再對其他每個行人送 `kBehvEvtWeaponOut`；放下時 `removeArmedPed` 與 `kBehvEvtWeaponCleared` |
-| `AgentDiedEvent` | `onAgentDiedEvent`：全隊陣亡時 `endWithStatus(kMissionStatusFailed)`。另一段 `updateSelectionForDeadAgent` 只改介面 |
+| `AgentDiedEvent` | `onAgentDiedEvent`（第 1506 行）：全隊陣亡時 `endWithStatus(kMissionStatusFailed)`。另一段 `updateSelectionForDeadAgent` 只改介面 |
+
+`onAgentDiedEvent` 不看任務是否已結束。生命歸 0 的那個 tick，`checkObjectives` 先以 `ObjectiveDesc::evaluate` 的 `isAllDead` 結束任務；下一個 tick 幹員進入死亡狀態，每個 `AgentDiedEvent` 再呼叫一次 `endWithStatus`。`endWithStatus` 每次都呼叫 `updateStats`，它把所有已死的非小隊行人重新計數後累加到 `MissionStats`，所以擊殺數成倍增加。這是參考版的行為，Rust 照抄（`ped.rs` 幹員死亡的處理），情境 `m01-alldead` 涵蓋。
 
 Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_selected`、幹員死亡的處理）。dump 工具的 `GameplayListeners` 逐行照抄這兩段，在 `start` 之後以 `EventManager::listen` 登記（遊戲在 `handleShow` 登記，同樣在 `start` 之後），軌跡結束時 `remove_listener`。沒有它時，第一次選槍後平民的 Panic 元件就與 Rust 不同（`Panic(0)` 對 `Panic(1)`），情境從 `tick000` 起不一致。
 

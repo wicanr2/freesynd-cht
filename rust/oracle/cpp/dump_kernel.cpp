@@ -3,8 +3,9 @@
 // kernel 對拍：任務載入摘要與逐 tick 模擬軌跡。
 //
 // kernel-missions.json：新遊戲狀態下逐關 MissionManager::loadMission(n)（含 setSurfaces），在 Mission::start 之前取樣。
-// kernel-ticks-missionNN.json：同樣載入後 start，不給玩家指令，以固定的 elapsed 反覆呼叫 Mission::handleTick。
-// kernel-ticks-all.json：同上，50 關各跑一條較稀疏取樣的軌跡，每個取樣點四類合成一個雜湊。
+// kernel-ticks-missionNN.json：同樣載入後 start，不給玩家指令，照 GameplayMenu::handleTick 以固定的 elapsed 反覆跑 tick（任務統計與目標、
+// Mission::handleTick、小隊標記、IPA）。
+// kernel-ticks-all.json：同上，50 關各跑一條較稀疏取樣的軌跡，每個取樣點六類合成一個雜湊。
 // kernel-scenario-<名稱>.json：同上，另在指定 tick 對我方幹員下指令（rust/oracle/kernel-scenarios.txt），觸發戰鬥。
 //
 // 每個類別的欄位摘要文字與 rust/crates/fs-kernel/src/model/mission_dump.rs 逐字相同。文字含任務資料
@@ -237,6 +238,8 @@ public:
         std::vector<std::string> wpn;
         for (WeaponInstance *w : p->weapons_) wpn.push_back(std::to_string(w->id()));
         s += " wpn=" + list(wpn) + " sel=" + (p->selectedWeapon_ ? std::to_string(p->selectedWeapon_->id()) : std::string("-"));
+        // 說服點數（totalPersuasionPoints_）與說服者（owner_）
+        s += fmt(" pp=%u owner=%s", static_cast<unsigned>(p->totalPersuasionPoints_), optIdx(pedIdx(p->owner_)).c_str());
         for (IPAStim *ipa : {&p->adrenaline_, &p->intelligence_, &p->perception_}) {
             s += fmt(" ipa=%u,%u,%u", static_cast<unsigned>(ipa->amount()), static_cast<unsigned>(ipa->dependency()),
                      static_cast<unsigned>(ipa->effect()));
@@ -363,6 +366,21 @@ public:
                 s += fmt("obj i=%zu kind=%s status=%d target=%s %s msg=%s\n", i, kind, static_cast<int>(o->status), target.c_str(),
                          extra.c_str(), o->msg.c_str());
             }
+        } else if (cat == "mission") {
+            // 逐 tick 軌跡專用（不在 kCategories）：任務狀態、目前目標索引與目標數、MissionStats 全部欄位，
+            // 小隊標記（sfx 第 4 到 7 個，GameplayMenu::updateMarkersPosition 移動）的位置
+            MissionStats *st = m_->stats();
+            std::string markers;
+            for (size_t i = 4; i < 8; ++i) {
+                if (i > 4) markers += '/';
+                markers += i < m_->sfx_objects_.size() ? tp(m_->sfx_objects_[i]->position()) : std::string("-");
+            }
+            s += fmt("mission status=%d cur=%u/%zu dur=%u agents=%zu captured=%zu killed=%d,%d,%d,%d,%d convinced=%d shots=%d "
+                     "hits=%d markers=%s\n",
+                     static_cast<int>(m_->status_), static_cast<unsigned>(m_->cur_objective_), m_->objectives_.size(),
+                     st->missionDuration(), st->nbAgents(), st->nbAgentCaptured(), st->enemyKilled(), st->criminalKilled(),
+                     st->civilKilled(), st->policeKilled(), st->guardKilled(), st->convinced(), st->nbOfShots_, st->nbOfHits_,
+                     markers.c_str());
         } else {
             throw std::runtime_error("unknown dump category " + cat);
         }
@@ -383,8 +401,8 @@ std::string linesHash(const std::string &text) {
 size_t lineCount(const std::string &v) { return static_cast<size_t>(std::strtoul(v.c_str(), nullptr, 10)); }
 
 const std::array<const char *, 7> kCategories = {"map", "peds", "vehicles", "statics", "weapons", "sfx", "objectives"};
-// 逐 tick 軌跡取樣的類別（mission_dump.rs 的順序）
-const std::array<const char *, 4> kTickCategories = {"peds", "vehicles", "statics", "weapons"};
+// 逐 tick 軌跡取樣的類別（tick_tests.rs 的 TICK_CATEGORIES）。objectives 與 kernel-missions 同格式；mission 只在軌跡取樣
+const std::array<const char *, 6> kTickCategories = {"peds", "vehicles", "statics", "weapons", "objectives", "mission"};
 
 // ---------------------------------------------------------------------------
 // 參考版的單例與新遊戲狀態。
@@ -504,6 +522,7 @@ const char *missionStatusName(Mission *m) {
     if (m->isRunning()) return "running";
     if (m->completed()) return "completed";
     if (m->failed()) return "failed";
+    if (m->getStatus() == Mission::kMissionStatusAborted) return "aborted";
     return "other";
 }
 
@@ -655,10 +674,10 @@ int dumpKernelSurfaces(const std::string &dataDir, const std::string &outDir, FI
 // ---------------------------------------------------------------------------
 // 逐 tick 軌跡：kernel-ticks、kernel-ticks-all、kernel-scenarios 共用。
 //
-// 每條軌跡：新遊戲狀態、srand(種子)、oracleSeedMissionRng(種子)、loadMission(n, 1)、start，再登記 GameplayListeners
-// （遊戲 GameplayMenu 改 kernel 狀態的兩個事件處理）。
-// 第 t 個 tick（t 從 0 起）依序做：t > 0 時 handleTick(elapsed, elapsed)；執行排在 t 的情境指令；t 是取樣間隔的倍數時取樣。
-// 與 Rust 測試 crates/fs-kernel/src/mgr/tick_tests.rs 的 run_trace 逐步相同。
+// 每條軌跡：新遊戲狀態、srand(種子)、oracleSeedMissionRng(種子)、loadMission(n, 1)、start，再照 GameplayMenu::handleBeforeShow
+// 登記 GameplayListeners（遊戲 GameplayMenu 改 kernel 狀態的兩個事件處理）、updateMarkersPosition。
+// 第 t 個 tick（t 從 0 起）依序做：t > 0 時照 GameplayMenu::handleTick 跑一個 tick（gameplayTick）；執行排在 t 的情境指令；
+// t 是取樣間隔的倍數時取樣。與 Rust 測試 crates/fs-kernel/src/mgr/tick_tests.rs 的 run_trace 逐步相同。
 // ---------------------------------------------------------------------------
 namespace {
 
@@ -670,6 +689,7 @@ struct ScenarioCmd {
     int slot = -1;  // -1 表示小隊 4 欄依序
     std::string verb;
     int arg = 0;
+    int arg2 = 0;  // 第二個參數（ipa 的百分比）
 };
 
 struct Scenario {
@@ -697,8 +717,9 @@ std::vector<Scenario> parseScenarios(const std::string &path) {
     Scenario *cur = nullptr;
     std::string raw;
     int lineNo = 0;
-    static const std::set<std::string> kVerbs = {"give",   "select", "putdown",  "stop",  "shoot", "walk",
-                                                 "follow", "pickup", "entercar", "drive", "shootcar", "bring", "shootfeet"};
+    static const std::set<std::string> kVerbs = {"give",     "select", "putdown",  "stop",      "shoot",
+                                                 "walk",     "follow", "pickup",   "entercar",  "drive",
+                                                 "shootcar", "bring",  "shootfeet", "entertrain", "ipa"};
     while (std::getline(in, raw)) {
         ++lineNo;
         std::string line = trim(raw);
@@ -729,6 +750,7 @@ std::vector<Scenario> parseScenarios(const std::string &path) {
             c.slot = slot == "all" ? -1 : std::atoi(slot.c_str());
             std::string arg;
             if (ss >> arg) c.arg = static_cast<int>(std::strtol(arg.c_str(), nullptr, 0));
+            if (ss >> arg) c.arg2 = static_cast<int>(std::strtol(arg.c_str(), nullptr, 0));
             if (!kVerbs.count(c.verb)) throw bad("未知的動詞");
             int from = 0, to = 0, step = 1;
             if (std::sscanf(first.c_str(), "%d-%d/%d", &from, &to, &step) == 3) {
@@ -779,6 +801,23 @@ Vehicle *nearestVehicle(Mission *m, PedInstance *pAgent, bool onlyCars) {
     int64_t bestDist = 0;
     for (Vehicle *v : m->vehicles_) {
         if (v->isDead() || (onlyCars && !v->isCar())) continue;
+        int64_t d = dist2(a, WorldPoint(v->position()));
+        if (!best || d < bestDist) {
+            best = v;
+            bestDist = d;
+        }
+    }
+    return best;
+}
+
+// 離 pAgent 最近、還沒毀壞的火車車廂（類型 kVehicleTypeTrainBody，不含車頭），相同時取索引小者。
+// DriveTrainAction::dropAgents 只讓車廂的乘客下車，所以情境以車廂為對象。
+Vehicle *nearestTrainBody(Mission *m, PedInstance *pAgent) {
+    WorldPoint a(pAgent->position());
+    Vehicle *best = nullptr;
+    int64_t bestDist = 0;
+    for (Vehicle *v : m->vehicles_) {
+        if (v->isDead() || v->getType() != Vehicle::kVehicleTypeTrainBody) continue;
         int64_t d = dist2(a, WorldPoint(v->position()));
         if (!best || d < bestDist) {
             best = v;
@@ -866,6 +905,18 @@ void execCmd(WeaponManager &weapons, Mission *m, const ScenarioCmd &c) {
             int stx = (mapPt.tx * 256 + mapPt.ox + 128 * (v->tileZ() - 1)) / 256;
             int sty = (mapPt.ty * 256 + mapPt.oy + 128 * (v->tileZ() - 1)) / 256;
             a->addActionDriveVehicle(pCar, TilePoint(stx, sty, 0, 128, 128), false);
+        } else if (c.verb == "entertrain") {
+            // SquadSelection::enterOrLeaveVehicle：火車不是汽車，不論是否已在車上都走上車分支
+            Vehicle *v = nearestTrainBody(m, a);
+            if (v) {
+                a->addMovementAction(a->createActionEnterVehicle(v), false);
+                a->informPersuadedToEnterVehicle(v);
+            }
+        } else if (c.verb == "ipa") {
+            // GameplayMenu::setIPAForAgent：以欄位取行人（mission_->ped(slot)），死亡時略過，再 setIPAAmount。
+            // 50 關的小隊都是行人 0 到 3，欄位與行人索引相同
+            PedInstance *p = m->ped(slot);
+            if (!p->isDead()) p->setIPAAmount(static_cast<IPAStim::IPAType>(c.arg), static_cast<uint8_t>(c.arg2));
         } else if (c.verb == "shootcar") {
             Vehicle *v = nearestVehicle(m, a, false);
             if (v) a->addActionShootAt(aimAt(v));
@@ -878,10 +929,17 @@ void execCmd(WeaponManager &weapons, Mission *m, const ScenarioCmd &c) {
                 // 瞄準腳底（行人位置本身，與 sim_tests 單元測試的瞄準點相同）
                 a->addActionShootAt(WorldPoint(t->position()));
             } else if (c.verb == "bring") {
-                // 把對象移到幹員 x 方向隔一格（同 tz 與格內位移，世界座標差 256）
-                TilePoint p = a->position();
-                p.tx += 1;
-                t->setPosition(p);
+                if (c.arg2 == 0) {
+                    // 把對象移到幹員 x 方向隔一格（同 tz 與格內位移，世界座標差 256）
+                    TilePoint p = a->position();
+                    p.tx += 1;
+                    t->setPosition(p);
+                } else {
+                    // 第二個參數：x 方向的世界座標位移（例如 64，進入說服器的範圍 100 內）
+                    WorldPoint w(a->position());
+                    w.x += c.arg2;
+                    t->setPosition(w);
+                }
             } else if (c.verb == "walk") {
                 a->addActionWalk(t->position(), false);
             } else if (c.verb == "follow") {
@@ -907,7 +965,7 @@ struct TraceSpec {
     uint32_t seed = 0;
     int ticks = 0;
     int interval = 0;
-    bool combined = false;  // 每個取樣點四類合成一個值（kernel-ticks-all）
+    bool combined = false;  // 每個取樣點各類合成一個值（kernel-ticks-all）
     const std::vector<ScenarioCmd> *cmds = nullptr;
 };
 
@@ -964,25 +1022,66 @@ private:
     ListenerHandle agentDied_;
 };
 
+// GameplayMenu::updateMarkersPosition（game/menus/gameplaymenu.cpp）：小隊標記（sfx 第 4 到 7 個）移到活著的幹員頭上
+void updateMarkersPosition(Mission *m) {
+    for (size_t i = 0; i < Squad::kMaxSlot; i++) {
+        if (m->sfxObjects(i + 4)->isDrawable()) {
+            PedInstance *pAgent = m->getSquad()->member(i);
+            if (pAgent != NULL && pAgent->isAlive()) {
+                TilePoint agentPos = pAgent->position();
+                agentPos.ox -= 16;
+                agentPos.oz += 256;
+
+                m->sfxObjects(i + 4)->setPosition(agentPos);
+            }
+        }
+    }
+}
+
+// GameplayMenu::updateIPALevelMeters：小隊每個活著的成員 updateAllIPA
+void updateIPALevelMeters(Mission *m, uint32_t elapsed) {
+    for (auto it = m->getSquad()->alive_begin(); it != m->getSquad()->alive_end(); ++it) {
+        (*it)->updateAllIPA(elapsed);
+    }
+}
+
+// GameplayMenu::handleTick（game/menus/gameplaymenu.cpp 第 273 到 351 行）中改 kernel 狀態的四步，順序與條件照抄。
+// elapsed 固定 40，大於 33，所以每次都走 handleTick 的分支，diff 也是 40。捲動、小地圖、提示只改介面，不抄。
+// ammoUsed 累計 handleTick 前後減少的彈藥。
+void gameplayTick(Mission *m, int64_t &ammoUsed) {
+    if (m->isRunning()) {
+        // Update stats
+        m->stats()->incrMissionDuration(kTickElapsed);
+        m->checkObjectives();
+    }
+
+    std::map<uint16_t, int> before = ammoSnapshot(m);
+    m->handleTick(kTickElapsed, kTickElapsed);
+    for (const auto &[id, ammo] : ammoSnapshot(m)) {
+        auto it = before.find(id);
+        if (it != before.end() && it->second > ammo) ammoUsed += it->second - ammo;
+    }
+
+    updateMarkersPosition(m);
+
+    updateIPALevelMeters(m, kTickElapsed);
+}
+
 TraceResult runTrace(KernelWorld &world, const TraceSpec &spec) {
     TraceResult res;
     Mission *m = world.load(spec.mission, spec.seed, spec.seed);
     if (!m) throw std::runtime_error(fmt("第 %d 關載入失敗", spec.mission));
     m->start(world.weapons);
+    // GameplayMenu::handleBeforeShow：start 之後 highlightLeaderMarker（只改標記的動畫，不取樣）、updateMarkersPosition，
+    // 再登記事件處理
+    updateMarkersPosition(m);
     GameplayListeners listeners(m);
     res.mission = m;
     const uint16_t sfxStart = SFXObject::sfxIdCnt;
     int64_t ammoUsed = 0;
     size_t nextCmd = 0;
     for (int t = 0; t <= spec.ticks; ++t) {
-        if (t > 0) {
-            std::map<uint16_t, int> before = ammoSnapshot(m);
-            m->handleTick(kTickElapsed, kTickElapsed);
-            for (const auto &[id, ammo] : ammoSnapshot(m)) {
-                auto it = before.find(id);
-                if (it != before.end() && it->second > ammo) ammoUsed += it->second - ammo;
-            }
-        }
+        if (t > 0) gameplayTick(m, ammoUsed);
         if (spec.cmds) {
             while (nextCmd < spec.cmds->size() && (*spec.cmds)[nextCmd].tick <= t) {
                 if ((*spec.cmds)[nextCmd].tick == t) execCmd(world.weapons, m, (*spec.cmds)[nextCmd]);
@@ -1017,9 +1116,13 @@ TraceResult runTrace(KernelWorld &world, const TraceSpec &spec) {
         }
         if (p->isPersuaded()) ++persuaded;
     }
-    res.summary = fmt("dead=%zu hurt=%zu persuaded=%zu ammo=%lld sfx=%u shots=%d hits=%d", dead, hurt, persuaded,
-                      static_cast<long long>(ammoUsed), static_cast<unsigned>(static_cast<uint16_t>(SFXObject::sfxIdCnt - sfxStart)),
-                      m->stats_.nbOfShots_, m->stats_.nbOfHits_);
+    std::vector<std::string> goals;
+    for (ObjectiveDesc *o : m->objectives_) goals.push_back(std::to_string(static_cast<int>(o->status)));
+    res.summary = fmt("dead=%zu hurt=%zu persuaded=%zu ammo=%lld sfx=%u shots=%d hits=%d status=%s obj=%u/%zu goals=%s dur=%u",
+                      dead, hurt, persuaded, static_cast<long long>(ammoUsed),
+                      static_cast<unsigned>(static_cast<uint16_t>(SFXObject::sfxIdCnt - sfxStart)), m->stats_.nbOfShots_,
+                      m->stats_.nbOfHits_, missionStatusName(m), static_cast<unsigned>(m->cur_objective_), m->objectives_.size(),
+                      list(goals).c_str(), m->stats_.missionDuration());
     return res;
 }
 
@@ -1052,7 +1155,7 @@ void logTrace(FILE *log, const char *what, const TraceSpec &spec, const TraceRes
 }  // namespace
 
 // ---------------------------------------------------------------------------
-// kernel-ticks：第 1、2、10 關各 600 tick，每 10 tick 取樣四類。
+// kernel-ticks：第 1、2、10 關各 600 tick，每 10 tick 取樣六類。
 // ---------------------------------------------------------------------------
 int dumpKernelTicks(const std::string &dataDir, const std::string &outDir, FILE *log) {
     // 環境變數 ORACLE_KERNEL_TICK_MISSIONS（以逗號分隔的關卡編號）可另指關卡，ORACLE_KERNEL_TICK_SEED 可改成固定種子
@@ -1094,7 +1197,7 @@ int dumpKernelTicks(const std::string &dataDir, const std::string &outDir, FILE 
 }
 
 // ---------------------------------------------------------------------------
-// kernel-ticks-all：50 關各一條軌跡（預設 600 tick、每 20 tick 取樣），每個取樣點四類合成一個值，寫在同一個檔。
+// kernel-ticks-all：50 關各一條軌跡（預設 600 tick、每 20 tick 取樣），每個取樣點六類合成一個值，寫在同一個檔。
 // ---------------------------------------------------------------------------
 int dumpKernelTicksAll(const std::string &dataDir, const std::string &outDir, FILE *log) {
     std::vector<int> all;
