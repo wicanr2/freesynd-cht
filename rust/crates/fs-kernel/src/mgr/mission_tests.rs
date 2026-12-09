@@ -292,11 +292,11 @@ const KNOWN_DIFFS: &[(&str, &str)] = &[];
 
 /// 350 行 `missionNN.<類別> <行數>:<SHA-256>`（關卡優先、類別依 `CATEGORIES`）串接後的雜湊。
 /// [`KNOWN_DIFFS`] 為空時等於 `kernel-missions.json` 各值組成的清單雜湊。
-const EXPECTED_LISTING_SHA256: &str = "a552a1a468b25e188de1006e36344367e0dd9912387cf888fdaee3d5ce129227";
+const EXPECTED_LISTING_SHA256: &str = "a8c7ea808d3ed0f08964899c0d7522802242bc426d251044fe83c2e6de296c79";
 
 /// 第一段（`create_mission`、不含地表）的 `EXPECTED_LISTING_SHA256`。地表前的欄位摘要應與它相同。
 const EXPECTED_LISTING_SHA256_BEFORE_SURFACES: &str =
-    "e2a3d93b87a07327695b1db6de93fca1bd6ece8927155b08ab5de24964991e31";
+    "ea91b4da74909bbe481832ce26bd98df10eae10b4c31917fff95f79a6e170772";
 
 #[test]
 fn surfaces_of_all_fifty_missions() {

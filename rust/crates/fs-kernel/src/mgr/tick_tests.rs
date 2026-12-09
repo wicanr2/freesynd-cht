@@ -5,21 +5,27 @@
 //!
 //! | 對拍檔 | 測試 | 內容 |
 //! |---|---|---|
-//! | `kernel-ticks-missionNN.json` | [`kernel_ticks_match_cpp_oracle`] | 第 1、2、10 關，不給指令，每 10 tick 取樣四類 |
-//! | `kernel-ticks-all.json` | [`kernel_ticks_all_missions_match_cpp_oracle`] | 50 關，不給指令，每個取樣點四類合成一個值 |
+//! | `kernel-ticks-missionNN.json` | [`kernel_ticks_match_cpp_oracle`] | 第 1、2、10 關，不給指令，每 10 tick 取樣六類 |
+//! | `kernel-ticks-all.json` | [`kernel_ticks_all_missions_match_cpp_oracle`] | 50 關，不給指令，每個取樣點六類合成一個值 |
 //! | `kernel-scenario-<名稱>.json` | [`kernel_scenarios_match_cpp_oracle`] | `rust/oracle/kernel-scenarios.txt` 的情境，對我方幹員下指令 |
 //!
 //! 每條軌跡與 C++ `dump_kernel.cpp` 的 `runTrace` 逐步相同：
 //!
 //! 1. 新遊戲狀態（`IdCounters::default()`，依序 `WeaponManager::reset`、`ModManager::reset`、`AgentManager::reset(false)`）。
-//! 2. `GameRng::with_seeds(seed_rand, seed_mt)`，`load_mission(n, 1)`（含 `set_surfaces`），`start`。C++ 端此時另登記遊戲 `GameplayMenu`
-//!    改 kernel 狀態的兩個事件處理；Rust 把這兩段放在 kernel 內（見 README「遊戲層的事件處理」），不必另做。
-//! 3. 第 t 個 tick（從 0 起）：t > 0 時 `handle_tick(elapsed, diff)`；執行排在 t 的情境指令；t 是取樣間隔的倍數時取樣。
+//! 2. `GameRng::with_seeds(seed_rand, seed_mt)`，`load_mission(n, 1)`（含 `set_surfaces`），`start`，再照遊戲
+//!    `GameplayMenu::handleBeforeShow` 做 `updateMarkersPosition`。C++ 端此時另登記遊戲 `GameplayMenu` 改 kernel 狀態的兩個
+//!    事件處理；Rust 把這兩段放在 kernel 內（見 README「遊戲層的事件處理」），不必另做。
+//! 3. 第 t 個 tick（從 0 起）：t > 0 時照遊戲 `GameplayMenu::handleTick` 跑一個 tick（[`gameplay_tick`]：任務進行中時
+//!    `incr_mission_duration` 與 `check_objectives`，`handle_tick(elapsed, diff)`，`update_markers_position`，小隊活著的成員
+//!    `update_all_ipa`）；執行排在 t 的情境指令；t 是取樣間隔的倍數時取樣。
 //!
-//! 取樣值是 `mission_dump` 的 `peds`、`vehicles`、`statics`、`weapons` 四類摘要的 `"<行數>:<SHA-256>"`；
-//! `kernel-ticks-all` 每個取樣點寫成 `"<四類行數以逗號連接>:<四類文字串接後的 SHA-256>"`。軌跡結束時另比對
-//! `summary`（死亡、受傷、被說服的行人數，減少的彈藥合計，新建的 sfx 數，我方射擊與命中數）。
-//! 不一致時印出每個類別第一個不一致的 tick。
+//! fs-kernel 不能相依 fs-game，所以 [`gameplay_tick`] 與 [`update_markers_position`] 照抄 fs-game
+//! `menus/gameplay_menu.rs` 的 `handle_tick`、`update_markers_position`（C++ 的 dump 工具照抄 C++ 遊戲層，兩邊各自對到自己的遊戲）。
+//!
+//! 取樣值是 `mission_dump` 的 `peds`、`vehicles`、`statics`、`weapons`、`objectives`、`mission` 六類摘要的 `"<行數>:<SHA-256>"`；
+//! `kernel-ticks-all` 每個取樣點寫成 `"<六類行數以逗號連接>:<六類文字串接後的 SHA-256>"`。軌跡結束時另比對
+//! `summary`（死亡、受傷、被說服的行人數，減少的彈藥合計，新建的 sfx 數，我方射擊與命中數，任務狀態、目前目標、各目標狀態、
+//! 任務耗時）。不一致時印出每個類別第一個不一致的 tick。
 //!
 //! 除錯：
 //!
@@ -36,20 +42,24 @@ use fs_utils::misc::rng::GameRng;
 use fs_utils::testdata::sha256::sha256_hex;
 
 use super::mission_tests::{Data, oracle_json, setup};
+use crate::events::MissionStatus;
 use crate::mgr::agent_manager::AgentManager;
 use crate::mgr::mission_manager::{LoadEnv, MissionManager};
 use crate::mgr::mod_manager::ModManager;
 use crate::mgr::weapon_manager::WeaponManager;
 use crate::model::id_counters::IdCounters;
 use crate::model::ids::{PedId, VehicleId, WeaponId};
+use crate::model::ipa_stim::IPAType;
 use crate::model::map_object::MapObjectBase;
 use crate::model::mission::{Mission, SimEnv};
 use crate::model::position::{TilePoint, WorldPoint};
+use crate::model::squad::Squad;
+use crate::model::vehicle::VEHICLE_TYPE_TRAIN_BODY;
 use crate::model::weapon::{WeaponInstance, WeaponType};
 use crate::model::weapon_holder::MAX_HELD_WEAPONS;
 
-/// 逐 tick 取樣的類別，順序同 C++ `kTickCategories`。
-const TICK_CATEGORIES: [&str; 4] = ["peds", "vehicles", "statics", "weapons"];
+/// 逐 tick 取樣的類別，順序同 C++ `kTickCategories`。`objectives` 與 kernel-missions 同格式，`mission` 只在軌跡取樣。
+const TICK_CATEGORIES: [&str; 6] = ["peds", "vehicles", "statics", "weapons", "objectives", "mission"];
 
 /// 情境指令（`kernel-scenarios.txt` 的一行 `<tick> <欄位|all> <動詞> [<參數>]`）。
 #[derive(Debug, Clone)]
@@ -59,6 +69,8 @@ struct ScenarioCmd {
     slot: Option<usize>,
     verb: String,
     arg: i32,
+    /// 第二個參數（`ipa` 的百分比）。
+    arg2: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -81,7 +93,7 @@ fn parse_int(s: &str) -> i32 {
 }
 
 /// 情境檔可用的動詞，同 C++ `parseScenarios` 的 `kVerbs`。
-const VERBS: [&str; 13] = [
+const VERBS: [&str; 15] = [
     "give",
     "select",
     "putdown",
@@ -95,6 +107,8 @@ const VERBS: [&str; 13] = [
     "shootcar",
     "bring",
     "shootfeet",
+    "entertrain",
+    "ipa",
 ];
 
 /// 讀 `rust/oracle/kernel-scenarios.txt`，規則同 C++ `parseScenarios`：tick 欄可寫 `A-B/S`（A、A+S、…、不超過 B），
@@ -134,6 +148,7 @@ fn parse_scenarios(text: &str) -> Vec<Scenario> {
                 assert!(VERBS.contains(&verb.as_str()), "情境檔第 {at} 行：未知的動詞 {verb}");
                 let slot = if f[1] == "all" { None } else { Some(f[1].parse().expect("欄位")) };
                 let arg = f.get(3).map_or(0, |a| parse_int(a));
+                let arg2 = f.get(4).map_or(0, |a| parse_int(a));
                 let (from, to, step) = match f[0].split_once('-') {
                     Some((a, rest)) => {
                         let (b, s) = rest.split_once('/').expect("tick 範圍格式");
@@ -149,7 +164,7 @@ fn parse_scenarios(text: &str) -> Vec<Scenario> {
                 };
                 let cmds = &mut out.last_mut().unwrap().cmds;
                 for tick in (from..=to).step_by(step as usize) {
-                    cmds.push(ScenarioCmd { tick, slot, verb: verb.clone(), arg });
+                    cmds.push(ScenarioCmd { tick, slot, verb: verb.clone(), arg, arg2 });
                 }
             }
         }
@@ -205,6 +220,16 @@ fn nearest_ped(m: &Mission, agent: PedId, type_mask: i32) -> Option<PedId> {
 fn nearest_vehicle(m: &Mission, agent: PedId, only_cars: bool) -> Option<VehicleId> {
     let vehicles = m.vehicles().iter().enumerate().filter_map(|(i, v)| {
         let skip = v.shootable.is_dead() || (only_cars && !v.is_car());
+        (!skip).then(|| (VehicleId(i as u16), WorldPoint::from_tile_point(v.base.position())))
+    });
+    nearest(vehicles, &agent_point(m, agent))
+}
+
+/// 對應 C++ `nearestTrainBody`：離 `agent` 最近、還沒毀壞的火車車廂（類型 `VEHICLE_TYPE_TRAIN_BODY`，不含車頭）。
+/// `DriveTrainAction::dropAgents` 只讓車廂的乘客下車，所以情境以車廂為對象。
+fn nearest_train_body(m: &Mission, agent: PedId) -> Option<VehicleId> {
+    let vehicles = m.vehicles().iter().enumerate().filter_map(|(i, v)| {
+        let skip = v.shootable.is_dead() || v.get_type() != VEHICLE_TYPE_TRAIN_BODY;
         (!skip).then(|| (VehicleId(i as u16), WorldPoint::from_tile_point(v.base.position())))
     });
     nearest(vehicles, &agent_point(m, agent))
@@ -294,6 +319,27 @@ fn exec_cmd(wm: &WeaponManager, m: &mut Mission, c: &ScenarioCmd, env: &mut SimE
                 let sty = (p.ty * 256 + p.oy + 128 * (z - 1)) / 256;
                 m.ped_add_action_drive_vehicle(a, v, &TilePoint::with_offset(stx, sty, 0, 128, 128, 0), false, env);
             }
+            "entertrain" => {
+                // SquadSelection::enterOrLeaveVehicle：火車不是汽車，不論是否已在車上都走上車分支
+                let Some(v) = nearest_train_body(m, a) else { continue };
+                let act = m.ped_create_action_enter_vehicle(a, v);
+                m.ped_add_movement_action(a, Some(act), false, env);
+                m.ped_inform_persuaded_to_enter_vehicle(a, v, env);
+            }
+            "ipa" => {
+                // GameplayMenu::setIPAForAgent：以欄位取行人（C++ mission_->ped(slot)），死亡時略過，再 setIPAAmount。
+                // 50 關的小隊都是行人 0 到 3，欄位與行人索引相同
+                let p = PedId(slot as u16);
+                let ipa_type = match c.arg {
+                    0 => IPAType::Adrenaline,
+                    1 => IPAType::Perception,
+                    2 => IPAType::Intelligence,
+                    other => panic!("ipa 類型 {other}"),
+                };
+                if !m.ped(p).shootable.is_dead() {
+                    m.ped_mut(p).set_ipa_amount(ipa_type, c.arg2 as u8);
+                }
+            }
             "shootcar" => {
                 let Some(v) = nearest_vehicle(m, a, false) else { continue };
                 let aimed = aim_at(&m.vehicle(v).base);
@@ -312,10 +358,16 @@ fn exec_cmd(wm: &WeaponManager, m: &mut Mission, c: &ScenarioCmd, env: &mut SimE
                         m.ped_add_action_shoot_at(a, &WorldPoint::from_tile_point(&pos));
                     }
                     // 把對象移到幹員 x 方向隔一格（同 tz 與格內位移，世界座標差 256）
-                    "bring" => {
+                    "bring" if c.arg2 == 0 => {
                         let mut p = *m.ped(a).base.position();
                         p.tx += 1;
                         m.ped_mut(t).base.set_position_tp(&p);
+                    }
+                    // 第二個參數：x 方向的世界座標位移（例如 64，進入說服器的範圍 100 內）
+                    "bring" => {
+                        let mut w = WorldPoint::from_tile_point(m.ped(a).base.position());
+                        w.x += c.arg2;
+                        m.ped_mut(t).base.set_position_wp(&w);
                     }
                     "walk" => m.ped_add_action_walk(a, &pos, false, env),
                     "follow" => m.ped_add_action_follow_ped(a, t, env),
@@ -340,6 +392,71 @@ fn ammo_snapshot(m: &Mission) -> BTreeMap<u16, i32> {
     r
 }
 
+/// 遊戲層 `update_markers_position`（fs-game `menus/gameplay_menu.rs`，C++ `GameplayMenu::updateMarkersPosition`）照抄：
+/// 小隊標記（sfx 第 4 到 7 個）移到活著的幹員頭上。
+fn update_markers_position(m: &mut Mission) {
+    for i in 0..Squad::MAX_SLOT {
+        let idx = i + 4;
+        if idx >= m.num_sfx_objects() || !m.sfx_objects()[idx].base.is_drawable() {
+            continue;
+        }
+        if let Some(pid) = m.get_squad().member(i)
+            && m.ped(pid).shootable.is_alive()
+        {
+            let mut agent_pos = *m.ped(pid).base.position();
+            agent_pos.ox -= 16;
+            agent_pos.oz += 256;
+            m.sfx_object_mut(idx).base.set_position_tp(&agent_pos);
+        }
+    }
+}
+
+/// 遊戲層 `handle_tick`（fs-game `menus/gameplay_menu.rs`，C++ `GameplayMenu::handleTick`）中改 kernel 狀態的四步，順序與條件照抄：
+/// 任務進行中時 `incr_mission_duration(elapsed)` 與 `check_objectives`；`handle_tick(elapsed, diff)`；`update_markers_position`；
+/// 小隊活著的成員 `update_all_ipa(elapsed)`（`updateIPALevelMeters`）。遊戲在兩次 tick 間隔超過 33 毫秒時才呼叫
+/// `handle_tick` 與 `update_markers_position`，軌跡的 elapsed 固定 40，每次都呼叫。`ammo_used` 累計 `handle_tick` 前後減少的彈藥。
+fn gameplay_tick(m: &mut Mission, spec: &TraceSpec<'_>, env: &mut SimEnv<'_>, ammo_used: &mut i64) {
+    if m.is_running() {
+        // 更新統計
+        m.stats_mut().incr_mission_duration(spec.elapsed);
+        m.check_objectives();
+    }
+
+    let before = ammo_snapshot(m);
+    m.handle_tick(spec.elapsed, spec.diff, env);
+    for (id, ammo) in ammo_snapshot(m) {
+        if let Some(b) = before.get(&id)
+            && *b > ammo
+        {
+            *ammo_used += i64::from(*b - ammo);
+        }
+    }
+
+    update_markers_position(m);
+
+    // updateIPALevelMeters
+    let alive: Vec<PedId> = m.get_squad().alive(m.peds()).collect();
+    for pid in alive {
+        m.ped_mut(pid).update_all_ipa(spec.elapsed);
+    }
+}
+
+/// 任務狀態的名稱，同 C++ `missionStatusName`。
+fn mission_status_name(s: MissionStatus) -> &'static str {
+    match s {
+        MissionStatus::Running => "running",
+        MissionStatus::Completed => "completed",
+        MissionStatus::Failed => "failed",
+        MissionStatus::Aborted => "aborted",
+    }
+}
+
+/// 以 `,` 連接，空的時候寫 `-`（同 C++ `list`）。
+fn list_or_dash<T: std::fmt::Display>(items: impl Iterator<Item = T>) -> String {
+    let v: Vec<String> = items.map(|x| x.to_string()).collect();
+    if v.is_empty() { "-".to_string() } else { v.join(",") }
+}
+
 /// 一條軌跡的設定。
 struct TraceSpec<'a> {
     /// 除錯文字檔的檔名字首。
@@ -351,7 +468,7 @@ struct TraceSpec<'a> {
     diff: u32,
     ticks: u32,
     interval: u32,
-    /// 每個取樣點四類合成一個值（`kernel-ticks-all`）。
+    /// 每個取樣點各類合成一個值（`kernel-ticks-all`）。
     combined: bool,
     cmds: &'a [ScenarioCmd],
 }
@@ -385,21 +502,15 @@ fn run_trace(d: &mut Data, mm: &mut MissionManager, spec: &TraceSpec<'_>, dump_d
         mm.load_mission(n, 1, &mut d.tiles, rng, &mut env).unwrap_or_else(|| panic!("mission {n}"))
     };
     m.start(&wm, &mut counters);
+    // 遊戲 GameplayMenu::handleBeforeShow：start 之後 highlightLeaderMarker（只改標記的動畫，不取樣）、updateMarkersPosition
+    update_markers_position(m);
     let sfx_start = counters.sfx_id_cnt;
     let mut ammo_used: i64 = 0;
     let mut next_cmd = 0usize;
     let mut samples = Vec::new();
     for t in 0..=spec.ticks {
         if t > 0 {
-            let before = ammo_snapshot(m);
-            m.handle_tick(spec.elapsed, spec.diff, &mut SimEnv { anim_mgr: &d.anim, counters: &mut counters });
-            for (id, ammo) in ammo_snapshot(m) {
-                if let Some(b) = before.get(&id)
-                    && *b > ammo
-                {
-                    ammo_used += i64::from(*b - ammo);
-                }
-            }
+            gameplay_tick(m, spec, &mut SimEnv { anim_mgr: &d.anim, counters: &mut counters }, &mut ammo_used);
         }
         while next_cmd < spec.cmds.len() && spec.cmds[next_cmd].tick <= t {
             if spec.cmds[next_cmd].tick == t {
@@ -443,11 +554,16 @@ fn run_trace(d: &mut Data, mm: &mut MissionManager, spec: &TraceSpec<'_>, dump_d
             persuaded += 1;
         }
     }
+    let goals = list_or_dash(m.objectives().iter().map(|o| o.status as i32));
     let summary = format!(
-        "dead={dead} hurt={hurt} persuaded={persuaded} ammo={ammo_used} sfx={} shots={} hits={}",
+        "dead={dead} hurt={hurt} persuaded={persuaded} ammo={ammo_used} sfx={} shots={} hits={} status={} obj={}/{} goals={goals} dur={}",
         counters.sfx_id_cnt.wrapping_sub(sfx_start),
         m.stats().nb_of_shots(),
-        m.stats().nb_of_hits()
+        m.stats().nb_of_hits(),
+        mission_status_name(m.get_status()),
+        m.cur_objective(),
+        m.objectives().len(),
+        m.stats().mission_duration(),
     );
     TraceResult { samples, summary }
 }

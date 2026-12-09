@@ -11,7 +11,8 @@
 //!   `HitAction` 的子類別寫成 `Hit(<子類別去掉 HitAction>)`，例如 `RecoilHitAction` 寫成 `Hit(Recoil)`。
 //!
 //! 每段的行數與 SHA-256 即為對拍值；段落內容本身含任務資料，只在測試中產生，不寫進 repo。
-//! 逐 tick 軌跡（`rust/oracle/README.md` 的 `kernel-ticks`）取樣同一份摘要的 `peds`、`vehicles`、`statics`、`weapons`。
+//! 逐 tick 軌跡（`rust/oracle/README.md` 的 `kernel-ticks`）取樣同一份摘要的 `peds`、`vehicles`、`statics`、`weapons`、
+//! `objectives`，另加只在軌跡取樣的 `mission`（任務狀態、目前目標、`MissionStats`、小隊標記位置）。
 
 use std::fmt::Write as _;
 
@@ -150,6 +151,8 @@ impl Mission {
             list(p.weapons().iter().map(|w| self.weapon_obj_id(*w))),
             opt(p.selected_weapon().map(|w| self.weapon_obj_id(w))),
         );
+        // 說服點數（totalPersuasionPoints_）與說服者（owner_）
+        let _ = write!(s, " pp={} owner={}", p.total_persuasion_points, opt(p.owner.map(PedId::index)));
         for ipa in [p.adrenaline(), p.intelligence(), p.perception()] {
             let _ = write!(s, " ipa={},{},{}", ipa.amount(), ipa.dependency(), ipa.effect());
         }
@@ -326,6 +329,33 @@ impl Mission {
                         o.msg,
                     );
                 }
+            }
+            // 逐 tick 軌跡專用（不在 CATEGORIES）：任務狀態、目前目標索引與目標數、MissionStats 全部欄位，
+            // 小隊標記（sfx 第 4 到 7 個，遊戲層 updateMarkersPosition 移動）的位置
+            "mission" => {
+                let st = &self.stats;
+                let markers: Vec<String> = (4..8)
+                    .map(|i| self.sfx_objects.get(i).map_or_else(|| "-".to_string(), |so| tp(so.base.position())))
+                    .collect();
+                let _ = writeln!(
+                    s,
+                    "mission status={} cur={}/{} dur={} agents={} captured={} killed={},{},{},{},{} convinced={} shots={} hits={} markers={}",
+                    self.status as i32,
+                    self.cur_objective,
+                    self.objectives.len(),
+                    st.mission_duration(),
+                    st.nb_agents(),
+                    st.nb_agent_captured(),
+                    st.enemy_killed(),
+                    st.criminal_killed(),
+                    st.civil_killed(),
+                    st.police_killed(),
+                    st.guard_killed(),
+                    st.convinced(),
+                    st.nb_of_shots(),
+                    st.nb_of_hits(),
+                    markers.join("/"),
+                );
             }
             _ => panic!("unknown dump category {category}"),
         }
