@@ -1,0 +1,16 @@
+[package]
+name = "fs-kernel"
+description = "FreeSynd kernel/ 的 Rust 移植：任務、地圖、行人、車輛、武器、AI、尋路。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+fs-utils.workspace = true
+fs-engine.workspace = true
+log.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

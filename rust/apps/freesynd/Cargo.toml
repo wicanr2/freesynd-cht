@@ -1,0 +1,21 @@
+[package]
+name = "freesynd"
+description = "極道梟雄（FreeSynd Rust remake）桌面主程式：Linux、Windows、macOS。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "freesynd"
+path = "src/main.rs"
+
+[dependencies]
+fs-engine.workspace = true
+fs-game.workspace = true
+fs-platform.workspace = true
+log.workspace = true
+env_logger.workspace = true
+
+[lints]
+workspace = true

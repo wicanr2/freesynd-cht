@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# 在 docker 內執行 cargo。主機不裝 Rust。
+#
+# 用法：rust/docker/cargo.sh [選項] <cargo 參數...>
+#   --net          開網路（cargo fetch、新增相依時用）。預設 --network none 加 --offline。
+#   --tgt NAME     使用獨立 target 目錄（並行代理各用一個，避免 cargo 檔案鎖互等）。預設 main。
+#   --xvfb         以 Xvfb 包住指令（headless 視窗測試）。
+#   --sh           第一個參數改當 shell 指令執行，不自動加 cargo。
+#
+# 環境變數：
+#   FSR_CACHE      快取根目錄，預設 <freesynd-cht 上一層>/.rs-cache
+#   SYND_DATA      原版資料目錄，唯讀掛到 /synd-data。預設 ~/syndicates/freesynd/synd-data
+#   FSR_CPUS / FSR_MEM / FSR_TIMEOUT  資源與時間上限，預設 4 / 12g / 3600 秒
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)            # freesynd-cht
+CACHE=${FSR_CACHE:-$(cd "$ROOT/.." && pwd)/.rs-cache}
+SYND_DATA=${SYND_DATA:-$(cd "$ROOT/.." && pwd)/freesynd/synd-data}
+NET=none
+TGT=main
+XVFB=0
+SH=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --net) NET=bridge; shift ;;
+        --tgt) TGT=$2; shift 2 ;;
+        --xvfb) XVFB=1; shift ;;
+        --sh) SH=1; shift ;;
+        *) break ;;
+    esac
+done
+
+test -d "$ROOT/rust" || { echo "找不到 $ROOT/rust" >&2; exit 2; }
+mkdir -p "$CACHE/cargo" "$CACHE/target-$TGT" "$CACHE/home"
+
+DATA_MOUNT=()
+if [[ -d "$SYND_DATA" ]]; then
+    DATA_MOUNT=(-v "$SYND_DATA":/synd-data:ro -e FSR_SYND_DATA=/synd-data)
+fi
+
+OFFLINE=()
+if [[ $NET == none ]]; then
+    OFFLINE=(-e CARGO_NET_OFFLINE=true)
+fi
+
+if [[ $SH == 1 ]]; then
+    CMD=(bash -c "$*")
+else
+    CMD=(cargo "$@")
+fi
+if [[ $XVFB == 1 ]]; then
+    CMD=(xvfb-run -a -s "-screen 0 1280x960x24" "${CMD[@]}")
+fi
+
+exec timeout -s KILL "${FSR_TIMEOUT:-3600}" docker run --rm \
+    --network "$NET" \
+    -u "$(id -u):$(id -g)" \
+    --memory "${FSR_MEM:-12g}" --cpus "${FSR_CPUS:-4}" --pids-limit 2048 \
+    --log-opt max-size=10m --log-opt max-file=3 \
+    -e HOME=/cache/home -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR=/cache/target \
+    -e PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    -e RUSTUP_HOME=/usr/local/rustup \
+    "${OFFLINE[@]}" \
+    -v "$ROOT":/src \
+    -v "$CACHE/cargo":/cache/cargo \
+    -v "$CACHE/target-$TGT":/cache/target \
+    -v "$CACHE/home":/cache/home \
+    "${DATA_MOUNT[@]}" \
+    -w /src/rust \
+    freesynd-rs-build:latest "${CMD[@]}"

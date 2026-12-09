@@ -1,0 +1,55 @@
+# 極道梟雄 Rust remake：FreeSynd 引擎的 Rust 移植。架構見 ../docs/rust-remake/README.md。
+[workspace]
+resolver = "3"
+members = [
+    "crates/fs-utils",
+    "crates/fs-engine",
+    "crates/fs-kernel",
+    "crates/fs-game",
+    "crates/fs-opl",
+    "crates/fs-platform",
+    "apps/freesynd",
+]
+# apps/freesynd-android 只在 Android 目標建置，見 docs/rust-remake/platforms.md。
+exclude = ["apps/freesynd-android"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+fs-utils = { path = "crates/fs-utils" }
+fs-engine = { path = "crates/fs-engine" }
+fs-kernel = { path = "crates/fs-kernel" }
+fs-game = { path = "crates/fs-game" }
+fs-opl = { path = "crates/fs-opl" }
+fs-platform = { path = "crates/fs-platform" }
+
+log = "0.4.35"
+env_logger = "0.11.13"
+thiserror = "2.0.21"
+bytemuck = { version = "1.25.2", features = ["derive"] }
+png = "0.18.1"
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
+wgpu = "31.0.1"
+cpal = "0.18.2"
+pollster = "1.0.3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+too_many_arguments = "allow"
+new_without_default = "allow"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

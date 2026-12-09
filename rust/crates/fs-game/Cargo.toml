@@ -1,0 +1,17 @@
+[package]
+name = "fs-game"
+description = "FreeSynd game/ 的 Rust 移植：App、GameController、GameSession 與所有遊戲畫面。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+fs-utils.workspace = true
+fs-engine.workspace = true
+fs-kernel.workspace = true
+log.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

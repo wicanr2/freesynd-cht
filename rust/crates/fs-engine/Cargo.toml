@@ -1,0 +1,17 @@
+[package]
+name = "fs-engine"
+description = "FreeSynd engine/ 的 Rust 移植：畫布、圖形資料、選單框架、音效管理。不含平台後端。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+fs-utils.workspace = true
+log.workspace = true
+thiserror.workspace = true
+bytemuck.workspace = true
+png.workspace = true
+
+[lints]
+workspace = true
