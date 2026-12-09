@@ -4,7 +4,6 @@
   "layers": {"module":"C++ 模組尚未有對應的 Rust 移植","feature":"玩家會撞到的功能缺口","verification":"做了但還沒對 C++ 參考版驗過","platform":"平台建置與打包"},
   "items": [
     {"id":"ver-decode-hashes","layer":"verification","group":"engine-menus","title":"FLI 解碼與 C++ 參考版雜湊一致（sprite、tile、調色盤、動畫、logo 已由 fs-engine gfx::oracle_tests 對拍通過）；字型繪製尚無 C++ 對拍","verify":{"kind":"manual","note":"完成後綁 rust/tests 的 oracle 雜湊測試名稱"}},
-    {"id":"ver-menu-pixels","layer":"verification","group":"engine-menus","title":"主選單等非戰場畫面與 C++ 畫布逐像素一致","verify":{"kind":"manual","note":"完成後綁 docs/rust-remake/oracle 報告"}},
     {"id":"ver-playthrough","layer":"verification","group":"game","title":"玩家路徑：主選單、簡報、隊伍、戰場、結算、存讀檔","verify":{"kind":"manual","note":"rust/tests/play/04、06、07 在 classic 與 hd-crisp 走完第 1 關成功、失敗、放棄三條路徑並存讀檔；剩 hd-smooth 與 C++ HD 分支的畫面對照"}},
     {"id":"plat-linux","layer":"platform","group":"platform","title":"Linux AppImage","verify":{"kind":"manual"}},
     {"id":"plat-windows","layer":"platform","group":"platform","title":"Windows zip（mingw 交叉編譯，Wine 驗證）","verify":{"kind":"manual","note":"測試畫面已在 Wine 跑通（lavapipe Vulkan），遊戲本體待驗"}},

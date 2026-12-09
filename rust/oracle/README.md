@@ -9,16 +9,18 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 
 | 路徑 | 內容 |
 |---|---|
-| `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 解開原始碼、套 `cpp/patches/`，建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/` |
+| `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 解開原始碼、套 `cpp/patches/`，建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/`。`--game` 另建遊戲本體 `build/game/freesynd` |
 | `cpp/*.cpp`、`cpp/*.h` | dump 工具 `oracle_dump`，連結參考版的 `fs_utils`、`fs_engine`、`fs_kernel`。kernel 的對拍在 `dump_kernel.cpp` |
-| `cpp/patches/*.patch` | 只套在 `.rs-cache` 原始碼副本的對拍補丁。目前兩個：亂數種子可由環境變數指定、AnimWindow 0x24 不播放超出動畫表的動畫（見「kernel-ticks」的「對拍補丁」） |
+| `cpp/patches/*.patch` | 只套在 `.rs-cache` 原始碼副本的對拍補丁。目前三個：亂數種子可由環境變數指定（kernel 與遊戲層）、AnimWindow 0x24 不播放超出動畫表的動畫（見「kernel-ticks」的「對拍補丁」） |
 | `cpp/CMakeLists.txt`、`cpp/oracle_include.cmake` | 以 `CMAKE_PROJECT_FreeSynd_INCLUDE` 掛進參考版的頂層專案，除上列補丁外不修改參考版原始碼 |
 | `run-dump.sh` | 掛上原版資料執行 dump，寫 `expected/*.json`、`expected/dump.log`、`expected/kernel.log` |
 | `run-kernel-text.sh` | kernel 對拍除錯：跑一次 kernel 子命令，把 json 與每個取樣點的摘要文字寫到 repo 外的資料夾，見「kernel-ticks」的「除錯」 |
 | `kernel-scenarios.txt` | kernel-scenarios 的情境（對我方幹員下的指令），C++ 端與 Rust 測試都讀這個檔 |
+| `menu-pixels.sh`、`menu-pixels.txt` | 選單畫面逐像素對照的腳本與情境，見「選單畫面逐像素對照」 |
 | `expected/*.json` | 雜湊 |
 | `expected/dump.log` | 解碼子命令的 stdout：數量、零尺寸 sprite 清單、FLI 檔案結構統計。只有數字，不含資料 |
 | `expected/kernel.log` | kernel 子命令的統計：每關的地圖編號、尺寸與物件數，軌跡結束時的任務狀態與物件數。只有數字 |
+| `expected/menu-pixels.txt` | 選單畫面對照的結果：每個畫面的 AE。只有數字 |
 
 原版檔案 RNC 解壓後的雜湊另見 `../crates/fs-utils/tests/fixtures/rnc_oracle_sha256.txt`。
 
@@ -224,7 +226,7 @@ Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_sele
 | `kernel/include/fs-kernel/model/mission.h` | `oracleSeedMissionRng` 的宣告 |
 | `game/freesynd.cpp` | 環境變數 `FSR_ORACLE_RAND_SEED` 有設時，在 `srand(time)` 之後以它重新 `srand` |
 
-數值以 `strtoul(…, 0)` 解析。沒設環境變數時行為與原版相同。dump 工具在同一行程內逐關播種，所以呼叫 `oracleSeedMissionRng`；環境變數給之後跑整個遊戲對拍用。`GameSession::rng_`（game 層的 mt19937，模擬其他辛迪加的行動）不在 kernel，沒有補。
+數值以 `strtoul(…, 0)` 解析。沒設環境變數時行為與原版相同。dump 工具在同一行程內逐關播種，所以呼叫 `oracleSeedMissionRng`；環境變數給之後跑整個遊戲對拍用。`GameSession::rng_`（game 層的 mt19937，新遊戲時分配其他辛迪加的地區、模擬它們的行動）由補丁 0003 處理。
 
 `cpp/patches/0002-oracle-animwindow-0x24.patch`：
 
@@ -233,6 +235,14 @@ Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_sele
 | `kernel/src/model/static.cpp` | AnimWindow 0x24 建構時，消失動畫編號（基準加 8）小於 `g_AnimMgr.getNumAnims()` 才 `playedDisappearAnimation()`。原版資料的 1975、1976 都超出，所以不播放，窗戶停在 `AnimationPlayer` 重設後的狀態（目前動畫 0、不在播放），與 Rust `statics.rs` 相同。其他窗戶不受影響 |
 
 原因見「kernel 的共同設定」的 AnimWindow 0x24。這是參考版的未定義行為，修正對象是參考版，Rust 的期望值不改。
+
+`cpp/patches/0003-oracle-session-rng-seed.patch`：
+
+| 檔案 | 改動 |
+|---|---|
+| `game/core/gamesession.cpp` | `GameSession::rng_` 在環境變數 `FSR_ORACLE_MT_SEED` 有設時以它為種子，否則照原樣用 `random_device` |
+
+只影響遊戲本體（選單畫面對照用），dump 工具不連結遊戲層，kernel 的期望值不受影響。
 
 #### Rust 端重現
 
@@ -255,6 +265,26 @@ diff <資料夾>/text/scenario-m09-persuade.tick123.peds.txt <另一個資料夾
 - `run-kernel-text.sh` 只跑一種 `ORACLE_FILL`，以 `ORACLE_KERNEL_` 開頭的環境變數都傳進容器，輸出資料夾在 repo 內時拒絕執行。
 - 試新情境：把情境檔放在輸出資料夾的 `json/` 底下，C++ 端設 `ORACLE_KERNEL_SCENARIOS=/out/<檔名>`，Rust 端設 `FSR_KERNEL_SCENARIOS` 指向同一個檔（容器內路徑，例如掛在 `/cexp` 時為 `/cexp/<檔名>`）。
 - 文字含任務資料，只寫到本機暫存資料夾。
+
+## 選單畫面逐像素對照
+
+```
+rust/oracle/build-cpp.sh --game
+rust/oracle/menu-pixels.sh <repo 外的輸出目錄>
+```
+
+Rust 版以 `rust/docker/play.sh --profile classic` 跑 `menu-pixels.txt`，C++ 參考版在 `freesynd-build` 映像的 Xvfb 內跑同一份情境：幀號以每幀 20 ms 換算成秒數再乘 1.5，按鍵與點擊由 xdotool 送出。兩邊都是繁體中文、不播片頭，亂數種子都是 1（C++ 以補丁 0001、0003 的環境變數指定）。
+
+| 項目 | 做法 |
+|---|---|
+| C++ 截圖 | classic 視窗是 1280 × 960（畫布 640 × 400 縱向放大 2.4 倍成 4:3）。截整個畫面，依視窗位置裁切，以 `-sample 640x400!` 最近鄰縮回畫布大小。滑鼠座標同樣依視窗實際比例換算 |
+| 游標 | 兩邊都畫在畫面裡（C++ 的 `SystemSDL` 畫進遊戲材質，Rust 畫進畫布），不遮 |
+| 時鐘 | 右上角的遊戲時鐘隨經過時間前進，遮掉 (496, 0)–(639, 24) |
+| 動畫 | 地圖的連線虛線（5 相位，每 200 ms）、簡報小地圖的閃爍（每 500 ms）、隊伍畫面的選取框虛線（16 相位，每 250 ms）用 `burst`：Rust 涵蓋一整個週期逐張存，C++ 連拍數張。每張 C++ 截圖取它對所有 Rust 截圖的最小 AE |
+
+結果在 `expected/menu-pixels.txt`。主選單、公司設定、研究、存讀檔遮掉時鐘後 AE 為 0；地圖、簡報、隊伍畫面（預設、武器資訊、隊伍名單、強化）的每張 C++ 截圖都與某一張 Rust 截圖完全相同，地圖連線 5 個相位全部出現在 C++ 截圖中，選取框 16 個相位出現 12 個。
+
+輸出目錄的 `rs/`、`cpp/`、`diff/` 是原版畫面，不進 repo。HD 設定檔對應 C++ 的另外兩個分支，不在這份參考版內，不在本對照範圍。
 
 ## 參考版行為備註
 
@@ -279,4 +309,3 @@ diff <資料夾>/text/scenario-m09-persuade.tick123.peds.txt <另一個資料夾
 - 解出的 FLI 畫面、tileset 目視確認內容正常（本機 `ORACLE_PPM_DIR` 偵錯用，輸出含原版圖像，不進 repo）。
 - kernel-missions 的 `totals`、`table` 與 kernel-surfaces 的合計、`listing` 和 Rust 測試寫死的基準值相同；kernel-missions 不一致的項目以兩邊的摘要文字 `diff` 確認只差上述欄位。
 
-選單畫面的對拍格式之後追加在本表。

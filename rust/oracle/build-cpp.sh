@@ -4,8 +4,9 @@
 # 在 freesynd-build 映像內，從 C++ repo 的 commit 6f34330 建 C++ 參考版與 dump 工具（oracle_dump）。
 # 原始碼副本套上 cpp/patches/*.patch（對拍用的亂數種子補丁），C++ repo 本身不動。
 #
-# 用法：rust/oracle/build-cpp.sh [--asan]
+# 用法：rust/oracle/build-cpp.sh [--asan] [--game]
 #   --asan   另外建一份 AddressSanitizer 版（build-asan/，帶 -fsanitize-recover=address），run-dump.sh --asan 用它找越界讀取。
+#   --game   另外建遊戲本體 build/game/freesynd（menu-pixels.sh 用）。對拍補丁只影響亂數種子與戰場動畫，不影響選單畫面。
 #
 # 環境變數：
 #   CPP_REPO       C++ repo，預設 <syndicates>/freesynd。只讀，只用 git archive 取原始碼。
@@ -37,9 +38,11 @@ MEM=${FSR_MEM:-8g}
 TMO=${FSR_TIMEOUT:-3600}
 
 ASAN=0
+GAME=0
 for a in "$@"; do
     case "$a" in
         --asan) ASAN=1 ;;
+        --game) GAME=1 ;;
         *) echo "未知參數 $a" >&2; exit 2 ;;
     esac
 done
@@ -157,6 +160,8 @@ fi
 build_one() {  # build_one <目錄名> <額外 cmake 旗標...>
     local dir=$1; shift
     echo "== cmake 設定與建置：$dir"
+    local targets=""
+    [[ $GAME == 1 && $dir == build ]] && targets=freesynd
     local start=$SECONDS
     run_docker none bash -c '
         set -euo pipefail
@@ -170,7 +175,7 @@ build_one() {  # build_one <目錄名> <額外 cmake 旗標...>
             -DORACLE_CPP_DIR=/oracle/cpp \
             -DCMAKE_PROJECT_FreeSynd_INCLUDE=/oracle/cpp/oracle_include.cmake \
             "$@"
-        cmake --build "/cache/$dir" --target oracle_dump -j '"$CPUS"'
+        cmake --build "/cache/$dir" --target oracle_dump '"$targets"' -j '"$CPUS"'
         "/cache/$dir/oracle/oracle_dump" --selftest
     ' _ "$dir" "$@"
     echo "建置耗時 $((SECONDS - start)) 秒（$dir）"
