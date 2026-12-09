@@ -10,28 +10,19 @@
     {"id":"mod-game-maprenderer","layer":"module","group":"game","title":"移植 game/menus/maprenderer.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/menus/maprenderer.cpp`"}},
     {"id":"mod-game-minimaprenderer","layer":"module","group":"game","title":"移植 game/menus/minimaprenderer.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/menus/minimaprenderer.cpp`"}},
     {"id":"mod-game-squadselection","layer":"module","group":"game","title":"移植 game/menus/squadselection.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/menus/squadselection.cpp`"}},
-    {"id":"mod-kernel-actions","layer":"module","group":"kernel-sim","title":"移植 kernel/src/ia/actions.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/ia/actions.cpp`"}},
-    {"id":"mod-kernel-behaviour","layer":"module","group":"kernel-sim","title":"移植 kernel/src/ia/behaviour.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/ia/behaviour.cpp`"}},
-    {"id":"mod-kernel-mission","layer":"module","group":"kernel-sim","title":"移植 kernel/src/model/mission.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/model/mission.cpp`"}},
-    {"id":"mod-kernel-ped","layer":"module","group":"kernel-sim","title":"移植 kernel/src/model/ped.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/model/ped.cpp`"}},
-    {"id":"mod-kernel-pedactions","layer":"module","group":"kernel-sim","title":"移植 kernel/src/model/pedactions.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/model/pedactions.cpp`"}},
-    {"id":"mod-kernel-pedpathfinding","layer":"module","group":"kernel-sim","title":"移植 kernel/src/model/pedpathfinding.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/model/pedpathfinding.cpp`"}},
-    {"id":"mod-kernel-shot","layer":"module","group":"kernel-sim","title":"移植 kernel/src/model/shot.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/model/shot.cpp`"}},
-    {"id":"feat-touch","layer":"feature","group":"android","title":"觸控翻譯層 TouchTranslator（ui-design.md 第 9 節）","verify":{"kind":"absent","paths":["rust/crates"],"pattern":"pub struct TouchTranslator"}},
     {"id":"ver-decode-hashes","layer":"verification","group":"engine-menus","title":"FLI 解碼與 C++ 參考版雜湊一致（sprite、tile、調色盤、動畫、logo 已由 fs-engine gfx::oracle_tests 對拍通過）；字型繪製尚無 C++ 對拍","verify":{"kind":"manual","note":"完成後綁 rust/tests 的 oracle 雜湊測試名稱"}},
     {"id":"ver-menu-pixels","layer":"verification","group":"engine-menus","title":"主選單等非戰場畫面與 C++ 畫布逐像素一致","verify":{"kind":"manual","note":"完成後綁 docs/rust-remake/oracle 報告"}},
-    {"id":"ver-sim-oracle","layer":"verification","group":"kernel-sim","title":"固定種子下任務逐 tick 狀態與 C++ 一致","verify":{"kind":"manual","note":"需要 C++ 端狀態 dump 工具"}},
+    {"id":"ver-sim-oracle","layer":"verification","group":"kernel-sim","title":"固定種子下任務逐 tick 狀態與 C++ 一致","verify":{"kind":"manual","note":"kernel-ticks 第 1、2、10 關逐 tick 一致；含 sim_tests 中被略過的 instant_impact_weapons_hit_target_and_use_ammo（霰彈槍命中）以 C++ 判定"}},
     {"id":"ver-playthrough","layer":"verification","group":"game","title":"玩家路徑：主選單、簡報、隊伍、戰場、結算、存讀檔","verify":{"kind":"manual"}},
     {"id":"plat-linux","layer":"platform","group":"platform","title":"Linux AppImage","verify":{"kind":"manual"}},
     {"id":"plat-windows","layer":"platform","group":"platform","title":"Windows zip（mingw 交叉編譯，Wine 驗證）","verify":{"kind":"manual","note":"測試畫面已在 Wine 跑通（lavapipe Vulkan），遊戲本體待驗"}},
-    {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（osxcross 在本機 Docker 交叉編譯 x86_64 與 arm64，不需推送）","verify":{"kind":"manual"}},
+    {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（osxcross 在本機 Docker 交叉編譯 x86_64 與 arm64，不需推送）","verify":{"kind":"manual","note":"打包與靜態驗收已通過（測試畫面版）；遊戲完成後重打，並請使用者在 Mac 上確認能啟動"}},
     {"id":"plat-android","layer":"platform","group":"android","title":"Android APK（NDK 映像、GameActivity、Gradle）","verify":{"kind":"absent","paths":["rust/apps"],"pattern":"android_main"}},
     {"id":"ver-cjk-tint-leak","layer":"verification","group":"engine-gfx","title":"在 C++ 版確認 GameFont 畫 CJK 後色調外洩到選單字型是否玩家可見；可見就另開修正項並登記刻意差異","verify":{"kind":"manual","note":"見 known-differences「照搬的 C++ 行為」"}},
     {"id":"ver-music-volume","layer":"verification","group":"engine-sound","title":"在 C++ 版確認音量鍵是否改變音樂音量；若會，Rust 改成 set_music_volume_applied(true) 並更新 known-differences","verify":{"kind":"manual"}},
     {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}},
-    {"id":"feat-game-b-stubs","layer":"feature","group":"game","title":"遊戲層依賴任務模擬的占位與 unimplemented（game-b 待移植）","verify":{"kind":"present","paths":["rust/crates/fs-game/src","rust/apps"],"pattern":"game-b 待移植"}},
-    {"id":"feat-ksim2-surfaces","layer":"feature","group":"kernel-sim","title":"地表與尋路：mission.cpp 第 496 行以後、pedpathfinding","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/mission_surfaces.rs","rust/crates/fs-kernel/src/model/ped_pathfinding.rs"],"pattern":"unimplemented!(\"kernel-sim 第二段"}},
-    {"id":"feat-ksim2-peds","layer":"feature","group":"kernel-sim","title":"行人行為、動作、射擊：ped.cpp、pedactions、ia/actions、ia/behaviour、shot、WeaponInstance 的 fire 與 handleHit","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/ped.rs","rust/crates/fs-kernel/src/model/ped_actions.rs","rust/crates/fs-kernel/src/model/shot.rs"],"pattern":"unimplemented!(\"kernel-sim 第二段"}},
-    {"id":"ver-kernel-missions","layer":"verification","group":"kernel-sim","title":"50 關載入後的物件摘要與 C++ 參考版 kernel-missions.json 一致","verify":{"kind":"absent","paths":["rust/oracle/expected"],"pattern":"mission50.objectives"}}
+    {"id":"feat-game-b-stubs","layer":"feature","group":"game","title":"遊戲層依賴任務模擬的占位與 unimplemented（game-b 待移植）","verify":{"kind":"present","paths":["rust/crates/fs-game/src","rust/apps"],"pattern":"game-b 待移植"}}
+    ,{"id":"feat-touch-snapshot","layer":"feature","group":"android","title":"引擎與 game 層每幀產生 TouchSnapshot（fs-touch 報告第 7 節各畫面的可點區與熱鍵）","verify":{"kind":"absent","paths":["rust/crates/fs-game/src"],"pattern":"TouchSnapshot"}}
+    ,{"id":"feat-touch-charset","layer":"feature","group":"android","title":"覆蓋層標籤缺字 ☰ ✎ 音 樂 棄 閉：補進 tools/charset.txt 並重產字型，或改用字集內的標籤","verify":{"kind":"manual"}}
   ]
 }

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// oracle_dump：C++ 參考版（FreeSynd commit 6f34330）解碼結果的雜湊傾印工具。
+// oracle_dump：C++ 參考版（FreeSynd commit 6f34330）解碼結果與 kernel 狀態的雜湊傾印工具。
 //
 // 用法：oracle_dump <原版資料夾> <輸出資料夾> [子命令...]
-//   子命令：palettes sprites tiles animations logos fli sounds all（預設 all）
+//   子命令：palettes sprites tiles animations logos fli sounds kernel-missions kernel-surfaces kernel-ticks all（預設 all）
+//   kernel-missions、kernel-surfaces、kernel-ticks 的統計寫到 <輸出資料夾>/kernel.log；執行期間參考版程式庫印到 stdout 的訊息
+//   轉到 kernel-lib.log，stdout（dump.log）只留解碼子命令的統計。
 //
 // 環境變數：
 //   ORACLE_FILL  全域 operator new 配出的記憶體先填這個位元組（預設 0）。
@@ -66,7 +68,9 @@ int main(int argc, char **argv) {
         return ok ? 0 : 1;
     }
     if (argc < 3) {
-        std::fprintf(stderr, "用法：%s <原版資料夾> <輸出資料夾> [palettes|sprites|tiles|animations|logos|fli|sounds|all]...\n",
+        std::fprintf(stderr,
+                     "用法：%s <原版資料夾> <輸出資料夾> "
+                     "[palettes|sprites|tiles|animations|logos|fli|sounds|kernel-missions|kernel-surfaces|kernel-ticks|all]...\n",
                      argv[0]);
         return 2;
     }
@@ -105,6 +109,17 @@ int main(int argc, char **argv) {
         if (want("logos")) rc |= oracle::dumpLogos(outDir);
         if (want("fli")) rc |= oracle::dumpFli(outDir);
         if (want("sounds")) rc |= oracle::dumpSounds(outDir);
+        if (want("kernel-missions") || want("kernel-surfaces") || want("kernel-ticks")) {
+            FILE *klog = std::fopen((outDir + "/kernel.log").c_str(), "wb");
+            if (!klog) {
+                std::fprintf(stderr, "無法寫入 %s/kernel.log\n", outDir.c_str());
+                return 1;
+            }
+            if (want("kernel-missions")) rc |= oracle::dumpKernelMissions(dataDir, outDir, klog);
+            if (want("kernel-surfaces")) rc |= oracle::dumpKernelSurfaces(dataDir, outDir, klog);
+            if (want("kernel-ticks")) rc |= oracle::dumpKernelTicks(dataDir, outDir, klog);
+            std::fclose(klog);
+        }
     } catch (const std::exception &e) {
         std::fprintf(stderr, "例外：%s\n", e.what());
         return 1;

@@ -155,7 +155,7 @@ impl MissionManager {
 
     /// 對應 `loadMission(missionId, paletteId)`：讀資料、建立任務、建立地表並換調色盤。成功時任務存在本物件中。
     ///
-    /// 地表（`set_surfaces`）由 kernel-sim 第二段移植，在那之前本函式會 panic；只建立任務請用 [`Self::create_mission`]。
+    /// 只建立任務、不建地表請用 [`Self::create_mission`]。
     pub fn load_mission(
         &mut self,
         mission_id: i32,

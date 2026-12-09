@@ -20,7 +20,8 @@
 | `fs-kernel` | `kernel/` | 任務、地圖、行人、車輛、武器、射擊、AI、尋路、各 Manager |
 | `fs-game` | `game/` | App、GameController、GameSession、全部遊戲畫面 |
 | `fs-opl` | 取代 libADLMIDI | XMI、OPL3、AIL 音色庫 |
-| `fs-platform` | `engine/src/system/sdl`、`engine/src/sound/mixer` | winit、wgpu、cpal 後端與觸控翻譯層 |
+| `fs-platform` | `engine/src/system/sdl`、`engine/src/sound/mixer` | winit、wgpu、cpal 後端 |
+| `fs-touch` | 無 | Android 觸控翻譯層：手勢到引擎事件的純狀態機（[android/ui-design.md](android/ui-design.md) 第 9 節） |
 | `apps/freesynd` | `game/freesynd.cpp` | 桌面主程式 |
 | `apps/freesynd-android` | 無 | Android cdylib |
 

@@ -12,7 +12,7 @@
 #
 # 腳本格式見 crates/fs-platform/src/runner.rs 開頭。腳本內 `dump` 的路徑以 /out 為根，
 # 例如 `100 dump /out/run1/010-main.png`；需要的子目錄由本腳本先建立。
-# 輸出目錄另有 conf/（user.conf）、saves/（存檔）、log-<腳本名>.txt（日誌與結束碼）。
+# 輸出目錄另有 conf/（user.conf）、saves/（存檔）、game.log、log-<腳本名>.txt（stderr 與結束碼）。
 # 原版資料由 cargo.sh 唯讀掛上（SYND_DATA）。
 set -euo pipefail
 
@@ -48,6 +48,7 @@ exec "$HERE/cargo.sh" --tgt "$TGT" --xvfb \
     --sh "set -eu
 cargo build -q $BUILD_FLAGS -p freesynd
 mkdir -p /out/conf /out/saves
+cd /out   # game.log 寫在目前目錄
 grep -oE 'dump +[^ ]+' /script/$(basename "$SCRIPT") | awk '{print \$2}' | xargs -r -n1 dirname | sort -u | xargs -r mkdir -p
 cat > /out/conf/user.conf <<CONF
 fullscreen = false

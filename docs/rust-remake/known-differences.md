@@ -78,6 +78,26 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | 對火車車廂 `dynamic_cast<TrainHead*>` | 得到 null |
 | ObjEliminate | 不送任務目標事件 |
 | 第 49 關 38 個行人的 tz | 超出地圖高度（13 到 31），由 `setSurfaces` 改成 `mmax_z - 1` |
+| 地表 0x11 邊角 (x+1, y+1) | 標記上一層的點，推入待定義清單的卻是同一層的點 |
+| 地表 0x00／0x10 下一層不可走 | 直接 `continue`，該點停在 `m_fdDefReq`（原版共 174 點） |
+| `getShootableTile` | `bz-- > 0` 找到後多減一次：斜坡上的 `oz` 多半不依坡度；到最底層時 `surfaceAt(-1)` 得 Unknown 算實心，一定找得到 |
+| `checkIfBlockersInShootingLine` 的 `maxr` | 預設 -1，與 `checkBlockedByTile` 的 `assert(distanceMax >= 0)` 矛盾 |
+| `getPathLengthBetween` | 只檢查地圖格視線，不算路徑（C++ 的 TODO） |
+| `moveToDir` 的 `dir_modifier` | 非定點分支連續的 `if` 讓它從 1 直接變成 4，`dir_modifier == 3` 永不成立 |
+| 出界判斷 | `(int)floor(px)/256` 向零截斷，行人可越過西、北邊界最多 255 單位，ox／oy 繞回 |
+| `createPath` 結束條件 | 任何鄰點有 Constant 旗標就結束，路徑可能停在目標旁的格子再套目的地偏移 |
+| `doMove` 距離 | 不考慮 z（C++ 的 TODO） |
+| WalkToDirection 負 offX | 比較方向寫錯 |
+| `diffuseImpact` 高度檢查 | `gtz > max_z` 用 `cos(angx)`，另一處用 `cos(angz)` |
+| `verifyHostilesFound` | 連帶移除載著敵人的車 |
+| 小隊迴圈 | 跑 `0..size()` 並取 `member(i)` |
+| Walk 的 resume | 蓋掉 failed 狀態 |
+| 暫停已暫停的動作 | 存下的狀態是 Suspended |
+| WalkBurn | 忽略 WaitForAnim |
+| Follow、FollowToShoot | `target_state` 不清掉 |
+| `insertHitAction` | 不看 suspend 的結果 |
+| `addActionUseMedikit` | 不檢查是否已有動作 |
+| 選醫療包 | `ShootingWeaponSelected` false 送兩次 |
 | 讀檔時間 | `setTime` 的參數由右至左求值，讀檔後時間回到 85 年 1 日 0 時（C++ 存檔對拍確認） |
 | 作弊碼 | `cheatAccelerateTime` 沒有作用；`cheatResurrectAgents`、`cheatOwnAllCountries` 是空的 |
 | `FliGameLost` | 分支走不到，工廠不建立 |
@@ -112,6 +132,22 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `LogoManager::draw` 顏色 ≥ 8、負值、無效編號 | 越界 | 不畫 |
 | 動畫表損壞、`fps` 為 0 | 無窮迴圈、除以 0 | 迴圈保護；記錄錯誤並回 `false` |
 | 文字壞 UTF-8 | `utf8::next` 不前進而無窮迴圈 | `&str` 必為合法 UTF-8 |
+| `setSurfaces` 配置失敗 | `new[]` 失敗回 false | 配置失敗中止程式，函式一律回 true |
+| `mdpoints_cp_` 初值 | 未初始化 | 填 0 |
+| 地表陣列越界（`checkBlockedByTile`、`isTileSolid`、`getWalkableClosestByZ`、越界的大門格與行人起點） | 未定義行為 | 讀成 0、當作不可走、略過並記錄錯誤；原版 50 關不會走到 |
+| `pTargetPosW` 為空又需要時 | 解參考 null | 寫入時略過，讀取時記錄錯誤回 32；C++ 的呼叫者都不會走到 |
+| 尋路地表索引越界 | 越界讀寫 | 記錄錯誤，該鄰點當作不可走 |
+| `createPath` 找不到下一點又回到同樣狀態 | 不斷推入 (0,0,0) 直到記憶體用盡 | 偵測到重複狀態就清空路徑，初始化回 false；會結束的情況與 C++ 相同 |
+| `buildFinalDestinationPath` 路徑為空 | 對空 list 呼叫 `back()` | 略過 |
+| `hold_on.path_blocker` 為空 | 解參考 null | 視為不擋路 |
+| `moveToDir` 方向 ≥ 256、或非定點且 `bounce=false` 時碰牆 | 每步位移 0 或一直重試同方向，迴圈不會結束 | 記錄錯誤後停下；只在 C++ 確定不會結束時觸發 |
+| 尋路除錯輸出 | 起點不可走時 `printf` 兩行 | `log::debug` |
+| 行為取出期間收到的事件 | 當下重入處理 | 放回後依序投遞。可觀察後果：持槍者收槍時被說服者跟著收槍並廣播 WeaponCleared，持槍者的警察元件在 C++ 同一輪走到 Default，Rust 停在 CheckReengageOrDefault，下一輪才前進 |
+| `hitsByObject`、`persuadedSet` 走訪順序 | 依指標位址 | 依種類再依索引 |
+| `ProjectileShot` 起點與瞄準點重合 | `inc` 未初始化 | 取 0 |
+| `diffuseImpact` 的 assert | assert | 記錄錯誤 |
+| 行為、動作的 null 情況（ShootAction 沒有 currentAction、被說服者 owner 非行人或為空、丟武器索引越界、火車鏈走到盡頭、統計時 weapon owner 為空、停用武器動作時沒有 owner） | 當機 | 記錄錯誤後略過 |
+| `dropAllWeapons` 取不到 twd | 未定義 | 用 0 |
 | `FontRange` 上限 255 | `uint8_t` 迴圈變數繞回 | 到 255 即停 |
 | sprite 圖集緩衝區初值 | 未初始化 | 預填 255（透明） |
 | 字型缺 `A` 的 sprite、CJK 圖集缺失 | 空指標取值 | 回 `InitializationFailed` 或略過還原 |
@@ -157,7 +193,7 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 命令列解析 | CLI11 | 自寫，支援同樣的寫法 |
 | 讀設定的時機 | `initialize` 內 | 主程式開視窗前先讀，因為顯示設定檔要在開視窗前決定 |
 | `addImageOption` 的 sprite 不存在 | 空指標取值 | 寬高記為 0 |
-| 系統語言 | `SDL_GetPreferredLocales` | 只讀 `LC_ALL`、`LC_MESSAGES`、`LANG`；Windows、macOS 通常回英文。設定檔 `language` 非 0 時不受影響 |
+| 系統語言 | `SDL_GetPreferredLocales`，只認 en、fr、it、de | 先讀 `LC_ALL`、`LC_MESSAGES`、`LANG`，再讀作業系統偏好清單（`sys-locale`）；另認 `zh` 對應繁體中文，讓中文系統第一次啟動就進中文。設定檔 `language` 非 0 時不受影響 |
 
 ## kernel 任務模擬
 
@@ -166,7 +202,7 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 以指標為鍵的集合（hostiles、friends、persuaded） | `std::set<T*>`，走訪順序依記憶體位址 | 以 `ObjRef`／`PedId` 為鍵的 `BTreeSet`／`BTreeMap`，走訪順序固定 |
 | 亂數 | 全域 `rand()` 與 `thread_local` mt19937 | 每個 `Mission` 持有一個 `GameRng` |
 | 事件與音效 | 發生處直接送出或播放 | 排入 `mission.events`、`mission.sounds`，由 game 層處理 |
-| AnimWindow 0x24 的消失動畫 | 編號 1975、1976 超出 HSTA 的 1970 個動畫，讀到索引表外 | 記錄錯誤、不播放（第 32、34 關） |
+| AnimWindow 0x24 的消失動畫 | 編號 1975、1976 超出 HSTA 的 1970 個動畫，讀到索引表外；結果依記憶體內容而定（初值 0 時 `anim=4`，0xAA 時當機），對拍工具固定為讀到 0 | 記錄錯誤、不播放（第 32、34 關） |
 | `load_level_data` 短檔 | `memcpy` 越界讀 | 補零 |
 | 索引越界（pindx、vindx、scenario） | 越界讀 | 當作找不到 |
 | 沒有車頭的 TrainBody、對非汽車 `setDriver`、MediKit／EnergyShield 的 null | 解參考 null | 記錄錯誤後略過 |
@@ -174,6 +210,22 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `precision` 沒有射擊時 | 除以 0 | 回 0 |
 | `Mmuu32::isIn_All`、`Mmuu32::rm` | 無窮迴圈、解參考 `end()`（都沒有呼叫路徑） | 回 true、走到尾端就停 |
 | 文字壞 UTF-8 | 無窮迴圈 | 不會 |
+| `setSurfaces` 配置失敗 | `new[]` 失敗回 false | 配置失敗中止程式，函式一律回 true |
+| `mdpoints_cp_` 初值 | 未初始化 | 填 0 |
+| 地表陣列越界（`checkBlockedByTile`、`isTileSolid`、`getWalkableClosestByZ`、越界的大門格與行人起點） | 未定義行為 | 讀成 0、當作不可走、略過並記錄錯誤；原版 50 關不會走到 |
+| `pTargetPosW` 為空又需要時 | 解參考 null | 寫入時略過，讀取時記錄錯誤回 32；C++ 的呼叫者都不會走到 |
+| 尋路地表索引越界 | 越界讀寫 | 記錄錯誤，該鄰點當作不可走 |
+| `createPath` 找不到下一點又回到同樣狀態 | 不斷推入 (0,0,0) 直到記憶體用盡 | 偵測到重複狀態就清空路徑，初始化回 false；會結束的情況與 C++ 相同 |
+| `buildFinalDestinationPath` 路徑為空 | 對空 list 呼叫 `back()` | 略過 |
+| `hold_on.path_blocker` 為空 | 解參考 null | 視為不擋路 |
+| `moveToDir` 方向 ≥ 256、或非定點且 `bounce=false` 時碰牆 | 每步位移 0 或一直重試同方向，迴圈不會結束 | 記錄錯誤後停下；只在 C++ 確定不會結束時觸發 |
+| 尋路除錯輸出 | 起點不可走時 `printf` 兩行 | `log::debug` |
+| 行為取出期間收到的事件 | 當下重入處理 | 放回後依序投遞。可觀察後果：持槍者收槍時被說服者跟著收槍並廣播 WeaponCleared，持槍者的警察元件在 C++ 同一輪走到 Default，Rust 停在 CheckReengageOrDefault，下一輪才前進 |
+| `hitsByObject`、`persuadedSet` 走訪順序 | 依指標位址 | 依種類再依索引 |
+| `ProjectileShot` 起點與瞄準點重合 | `inc` 未初始化 | 取 0 |
+| `diffuseImpact` 的 assert | assert | 記錄錯誤 |
+| 行為、動作的 null 情況（ShootAction 沒有 currentAction、被說服者 owner 非行人或為空、丟武器索引越界、火車鏈走到盡頭、統計時 weapon owner 為空、停用武器動作時沒有 owner） | 當機 | 記錄錯誤後略過 |
+| `dropAllWeapons` 取不到 twd | 未定義 | 用 0 |
 
 ## 中文簡報
 

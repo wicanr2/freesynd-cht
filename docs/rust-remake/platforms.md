@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Linux x86_64 | `rust/packaging/linux-appimage.sh` | `freesynd-rs-build`（Debian bookworm）建執行檔，`freesynd-dist`（Ubuntu 22.04）跑 appimagetool | `<名稱>-x86_64.AppImage` |
 | Windows x64 | `rust/packaging/windows-zip.sh` | `freesynd-rs-build` 以 `x86_64-pc-windows-gnu` 交叉編譯，`uv:python3.12` 組 zip | `<名稱>-win64.zip` |
-| macOS x86_64、arm64 | 待做 | osxcross 工具鏈加 Rust，本機交叉編譯 | `.app` |
+| macOS universal（x86_64 + arm64） | `rust/packaging/macos-app.sh` | `freesynd-rs-macos`（`rust/docker/Dockerfile.macos`：Ubuntu 24.04、osxcross SDK 15.5、Rust 1.100.1）交叉編譯 | `<名稱>-mac-universal.tar.gz`（`.app` 加 `啟用.command`） |
 | Android | 待做 | NDK、GameActivity、Gradle | APK |
 
 ## Linux AppImage
@@ -32,6 +32,17 @@
 
 - 組包與編碼自檢在同一支 python 內完成：zip 內檔名為 ASCII、`.bat` 能以 CP950 解碼且無 BOM、`.txt` 有 BOM、兩者沒有只用 LF 的行。
 
+## macOS
+
+- 兩個架構各編一次（`x86_64-apple-darwin`、`aarch64-apple-darwin`），`lipo` 合成 universal。最低系統版本 11.0。
+- 連結器用 osxcross 的 `<arch>-apple-darwin24.5-clang`，`SDKROOT` 指向映像內的 SDK。相依都是純 Rust 加系統框架（Metal、CoreAudio 經 objc2），不需要 bindgen。
+- 打包前的靜態驗收（腳本內建，失敗就中止）：雙架構；arm64 有 `LC_CODE_SIGNATURE`（ld64 自動加的 ad-hoc 簽章，沒有它 Apple Silicon 會以 `Killed: 9` 拒絕）；只連 `/usr/lib/` 與 `/System/Library/`。
+- 封包本身不簽。玩家放進原版資料等於改動封包，所以附 `啟用.command`：清除隔離屬性並 `codesign --force --deep -s -`。用 tar.gz 交付以保留執行權限，中文檔名在 tar 內不會有 zip 的編碼問題。
+- 資料位置照 C++：FreeSynd 自有資料在 `Contents/Resources/`，原版資料在 `Contents/Resources/data/`，設定與存檔在 `~/.freesynd/`。
+- `RUSTUP_TOOLCHAIN` 蓋過 `rust-toolchain.toml`，映像只裝 minimal 工具鏈，不需要 clippy、rustfmt。
+- SDK 授權只允許在 Apple 硬體上使用：映像只供本機自用，不推送、不散布。
+- Linux 上執行不了 macOS 執行檔，功能要在 Mac 上確認。
+
 ## 驗證
 
 | 平台 | 方法 |
@@ -40,3 +51,4 @@
 | Windows | Wine 加 lavapipe 啟動 exe |
 | macOS | 只能做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、只連系統框架。功能需在 Mac 上確認 |
 | Android | 模擬器與真機，見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
+

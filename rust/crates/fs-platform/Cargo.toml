@@ -1,6 +1,6 @@
 [package]
 name = "fs-platform"
-description = "平台後端：winit 視窗與事件、wgpu 呈現畫布、cpal 音訊輸出、觸控翻譯層。"
+description = "平台後端：winit 視窗與事件、wgpu 呈現畫布、cpal 音訊輸出。"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,6 +15,7 @@ cpal.workspace = true
 pollster.workspace = true
 bytemuck.workspace = true
 png.workspace = true
+sys-locale.workspace = true
 
 [lints]
 workspace = true

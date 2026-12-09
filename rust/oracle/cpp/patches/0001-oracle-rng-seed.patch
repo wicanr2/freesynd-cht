@@ -1,0 +1,79 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：讓 C++ 參考版的兩種亂數可以固定種子。只由 rust/oracle/build-cpp.sh 套到
+~/syndicates/.rs-cache/cpp-oracle/src（git archive 6f34330 解開的副本），不改 C++ repo。
+
+- kernel/src/model/mission.cpp：thread_local 的 mt19937（Mission::start 的 assignWeaponsToEnemyAgents 使用）
+  在環境變數 FSR_ORACLE_MT_SEED 有設時以它為種子；另加 fs_knl::oracleSeedMissionRng(seed) 讓對拍工具在
+  同一行程內逐關重新播種。沒設環境變數時行為與原版相同（random_device）。
+- game/freesynd.cpp：環境變數 FSR_ORACLE_RAND_SEED 有設時，srand(time) 之後改以它重新 srand。
+
+數值以 std::strtoul(…, 0) 解析，可寫十進位或 0x 開頭的十六進位。
+
+diff --git a/game/freesynd.cpp b/game/freesynd.cpp
+index b4a9b6a..1ec12ff 100644
+--- a/game/freesynd.cpp
++++ b/game/freesynd.cpp
+@@ -150,6 +150,10 @@ int main(int argc, char *argv[]) {
+ #else
+     srand((unsigned) time(NULL));
+ #endif
++    // 對拍補丁：環境變數 FSR_ORACLE_RAND_SEED 有設時改用它作 rand() 的種子
++    if (const char *seed = std::getenv("FSR_ORACLE_RAND_SEED")) {
++        srand(static_cast<unsigned>(std::strtoul(seed, nullptr, 0)));
++    }
+     
+     App app;
+ 
+diff --git a/kernel/include/fs-kernel/model/mission.h b/kernel/include/fs-kernel/model/mission.h
+index 8afef25..f7e9a07 100644
+--- a/kernel/include/fs-kernel/model/mission.h
++++ b/kernel/include/fs-kernel/model/mission.h
+@@ -386,5 +386,8 @@ struct MissionEndedEvent {
+     Mission::Status status;
+ };
+ 
++//! 對拍補丁：重新播種 Mission::start 等處使用的 thread_local mt19937。
++void oracleSeedMissionRng(uint32_t seed);
++
+ }
+ #endif
+diff --git a/kernel/src/model/mission.cpp b/kernel/src/model/mission.cpp
+index 0371535..203950c 100644
+--- a/kernel/src/model/mission.cpp
++++ b/kernel/src/model/mission.cpp
+@@ -30,6 +30,7 @@
+ #include <assert.h>
+ #include <string>
+ #include <random>
++#include <cstdlib>
+ 
+ #include "fs-utils/log/log.h"
+ #include "fs-engine/events/event.h"
+@@ -40,12 +41,25 @@
+ #include "fs-kernel/model/squad.h"
+ 
+ namespace {
++    // 對拍補丁：環境變數 FSR_ORACLE_MT_SEED 有設時以它為種子，否則照原樣用 random_device。
++    std::mt19937 makeMissionRng() {
++        if (const char *seed = std::getenv("FSR_ORACLE_MT_SEED")) {
++            return std::mt19937(static_cast<std::mt19937::result_type>(std::strtoul(seed, nullptr, 0)));
++        }
++        return std::mt19937(std::random_device{}());
++    }
++
+     // Générateur de nombres aléatoires thread-safe
+-    thread_local std::mt19937 rng(std::random_device{}());
++    thread_local std::mt19937 rng(makeMissionRng());
+ }
+ 
+ namespace fs_knl {
+ 
++// 對拍補丁：重新播種本執行緒的任務亂數產生器（對拍工具在每關載入前呼叫）。
++void oracleSeedMissionRng(uint32_t seed) {
++    rng.seed(seed);
++}
++
+ const uint8_t Mission::kBMaskBlockerTargetOutOfMap = 0x20;
+ const uint8_t Mission::kBMaskBlockerTargetObjectUpdated = 0x02;
+ const uint8_t Mission::kBMaskBlockerTargetPosUpdated = 0x04;

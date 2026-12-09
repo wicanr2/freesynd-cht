@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # C++ 參考版對拍資料
 
-C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 dump 工具，對玩家自備的原版資料輸出解碼結果的 SHA-256。Rust 測試讀 `expected/*.json`，對同一份資料比對。
+C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 dump 工具，對玩家自備的原版資料輸出解碼結果與 kernel 狀態的 SHA-256。Rust 測試讀 `expected/*.json`，對同一份資料比對。
 
 `expected/` 只放雜湊、尺寸與數量，不放任何原版資料的位元組、圖片或文字。
 
@@ -9,12 +9,14 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 
 | 路徑 | 內容 |
 |---|---|
-| `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/` |
-| `cpp/*.cpp`、`cpp/*.h` | dump 工具 `oracle_dump`，連結參考版的 `fs_utils`、`fs_engine`。kernel 的對拍之後追加，再連結 `fs_kernel` |
-| `cpp/CMakeLists.txt`、`cpp/oracle_include.cmake` | 以 `CMAKE_PROJECT_FreeSynd_INCLUDE` 掛進參考版的頂層專案，不修改參考版原始碼 |
-| `run-dump.sh` | 掛上原版資料執行 dump，寫 `expected/*.json` 與 `expected/dump.log` |
+| `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 解開原始碼、套 `cpp/patches/`，建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/` |
+| `cpp/*.cpp`、`cpp/*.h` | dump 工具 `oracle_dump`，連結參考版的 `fs_utils`、`fs_engine`、`fs_kernel`。kernel 的對拍在 `dump_kernel.cpp` |
+| `cpp/patches/*.patch` | 只套在 `.rs-cache` 原始碼副本的對拍補丁。目前一個：亂數種子可由環境變數指定（見「kernel-ticks」） |
+| `cpp/CMakeLists.txt`、`cpp/oracle_include.cmake` | 以 `CMAKE_PROJECT_FreeSynd_INCLUDE` 掛進參考版的頂層專案，除上列補丁外不修改參考版原始碼 |
+| `run-dump.sh` | 掛上原版資料執行 dump，寫 `expected/*.json`、`expected/dump.log`、`expected/kernel.log` |
 | `expected/*.json` | 雜湊 |
-| `expected/dump.log` | dump 的 stdout：數量、零尺寸 sprite 清單、FLI 檔案結構統計。只有數字，不含資料 |
+| `expected/dump.log` | 解碼子命令的 stdout：數量、零尺寸 sprite 清單、FLI 檔案結構統計。只有數字，不含資料 |
+| `expected/kernel.log` | kernel 子命令的統計：每關的地圖編號、尺寸與物件數，軌跡結束時的任務狀態與物件數。只有數字 |
 
 原版檔案 RNC 解壓後的雜湊另見 `../crates/fs-utils/tests/fixtures/rnc_oracle_sha256.txt`。
 
@@ -22,11 +24,15 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 
 ```
 rust/oracle/build-cpp.sh [--asan]     # 建 oracle_dump；--asan 另建 AddressSanitizer 版
-rust/oracle/run-dump.sh               # 寫 expected/
+rust/oracle/run-dump.sh               # 寫 expected/（全部子命令）
+rust/oracle/run-dump.sh kernel-missions kernel-surfaces kernel-ticks   # 只重跑 kernel 的三項
 rust/oracle/run-dump.sh --asan        # 用 ASan 版跑一遍，只看 stderr 有沒有越界讀取，不寫 expected/
 ```
 
+- 兩個腳本在 worktree 內執行時，以 git common dir 找回主 repo，C++ repo、`.rs-cache` 與原版資料都用主 repo 上一層的那份（與 `rust/docker/cargo.sh` 相同）。
 - 映像沿用 `freesynd-build:latest`，不新建。
+- `build-cpp.sh` 解開原始碼後在容器內以 `patch -p1` 套 `cpp/patches/*.patch`，補丁的 SHA-256 記在 `src/.oracle-patches`；補丁有變就重新解開再套。
+- 部分子命令時只覆蓋產生的 json；`dump.log` 只在跑了解碼子命令時更新，`kernel.log` 只在跑了 kernel 子命令時更新，內容只有該次跑的 kernel 子命令，所以重跑 kernel 時三項一起跑。kernel 子命令執行期間，參考版程式庫印到 stdout 的訊息轉到輸出資料夾的 `kernel-lib.log`，不收進 `expected/`。
 - 只有 conan install（下載 cli11、crcpp、utfcpp 三個純標頭套件）用 `--network bridge`，其餘容器一律 `--network none`。libpng 用映像內系統版，與參考版既有建置一致。Catch2 不裝（`BUILD_TESTING=OFF`）。
 - 參考版的 `engine/extern` 要用 FetchContent 抓 libADLMIDI。腳本改用本機既有 clone 的同一個 commit（`git archive`，唯讀），以 `FETCHCONTENT_SOURCE_DIR_LIBADL` 指過去，建置階段不連網。本機沒有這份 clone 時，設 `ORACLE_ALLOW_NET_FETCH=1` 才會從 GitHub 取。
 - 建置型態為 Release（`NDEBUG`，assert 不執行），與發行的遊戲相同。
@@ -35,6 +41,8 @@ rust/oracle/run-dump.sh --asan        # 用 ASan 版跑一遍，只看 stderr �
 ## 做法
 
 dump 工具呼叫參考版自己的 `SpriteManager`、`Sprite::loadSprite`、`TileManager`、`AnimationManager`／`OriginalFilesAnimationLoader`、`LogoManager`、`FliPlayer`、`SoundManager::loadSounds`，不重寫解碼。`System`、`FSTexture`、`Audio` 換成假實作，在參考版把緩衝區交給 SDL 或混音器的那一刻攔下來算雜湊，所以不開視窗、不初始化 SDL。
+
+kernel 的對拍同樣呼叫參考版自己的 `MissionManager::loadMission`、`Mission::start`、`Mission::handleTick`，只在取樣點把物件的欄位寫成與 Rust `mission_dump.rs` 相同的摘要文字再算雜湊。
 
 ## 雜湊格式
 
@@ -50,7 +58,14 @@ dump 工具呼叫參考版自己的 `SpriteManager`、`Sprite::loadSprite`、`Ti
 | `logos.json` | `count`；每個 logo 編號 | 32×32 索引像素雜湊 |
 | `sounds-<tab 檔名去副檔名>.json` | `count`、`entries`、`base`、`skipped`；每個樣本編號 | `"<樣本位元組數>:<SHA-256>"` |
 | `kernel-missions.json` | `missionNN.<類別>`：`NN` 為 `01` 到 `50`，類別依序 `map`、`peds`、`vehicles`、`statics`、`weapons`、`sfx`、`objectives` | `"<行數>:<SHA-256>"`。雜湊對象是該類別的欄位摘要文字，每個物件一行、`名稱=值` 以空白分隔、行尾 `\n`，欄位與順序由 `../crates/fs-kernel/src/model/mission_dump.rs` 定義。取樣點在 `MissionManager::loadMission(n)` 回傳後（含 `setSurfaces` 對行人 z 的修正）、`Mission::start` 之前。前置狀態：新遊戲（`WeaponManager::reset`、`ModManager::reset`、`AgentManager::reset(false)`，小隊是前 4 名幹員），載入前 `srand(n)`，語言英文 |
-| `kernel-missions.json` | `totals` | 50 關各類別行數的合計，依上列類別順序以 `,` 連接（Rust 目前值 `50,6725,194,5242,2076,400,100`） |
+| `kernel-missions.json` | `totals` | 50 關各類別行數的合計，依上列類別順序以 `,` 連接（`50,6725,194,5242,2076,400,100`） |
+| `kernel-missions.json` | `table` | 每關計數表 50 行的 SHA-256。每行 `NN map=MM XxYxZ peds= veh= sta= gw= cw= obj= inveh=`，與 Rust 測試印出的表逐字相同，表本身在 `kernel.log` |
+| `kernel-surfaces.json` | `missionNN.mtsurfaces`、`missionNN.mdpoints`：`NN` 為 `01` 到 `50` | `"<直方圖>:<SHA-256>"`。直方圖是各值的個數，寫成 `<兩位小寫十六進位值>=<個數>`，依值由小到大以 `,` 連接。`mtsurfaces` 的直方圖與雜湊對象是 `Mission::mtsurfaces_` 全部 `mmax_x*mmax_y*mmax_z` 位元組（索引 `x + y*mmax_x + z*mmax_x*mmax_y`，含大門開口的修補）。`mdpoints` 的直方圖對 `bfNodeDesc`，雜湊對象是每點依同一索引寫 `bfNodeDesc`、`dirh`、`dirm`、`dirl` 4 位元組，不含 `lvl` 與 `mdpoints_cp_`。Rust 端由 `../crates/fs-kernel/src/model/mission_surfaces.rs` 的 `dump_surfaces` 產生。取樣點與前置狀態同 `kernel-missions` |
+| `kernel-surfaces.json` | `walkable`；`mtsurfaces_totals`；`mdpoints_totals` | 50 關 `bfNodeDesc & m_fdWalkable` 的點數合計（`415707`）；50 關 walkdata 值與 `bfNodeDesc` 值的合計直方圖，格式同上 |
+| `kernel-surfaces.json` | `listing` | 上列 100 項依關卡、`mtsurfaces`、`mdpoints` 的順序寫成 `missionNN.<項目> <值>` 一行一項後的 SHA-256，與 Rust 測試 `surfaces_of_all_fifty_missions` 的 listing 雜湊相同。每關的表（尺寸、可走點數、`bfNodeDesc` 直方圖）在 `kernel.log` |
+| `kernel-ticks-missionNN.json` | `mission`、`seed_rand`、`seed_mt`、`elapsed`、`diff`、`ticks`、`interval` | 軌跡的設定（整數） |
+| `kernel-ticks-missionNN.json` | `tickTTT.<類別>`：`TTT` 為 `000` 到 `600`，每 10 tick 一組，類別依序 `peds`、`vehicles`、`statics`、`weapons` | `"<行數>:<SHA-256>"`，摘要格式同 `kernel-missions`。`tick000` 是 `start` 之後、第一次 `handleTick` 之前 |
+| `kernel-path.json` | `missionNN.path`、`missionNN.dir`：`NN` 為 `01` 到 `50` | `"<行數>:<SHA-256>"`，dump 工具尚未實作。雜湊對象的文字格式與 `../crates/fs-kernel/src/model/ped_pathfinding.rs` 的 `cross_check_with_reference_version` 相同：`path` 每個情境一行 `P <initMovementToDestination 回傳> <speed> <dest_path_ 點數> | <tx ty tz ox oy oz>, ...`，接著每次 `doMove` 一行 `T <次序> <回傳> <tx ty tz ox oy oz> <dir> <speed> <dest_path_ 點數>`，直到 `dest_path_` 為空或 400 次；`dir` 每次 `moveToDir` 一行 `M <次序> <遮罩> <tx ty tz ox oy oz> <dir> | <dir_move 的 dir_orig dir_last dir_closest dir_closer dir_modifier modifier_value on_new_tile> | <dist>`，每個情境最後一行 `R <rand()>`。C++ 在 `moveToDir` 起點不可走時以 `printf` 印出的兩行不計。取樣點與前置狀態同 `kernel-missions.json`。情境以 `lcg`（`s = s * 1664525 + 1013904223`，取 `s >> 8`，種子為 `n`）抽出：`path` 16 個，起點為 `peds_` 中 health 大於 0 且不在車上的行人，目的地為 `mdpoints_` 中 `bfNodeDesc` 含 `m_fdWalkable` 的 tile 加上 0 到 255 的偏移，`doMove` 的 elapsed 從 `{16, 33, 50, 100, 125, 250, 1000}` 抽；`dir` 8 個，各連續呼叫 12 次，參數抽法同上述測試（`bounce` 為假時 `dir_modifier` 設 0，避開 C++ 不會結束的情況）。每個情境前把該行人的位置、方向、速度、`dest_path_`、`state_` 還原為載入時的值 |
 
 ### palettes
 
@@ -105,6 +120,101 @@ dump 的迴圈與 `FliMenu::handleTick` 相同：`hasFrames()` 為真就呼叫 `
 - 參考版略過大小 ≤ 144 的 tab 項目，所以編號與 tab 內的筆序不同。`skipped` 是被略過的 tab 筆序（從 0 起），`entries` 是載入迴圈走過的筆數。
 - 目前資料：`sound-0` 28 筆載入 20、`sound-1` 13 筆載入 13、`isnds-0` 18 筆載入 18、`isnds-1` 17 筆載入 16。各 dat 檔長度等於樣本長度總和。
 
+### kernel 的共同設定
+
+`dump_kernel.cpp` 建立參考版 kernel 需要的單例，與遊戲 `GameController` 相同的組合，只是不開視窗、不出聲：
+
+| 單例 | 內容 |
+|---|---|
+| `AppContext` | 在輸出資料夾的 `kernel-work/` 寫 `freesynd.ini`（`freesynd_data_dir` 為參考版的 `data/`，`data_dir` 為原版資料）與 `user.conf`（`language = 4` 即英文；`ai_smart` 不寫，取預設 true） |
+| `AnimationManager` | `OriginalFilesAnimationLoader` 載入 HSTA／HFRA／HELE，不載 sprite |
+| `SoundManager` | 停用（`canUseAudio()` 為假），kernel 的 `g_SoundMgr.play` 不做事 |
+| `TileManager` | `loadTiles()`；`loadMission` 的調色盤編號用 1 |
+| `WeaponManager`、`ModManager`、`AgentManager` | `AgentManager` 接上前兩者 |
+| `MissionManager` | 整個子命令共用一個，地圖快取跨關保留（與 Rust 測試相同） |
+
+每關載入前的新遊戲狀態：靜態計數器回到行程初值（`WeaponInstance::weaponIdCnt = 0`、`Agent::agentCnt = 1`、`Research::researchCnt = 1`、`SFXObject::sfxIdCnt = 0`，即 Rust 的 `IdCounters::default()`），再依序 `WeaponManager::reset`、`ModManager::reset`、`AgentManager::reset(false)`，然後 `srand(種子)`、`oracleSeedMissionRng(種子)`、`loadMission(n, 1)`。
+
+- 摘要文字由 `Dumper` 以同樣的欄位與格式產生，參考版的 private／protected 成員以 `#define private public` 直接讀（kmeta 的 `golden.cpp` 同樣做法），不加存取函式。`{:#x}` 寫成 `0x%x`（printf 的 `%#x` 對 0 不加前綴），`{:.4}` 寫成 `%.4f`。
+- 動作鏈中出現 `mission_dump.rs` 以 `{:?}` 輸出的種類時，C++ 寫 `?unmapped` 並在 `kernel.log` 計數，子命令以 1 結束。目前 50 關載入與 3 條軌跡都是 0。
+- 第 32、34 關各有一個 AnimWindow 0x24，建構時播放編號 1975 或 1976 的動畫，HSTA 只有 1970 個。`AnimationManager::lastFrame` 讀 `firstFramePerAnim_` 尾端之外（未定義行為）。這個向量由 `push_back` 建成，容量 2048，讀到的是容量內未初始化的部分：`ORACLE_FILL=0` 時讀到 0，`0xAA` 時以 0xAAAA 當影格索引而當機。dump 工具在載入動畫後把容量內、大小之外的部分清成 0（不重新配置），結果固定為「讀到 0」：該窗戶的目前動畫為 4（消失動畫在動畫播放器內的編號）。Rust 版不播放（目前動畫 0，見 known-differences），所以這兩關的 `statics` 列為 Rust 測試的已知差異。
+- 除錯用環境變數：`ORACLE_KERNEL_TEXT_DIR` 有設時把每個摘要文字寫到該資料夾（`missionNN.<類別>.txt`、`missionNN.tickTTT.<類別>.txt`），與 Rust 測試 `FSR_KERNEL_DUMP_DIR` 的輸出同名，可直接 `diff`。文字含任務資料，只寫到本機暫存資料夾。
+
+### kernel-missions
+
+逐關 1 到 50，種子為關卡編號（`srand(n)`，mt19937 也以 n 播種，與 Rust 測試的 `GameRng::with_seed(n)` 相同；載入過程只用到 `rand()`），在 `loadMission` 回傳後取樣，不呼叫 `start`。
+
+Rust 端：`crates/fs-kernel/src/mgr/mission_tests.rs` 的 `load_all_fifty_missions` 以 `compare_with_oracle` 逐鍵比對 352 項（350 個摘要加 `totals`、`table`）。以 `load_mission`（含 `set_surfaces`）取樣時 350 項一致，2 項為已知差異（測試的 `KNOWN_DIFFS`），都以兩邊的摘要文字逐行確認過：
+
+| 鍵 | 差異 | 原因 |
+|---|---|---|
+| `mission32.statics`、`mission34.statics` | 各 1 行的 `anim`（Rust 0，C++ 4） | 上節的 AnimWindow 0x24 |
+
+只以 `create_mission` 取樣（沒有 `set_surfaces`）時，`mission49.peds` 另有 38 行的 `tz` 不同（Rust 13 到 31，C++ 12）：C++ `setSurfaces` 把 tz 超出地圖的行人改到 `mmax_z - 1`。
+
+### kernel-surfaces
+
+取樣點、前置狀態與種子同 kernel-missions，讀參考版 `Mission` 的 public 成員 `mtsurfaces_`、`mdpoints_`。`setSurfaces` 先以 `memset` 把兩者清成 0，兩種 `ORACLE_FILL` 輸出相同；`mdpoints_cp_` 沒有清，尋路時才從 `mdpoints_` 整份複製，不列入。
+
+Rust 端：`mission_tests.rs` 的 `surfaces_match_cpp_oracle` 以 `load_mission` 後的 `Mission::dump_surfaces` 逐鍵比對 104 項（100 個每關值加 `walkable`、`mtsurfaces_totals`、`mdpoints_totals`、`listing`），全部一致。`listing` 等於 Rust 測試 `surfaces_of_all_fifty_missions` 的 `EXPECTED_SURFACES_LISTING_SHA256`。
+
+### kernel-ticks
+
+為模擬對拍準備的逐 tick 軌跡。Rust 端還沒有對應測試。
+
+| 項目 | 值 |
+|---|---|
+| 關卡 | 1、2、10（`ORACLE_KERNEL_TICK_MISSIONS` 可另指，以逗號分隔） |
+| 種子 | 關卡編號 n：`srand(n)` 與 `oracleSeedMissionRng(n)`，都在 `loadMission` 之前 |
+| 每 tick | `Mission::handleTick(40, 40)`（elapsed 與 diff 都是 40 毫秒），沒有玩家指令 |
+| 長度 | 600 tick（遊戲時間 24 秒） |
+| 取樣 | `start` 之後、第一次 `handleTick` 之前為 `tick000`，之後每 10 tick（`tick010` 到 `tick600`），共 61 組，每組 `peds`、`vehicles`、`statics`、`weapons` |
+
+- 每 tick 只呼叫 `Mission::handleTick`。遊戲的 `GameplayMenu::handleTick` 另外在任務進行中呼叫 `MissionStats::incrMissionDuration` 與 `Mission::checkObjectives`，之後 `updateMarkersPosition`（移動小隊標記的 sfx）與 `updateIPALevelMeters`（小隊的 `updateAllIPA`），軌跡不含這些，任務目標一直停在未開始。
+- 同一行程依序跑三關；單獨跑第 2、10 關（`ORACLE_KERNEL_TICK_MISSIONS`）結果與依序跑逐位元相同，軌跡不受前一關影響。
+- 種子會影響結果：以 `ORACLE_KERNEL_TICK_SEED=12345`（只供實驗）重跑，第 2 關 `weapons` 從 `tick000` 起不同（mt19937 決定 `start` 給敵方幹員的武器），第 2、10 關 `peds` 分別從 `tick020`、`tick030` 起不同，`statics` 稍後也不同；第 1 關 600 tick 內與種子無關。
+- 600 tick 結束時三關都還在進行中、沒有行人死亡（`kernel.log`）。
+
+#### 對拍補丁
+
+`cpp/patches/0001-oracle-rng-seed.patch`：
+
+| 檔案 | 改動 |
+|---|---|
+| `kernel/src/model/mission.cpp` | `thread_local std::mt19937 rng` 在環境變數 `FSR_ORACLE_MT_SEED` 有設時以它為種子，否則照原樣用 `random_device`；新增 `fs_knl::oracleSeedMissionRng(seed)` 重新播種 |
+| `kernel/include/fs-kernel/model/mission.h` | `oracleSeedMissionRng` 的宣告 |
+| `game/freesynd.cpp` | 環境變數 `FSR_ORACLE_RAND_SEED` 有設時，在 `srand(time)` 之後以它重新 `srand` |
+
+數值以 `strtoul(…, 0)` 解析。沒設環境變數時行為與原版相同。dump 工具在同一行程內逐關播種，所以呼叫 `oracleSeedMissionRng`；環境變數給之後跑整個遊戲對拍用。`GameSession::rng_`（game 層的 mt19937，模擬其他辛迪加的行動）不在 kernel，沒有補。
+
+#### Rust 端重現
+
+C++ 的 `rand()`（glibc TYPE_3）與 `Mission` 的 mt19937 各一個，Rust 的 `GameRng` 也正好包這兩個，所以：
+
+```rust
+let mut counters = IdCounters::default();
+let mut wm = WeaponManager::new();
+wm.reset(&ctx);
+let mut modm = ModManager::new(&ctx);
+modm.reset();
+let mut am = AgentManager::new();
+am.reset(false, &wm, &mut counters);
+let rng = GameRng::with_seed(n as u32);   // srand(n) 加 mt19937(n)
+let mut env = LoadEnv { ctx: &ctx, anim_mgr: &anim, weapon_mgr: &wm, mod_mgr: &modm, agent_mgr: &mut am, counters: &mut counters };
+let mission = mm.load_mission(n, 1, &mut tiles, rng, &mut env).unwrap();
+mission.start(&wm, env.counters);
+// 取樣 tick000
+for t in 1..=600 {
+    mission.handle_tick(40, 40, &mut SimEnv { anim_mgr: &anim, counters: env.counters });
+    if t % 10 == 0 { /* 取樣 tickTTT：mission.dump_category("peds" | "vehicles" | "statics" | "weapons") */ }
+}
+```
+
+- `load_mission` 要等 `set_surfaces` 移植後才能用；軌跡的每個取樣點都在 `setSurfaces` 之後，不能改用 `create_mission` 代替。
+- 同一個 `GameRng` 從載入一路用到模擬結束。C++ 的 `rand()` 從 `srand(n)` 起依序被載入（靜態物件的計時）、模擬消耗。mt19937 在參考版 kernel 只有 `Mission::assignWeaponsToEnemyAgents`（`start` 呼叫）以 `uniform_int_distribution<int>(0, 255)` 取值，載入時沒有用到。
+- `with_seeds(rand, mt)` 可分開指定，對應 `srand(rand)` 與 `oracleSeedMissionRng(mt)`；`expected/` 一律兩者都是關卡編號。
+- 取樣值為 `"<行數>:<SHA-256>"`，與 `mission_dump.rs` 的 `dump_category` 輸出比對。不一致時兩邊各設 `ORACLE_KERNEL_TEXT_DIR`／`FSR_KERNEL_DUMP_DIR` 取文字再 `diff`。
+
 ## 參考版行為備註
 
 給 Rust 移植者，都來自對原始碼與實際資料的觀察。
@@ -119,12 +229,13 @@ dump 的迴圈與 `FliMenu::handleTick` 相同：`hasFrames()` 為真就呼叫 `
 | FLI 檔頭 | 12 位元組，沒有標準 FLC 的 128 位元組標頭。`assert(width == 320 && height == 200)` 只在 Debug 建置執行 |
 | 取樣率改寫 | `SoundManager::loadSounds` 在向量長度剛好為 13、24、25 時，把該樣本的第 0x1e 位元組改成 0x9c、0x9c、0x38。條件只看向量長度，所以 intro 向量的第 13、24、25 個樣本也被改寫，已在資料上確認。移植時依「向量內序號」套用 |
 | 檔案讀取 | `loadOriginalFile` 先試小寫檔名再試大寫，回傳緩衝區比資料多 1 個結尾 `\0` |
-| 越界讀取 | 以 ASan 版執行全部 dump，沒有越界讀取 |
+| 越界讀取 | 以 ASan 版（`-fsanitize-recover=address`）執行全部子命令，只有一處：kernel 載入 `GAME48.DAT` 時，`rnc::unpack` 的位元讀取器在壓縮串流結尾預讀 2 位元組，讀到 `loadOriginalFile` 緩衝區（檔長加 1 個 `\0`）之外 1 位元組。預讀的位元不會被用到，解壓結果通過 CRC 檢查，ASan 版與一般版、兩種 `ORACLE_FILL` 的輸出都相同。Rust 的 `dernc.rs` 對串流外讀 0。AnimWindow 0x24 的越界讀取落在向量容量之內，ASan 不報（見「kernel 的共同設定」） |
 
 ## 驗證
 
 - SHA-256 實作在 `oracle_dump` 啟動時以 FIPS 180-4 的向量自測（`oracle_dump --selftest`）。
-- 兩種 `ORACLE_FILL` 輸出相同；ASan 版與一般版輸出相同。
+- 兩種 `ORACLE_FILL` 輸出相同；ASan 版與一般版輸出相同（kernel 子命令也是）。
 - 解出的 FLI 畫面、tileset 目視確認內容正常（本機 `ORACLE_PPM_DIR` 偵錯用，輸出含原版圖像，不進 repo）。
+- kernel-missions 的 `totals`、`table` 與 kernel-surfaces 的合計、`listing` 和 Rust 測試寫死的基準值相同；kernel-missions 不一致的項目以兩邊的摘要文字 `diff` 確認只差上述欄位。
 
-kernel 與選單畫面的對拍格式之後追加在本表。
+選單畫面的對拍格式之後追加在本表。

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! 移植自 FreeSynd `kernel/include/fs-kernel/model/mission.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `kernel/src/model/mission.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 本檔含 `kernel/src/model/mission.cpp` 從檔首到 `isStairs` 的部分（結構、開始、`handleTick`、物件增刪查、任務目標、統計）。
-//! `setSurfaces` 之後的地表與視線函式在 `mission_surfaces.rs`，目前是空殼。`mission.cpp` 的來源行（工作清單判斷
-//! 已移植的依據）等地表移植完成後才加，加在本檔與 `mission_surfaces.rs`，與 `weapon_holder.rs` 對 `weaponholder.cpp` 的做法相同。
+//! 本檔含 `mission.cpp` 從檔首到 `isStairs` 的部分（結構、開始、`handleTick`、物件增刪查、任務目標、統計）。
+//! `setSurfaces` 之後的地表與視線函式在 `mission_surfaces.rs`。
 //!
 //! 任務擁有所有物件的 arena（見 ADR 0002）：`peds`、`vehicles`、`statics`、`weapons`、`sfx_objects`、`projectile_shots`。
 //! 地上的武器另以 `weapons_on_ground` 登記（C++ 的 `weaponsOnGround_`），身上的武器登記在行人的 `weapons`。
@@ -269,7 +269,8 @@ impl Mission {
         self.smart_ai
     }
 
-    /// 取走行為執行期間排入的事件（ADR 0002 第 5 點），由第二段在行為放回後依序處理。
+    /// 取走行為執行期間排入、尚未投遞的事件（ADR 0002 第 5 點）。正常流程由 `restore_behaviour` 在行為放回時依序投遞，
+    /// tick 之間這個佇列應為空；本函式供測試與除錯檢查。
     pub fn take_pending_behaviour_events(&mut self) -> Vec<BehaviourEvent> {
         std::mem::take(&mut self.pending_behaviour_events)
     }

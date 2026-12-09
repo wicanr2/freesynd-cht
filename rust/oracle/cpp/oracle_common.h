@@ -265,5 +265,9 @@ int dumpAnimations(const std::string &outDir);
 int dumpLogos(const std::string &outDir);
 int dumpFli(const std::string &outDir);
 int dumpSounds(const std::string &outDir);
+// kernel 的子命令另外收原版資料夾（AppContext 的 freesynd.ini 要寫）與 kernel.log 的檔案指標
+int dumpKernelMissions(const std::string &dataDir, const std::string &outDir, FILE *log);
+int dumpKernelSurfaces(const std::string &dataDir, const std::string &outDir, FILE *log);
+int dumpKernelTicks(const std::string &dataDir, const std::string &outDir, FILE *log);
 
 }  // namespace oracle

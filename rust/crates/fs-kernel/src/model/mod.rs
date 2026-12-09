@@ -33,12 +33,12 @@
 //! | `objectivedesc.h`、`objectivedesc.cpp` | [`objective_desc`] |
 //! | `missionbriefing.h`、`missionbriefing.cpp` | [`mission_briefing`] |
 //! | `mission.h`、`mission.cpp` 到 `isStairs` | [`mission`] |
-//! | `mission.cpp` 的 `setSurfaces` 到檔尾 | [`mission_surfaces`]（第二段，目前是空殼） |
-//! | `ped.h`、`ped.cpp` 的資料部分 | [`ped`] |
+//! | `mission.cpp` 的 `setSurfaces` 到檔尾 | [`mission_surfaces`] |
+//! | `ped.h`、`ped.cpp` | [`ped`] |
 //! | `weaponholder.h`、`weaponholder.cpp` 的行人部分 | [`ped_weapons`] |
-//! | `pedactions.cpp` | [`ped_actions`]（載入用的鏈結操作；其餘第二段） |
+//! | `pedactions.cpp` | [`ped_actions`] |
 //! | `pedpathfinding.cpp` | [`ped_pathfinding`]（第二段，目前是空殼） |
-//! | `shot.h`、`shot.cpp` | [`shot`]（第二段，目前是占位型別與空殼） |
+//! | `shot.h`、`shot.cpp` | [`shot`] |
 //! | 無（C++ 的整數與浮點數轉型） | [`cpp_cast`] |
 //! | 無（載入後的欄位摘要，對拍用） | [`mission_dump`] |
 //! | 無（遊戲層需要的存取子、行人到幹員的武器轉移、第二段函式的空殼） | [`gameplay_api`] |

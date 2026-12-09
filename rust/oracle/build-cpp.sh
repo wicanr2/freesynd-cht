@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # 在 freesynd-build 映像內，從 C++ repo 的 commit 6f34330 建 C++ 參考版與 dump 工具（oracle_dump）。
+# 原始碼副本套上 cpp/patches/*.patch（對拍用的亂數種子補丁），C++ repo 本身不動。
 #
 # 用法：rust/oracle/build-cpp.sh [--asan]
-#   --asan   另外建一份 AddressSanitizer 版（build-asan/），run-dump.sh --asan 用它找越界讀取。
+#   --asan   另外建一份 AddressSanitizer 版（build-asan/，帶 -fsanitize-recover=address），run-dump.sh --asan 用它找越界讀取。
 #
 # 環境變數：
 #   CPP_REPO       C++ repo，預設 <syndicates>/freesynd。只讀，只用 git archive 取原始碼。
@@ -14,7 +15,7 @@
 #   FSR_CPUS / FSR_MEM / FSR_TIMEOUT  資源與時間上限，預設 4 / 8g / 3600 秒
 #
 # 輸出：
-#   $ORACLE_CACHE/src/          git archive 解開的原始碼（建置時 configure_file 會寫入 game/version.h）
+#   $ORACLE_CACHE/src/          git archive 解開的原始碼加對拍補丁（.oracle-patches 記補丁的 SHA-256；建置時 configure_file 會寫入 game/version.h）
 #   $ORACLE_CACHE/conan-home/   conan 快取
 #   $ORACLE_CACHE/conan-out/    CMakeDeps 產生的 find 檔
 #   $ORACLE_CACHE/build/        Release 建置，dump 工具在 build/oracle/oracle_dump
@@ -25,7 +26,9 @@ set -euo pipefail
 
 COMMIT=6f34330
 HERE=$(cd "$(dirname "$0")" && pwd)
-SYNDICATES=$(cd "$HERE/../../.." && pwd)
+# 主 repo 的上一層。worktree 內執行時以 git common dir 找回主 repo（與 rust/docker/cargo.sh 相同）。
+MAIN=$(dirname "$(cd "$HERE" && cd "$(git rev-parse --git-common-dir)" && pwd)")
+SYNDICATES=$(cd "$MAIN/.." && pwd)
 CPP_REPO=${CPP_REPO:-$SYNDICATES/freesynd}
 CACHE=${ORACLE_CACHE:-$SYNDICATES/.rs-cache/cpp-oracle}
 IMAGE=${BUILD_IMAGE:-freesynd-build:latest}
@@ -48,13 +51,21 @@ echo "C++ 參考版 commit：$FULL"
 mkdir -p "$CACHE/conan-home" "$CACHE/conan-out" "$CACHE/conan-req" "$CACHE/home"
 
 # --- 1. 取原始碼（唯讀 git archive，不碰 C++ repo 的工作樹與分支）---
+# cpp/patches/*.patch 是對拍用補丁（固定亂數種子），只套在這份副本。補丁內容變了就重新解開再套。
 SRC=$CACHE/src
-if [[ "$(cat "$SRC/.oracle-commit" 2>/dev/null || true)" != "$FULL" ]]; then
+shopt -s nullglob
+PATCHES=("$HERE"/cpp/patches/*.patch)
+shopt -u nullglob
+PATCH_SUM=$(cat "${PATCHES[@]}" /dev/null | sha256sum | cut -d' ' -f1)
+NEED_PATCH=0
+if [[ "$(cat "$SRC/.oracle-commit" 2>/dev/null || true)" != "$FULL" ||
+      "$(cat "$SRC/.oracle-patches" 2>/dev/null || true)" != "$PATCH_SUM" ]]; then
     rm -rf "${SRC:?}"
     mkdir -p "$SRC"
     git -C "$CPP_REPO" archive "$FULL" | tar -x -C "$SRC"
     echo "$FULL" > "$SRC/.oracle-commit"
     echo "已解開原始碼到 $SRC"
+    NEED_PATCH=1
 fi
 
 # --- 1b. libADLMIDI 原始碼 ---
@@ -106,6 +117,21 @@ run_docker() {  # run_docker <network> <指令...>
         "$IMAGE" "$@"
 }
 
+# --- 2b. 套對拍補丁（容器內的 patch，無網路）。全部套成功才寫 .oracle-patches，失敗時下次會重新解開 ---
+if [[ $NEED_PATCH == 1 ]]; then
+    if [[ ${#PATCHES[@]} -gt 0 ]]; then
+        echo "== 套用對拍補丁：${PATCHES[*]##*/}"
+        run_docker none bash -c '
+            set -euo pipefail
+            cd /cache/src
+            for p in /oracle/cpp/patches/*.patch; do
+                patch -p1 --forward --batch < "$p"
+            done
+        '
+    fi
+    echo "$PATCH_SUM" > "$SRC/.oracle-patches"
+fi
+
 # --- 3. conan：只裝純標頭相依（版本與 C++ repo 的 conanfile.py 相同）---
 # libpng 沿用映像的系統版（C++ repo 既有建置的 CMakeCache 也是用系統 libpng），Catch2 只在 BUILD_TESTING 才用，這裡關掉。
 cat > "$CACHE/conan-req/conanfile.txt" <<'EOF'
@@ -153,8 +179,8 @@ build_one() {  # build_one <目錄名> <額外 cmake 旗標...>
 build_one build
 if [[ $ASAN == 1 ]]; then
     build_one build-asan \
-        "-DCMAKE_C_FLAGS=-fsanitize=address -fno-omit-frame-pointer -g" \
-        "-DCMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer -g" \
+        "-DCMAKE_C_FLAGS=-fsanitize=address -fsanitize-recover=address -fno-omit-frame-pointer -g" \
+        "-DCMAKE_CXX_FLAGS=-fsanitize=address -fsanitize-recover=address -fno-omit-frame-pointer -g" \
         "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address"
 fi
 
