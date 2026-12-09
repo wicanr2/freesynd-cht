@@ -65,9 +65,7 @@ RUN set -eux; \
     mv "/opt/gradle-${GRADLE_VERSION}" /opt/gradle; \
     rm gradle.zip; \
     rustup target add --toolchain 1.100.1 aarch64-linux-android x86_64-linux-android; \
-    # 只改新加的目錄。對整個 /usr/local/rustup 做 chmod 會讓 overlayfs 把基底映像的工具鏈整份複製到這一層（約 0.9 GB）；
-    # rustup 新裝的 Android 標準庫已是 755／644，不必再改。
-    chmod -R a+rX "$ANDROID_HOME" /opt/gradle; \
+    chmod -R a+rX "$ANDROID_HOME" /opt/gradle /usr/local/rustup; \
     rm -rf /root/.android /root/.gradle /tmp/*
 
 ENV PATH=/opt/gradle/bin:/opt/android-sdk/build-tools/${BUILD_TOOLS}:/opt/android-sdk/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

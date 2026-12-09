@@ -12,15 +12,10 @@
 //! | 放大面板 | 半透明底，項目有畫布來源時放大顯示畫布影像（設計文件 6.2 節），否則畫成按鈕 |
 //! | 系統選單 | 全畫面壓暗，置中的選單框，確認頁有標題 |
 //!
-//! 標籤用遊戲的 CJK 點陣字型（`fonts/chinese-16.fnt`、`chinese-12.fnt`，含 ASCII）。字高約 16 dp：字形以整數倍放大，
-//! 倍率取 dp 比例四捨五入，放不下就降倍率，最後改用 12 像素字型。遊戲字集沒有的字：
-//!
-//! - 音 樂 棄 閉：用本模組內建的補字 [`SUPPLEMENT_16`]、[`SUPPLEMENT_12`]，與遊戲字型同一條流程點陣化。
-//!   補字只給覆蓋層畫標籤，不列入 [`OverlayFont::charset`]，輸入對話框照樣濾掉遊戲字型畫不出的字。
-//! - ☰ 畫三條橫槓，✎ 畫一支斜筆。
-//! - 其他缺字畫空心方框。
-//!
-//! 遊戲字集補上這四個字後（worklist `feat-touch-charset`），字型檔的字形優先，補字不再使用。
+//! 標籤用遊戲的 CJK 點陣字型（`fonts/chinese-16.fnt`、`chinese-12.fnt`，含 ASCII）。覆蓋層標籤用到、遊戲文字沒有的
+//! ☰ ✎ 音 樂 棄 閉 已補進字型檔（`rust/tools/fonts/extra-glyphs.txt`），由 fs-game 的
+//! `every_overlay_label_has_glyphs` 測試把關。字高約 16 dp：字形以整數倍放大，倍率取 dp 比例四捨五入，
+//! 放不下就降倍率，最後改用 12 像素字型。字型檔沒有的字畫空心方框。
 
 use std::collections::{HashMap, HashSet};
 
@@ -163,32 +158,6 @@ impl OverlayImage {
     }
 }
 
-/// 覆蓋層標籤用到、遊戲字集（`tools/charset.txt`）沒有的字，16 像素版。
-///
-/// 每列一個 `u16`，最左邊的像素在位元 15，與 `.fnt` 相同。來源：`tools/ttf2fnt.py` 以
-/// `NotoSansCJK-Regular.ttc --face-index 3 --size 16 --render-size 16` 點陣化（SIL OFL 1.1），
-/// 與 `fonts/chinese-16.fnt` 同參數；同一流程重做「返」「回」，與字型檔逐位元組相同。
-#[rustfmt::skip]
-pub const SUPPLEMENT_16: [(char, [u16; 16]); 4] = [
-    ('音', [0x0100, 0x0180, 0x3FFC, 0x0810, 0x0C30, 0x0420, 0x7FFE, 0x0000,
-            0x1FF8, 0x1008, 0x1008, 0x1FF8, 0x1008, 0x1008, 0x1FF8, 0x1008]),
-    ('樂', [0x1088, 0x1108, 0x2BC8, 0x2A52, 0x727C, 0x13C8, 0x2A4A, 0x7FDE,
-            0x0002, 0x0180, 0x7FFE, 0x0180, 0x0DB0, 0x198C, 0x6186, 0x0180]),
-    ('棄', [0x0180, 0x0100, 0x7FFE, 0x0C30, 0x3FF8, 0x2004, 0x1198, 0x7FFE,
-            0x1198, 0x1FF8, 0x0180, 0x7FFE, 0x0990, 0x1998, 0x3186, 0x0180]),
-    ('閉', [0x7E7E, 0x6246, 0x7E7E, 0x6246, 0x6246, 0x7E7E, 0x60C6, 0x60C6,
-            0x6FF6, 0x60C6, 0x61C6, 0x66C6, 0x6CC6, 0x6186, 0x601C, 0x0000]),
-];
-
-/// [`SUPPLEMENT_16`] 的 12 像素版：最左邊的像素在位元 11，參數改為 `--size 12 --render-size 12`。
-#[rustfmt::skip]
-pub const SUPPLEMENT_12: [(char, [u16; 12]); 4] = [
-    ('音', [0x0040, 0x07FE, 0x0108, 0x0108, 0x07FE, 0x0000, 0x03FC, 0x0204, 0x03FC, 0x0204, 0x0204, 0x03FC]),
-    ('樂', [0x0244, 0x02F4, 0x059A, 0x06FC, 0x0396, 0x07FE, 0x0000, 0x07FE, 0x0040, 0x014C, 0x0646, 0x0000]),
-    ('棄', [0x0040, 0x07FE, 0x0308, 0x03F6, 0x0240, 0x07FE, 0x0248, 0x01F8, 0x07FE, 0x0148, 0x0244, 0x0402]),
-    ('閉', [0x079E, 0x04A2, 0x079E, 0x04A2, 0x079E, 0x0422, 0x05FA, 0x0422, 0x0462, 0x04A2, 0x0522, 0x046E]),
-];
-
 /// 一種大小的字形包。
 #[derive(Debug, Clone)]
 struct GlyphPack {
@@ -198,8 +167,6 @@ struct GlyphPack {
     bits: Vec<Vec<bool>>,
     /// 每個字形的前進寬度（像素，未放大）。
     advance: Vec<i32>,
-    /// 索引小於此值的字形來自遊戲字型檔，其餘是補字。
-    game_glyphs: usize,
 }
 
 impl GlyphPack {
@@ -225,27 +192,7 @@ impl GlyphPack {
             bits.push(b);
             advance.push(adv);
         }
-        let game_glyphs = bits.len();
-        GlyphPack { size, index, bits, advance, game_glyphs }
-    }
-
-    /// 加入字型檔沒有的補字。字形大小不符的表略過。
-    fn supplement<const N: usize>(&mut self, table: &[(char, [u16; N])]) {
-        if N as i32 != self.size {
-            return;
-        }
-        let size = self.size;
-        for (ch, rows) in table {
-            let cp = *ch as u32;
-            if self.index.contains_key(&cp) {
-                continue;
-            }
-            let b: Vec<bool> =
-                (0..size * size).map(|i| rows[(i / size) as usize] & (1 << (size - 1 - i % size)) != 0).collect();
-            self.index.insert(cp, self.bits.len());
-            self.bits.push(b);
-            self.advance.push(size);
-        }
+        GlyphPack { size, index, bits, advance }
     }
 
     fn advance_of(&self, ch: char) -> i32 {
@@ -270,20 +217,15 @@ impl OverlayFont {
         let mut packs: Vec<GlyphPack> =
             [font16, font12].into_iter().flatten().filter_map(CjkPack::parse).map(GlyphPack::from_pack).collect();
         packs.sort_by_key(|p| -p.size);
-        for p in &mut packs {
-            p.supplement(&SUPPLEMENT_16);
-            p.supplement(&SUPPLEMENT_12);
-        }
         (!packs.is_empty()).then_some(OverlayFont { packs })
     }
 
-    /// 最大字形包裡來自遊戲字型檔的碼位，給翻譯層過濾輸入結果用。不含補字：遊戲本身畫不出它們。
+    /// 最大字形包的碼位，給翻譯層過濾輸入結果用：遊戲與覆蓋層用同一份字型檔，畫得出的字相同。
     pub fn charset(&self) -> HashSet<u32> {
-        let p = &self.packs[0];
-        p.index.iter().filter(|&(_, &i)| i < p.game_glyphs).map(|(&cp, _)| cp).collect()
+        self.packs[0].index.keys().copied().collect()
     }
 
-    /// 覆蓋層畫得出這個字（字型檔或補字）。
+    /// 覆蓋層畫得出這個字。
     pub fn has(&self, ch: char) -> bool {
         self.packs[0].index.contains_key(&(ch as u32))
     }
@@ -334,7 +276,7 @@ impl OverlayFont {
                         }
                     }
                 }
-                None => draw_missing(img, ch, pen, y, p.size * s, c),
+                None => draw_missing(img, pen, y, p.size * s, c),
             }
             pen += p.advance_of(ch) * s;
         }
@@ -342,28 +284,9 @@ impl OverlayFont {
 }
 
 /// 字集缺字的替代標記，畫在 `size × size` 的格子裡。
-fn draw_missing(img: &mut OverlayImage, ch: char, x: i32, y: i32, size: i32, c: Rgba) {
+fn draw_missing(img: &mut OverlayImage, x: i32, y: i32, size: i32, c: Rgba) {
     let (x, y, sz) = (x as f64, y as f64, size as f64);
-    let t = (sz / 8.0).max(1.0);
-    match ch {
-        '☰' => {
-            for k in [0.25, 0.5, 0.75] {
-                let cy = y + sz * k;
-                img.fill(x + sz * 0.12, cy - t / 2.0, x + sz * 0.88, cy + t / 2.0, c);
-            }
-        }
-        '✎' => {
-            // 由左下往右上的筆桿，左下角留一點筆尖
-            let n = (sz * 0.7) as i32;
-            for i in 0..n {
-                let px = x + sz * 0.15 + i as f64;
-                let py = y + sz * 0.85 - i as f64;
-                img.fill(px, py - t / 2.0, px + t, py + t / 2.0, c);
-            }
-            img.fill(x + sz * 0.08, y + sz * 0.86, x + sz * 0.2, y + sz * 0.94, c);
-        }
-        _ => img.stroke_rect(&PxRect::new(x + sz * 0.15, y + sz * 0.1, sz * 0.7, sz * 0.8), (sz / 16.0).max(1.0), c),
-    }
+    img.stroke_rect(&PxRect::new(x + sz * 0.15, y + sz * 0.1, sz * 0.7, sz * 0.8), (sz / 16.0).max(1.0), c);
 }
 
 /// 覆蓋層繪製器：保留上一幀的 `OverlayFrame`，內容沒變就不重畫、不重新上傳。
@@ -585,53 +508,18 @@ mod tests {
     fn font_covers_ascii_and_reports_missing_labels() {
         let f = font().expect("rust/assets/fonts 應有 CJK 字型");
         assert!(f.has('A') && f.has('9') && f.has('返') && f.has('鎖'));
-        // 覆蓋層標籤用到、遊戲字集沒有的字（worklist feat-touch-charset）：音 樂 棄 閉 用補字，☰ ✎ 畫成圖形
+        // 覆蓋層標籤用到、遊戲文字沒有的字已補進字型檔（rust/tools/fonts/extra-glyphs.txt），兩種大小都有
         let cs = f.charset();
-        let not_in_game: String = "☰✎音樂棄閉".chars().filter(|&c| !cs.contains(&(c as u32))).collect();
-        assert_eq!(not_in_game, "☰✎音樂棄閉");
-        let missing: String = "☰✎音樂棄閉".chars().filter(|&c| !f.has(c)).collect();
-        assert_eq!(missing, "☰✎");
-        assert!(f.packs.iter().all(|p| "音樂棄閉".chars().all(|c| p.index.contains_key(&(c as u32)))));
-        assert!(cs.contains(&('返' as u32)) && cs.len() + 4 == f.packs[0].index.len());
+        assert!(f.packs.iter().all(|p| "☰✎音樂棄閉".chars().all(|c| p.index.contains_key(&(c as u32)))));
+        assert!("☰✎音樂棄閉返".chars().all(|c| cs.contains(&(c as u32))));
+        assert_eq!(cs.len(), f.packs[0].index.len());
+        assert!(!f.has('\u{E000}'), "私用區的字不在字型檔");
         let (pi, s) = f.fit("返回", 264.0, 144.0, 3);
         assert_eq!((f.packs[pi].size, s), (16, 3));
         // 放不下時降倍率，再改用 12 像素
         let (pi, s) = f.fit("音效音量 +", 60.0, 40.0, 3);
         assert_eq!(f.packs[pi].size, 12);
         assert_eq!(s, 1);
-    }
-
-    /// 補字表照 `.fnt` 格式編碼後經 `CjkPack::parse` 讀回，與補字解碼的像素相同（位元順序一致）。
-    #[test]
-    fn supplement_bits_match_fnt_decoding() {
-        fn check<const N: usize>(magic: &[u8; 8], table: &[(char, [u16; N])]) {
-            let mut data = magic.to_vec();
-            data.extend_from_slice(&(table.len() as u32).to_le_bytes());
-            for (ch, _) in table {
-                data.extend_from_slice(&(*ch as u32).to_le_bytes());
-            }
-            for (_, rows) in table {
-                for r in rows {
-                    data.extend_from_slice(&r.to_be_bytes());
-                }
-            }
-            let parsed = GlyphPack::from_pack(CjkPack::parse(&data).expect("補字編碼應可解析"));
-            let mut supp = GlyphPack {
-                size: N as i32,
-                index: HashMap::new(),
-                bits: Vec::new(),
-                advance: Vec::new(),
-                game_glyphs: 0,
-            };
-            supp.supplement(table);
-            for (ch, _) in table {
-                let cp = *ch as u32;
-                assert_eq!(parsed.bits[parsed.index[&cp]], supp.bits[supp.index[&cp]], "{ch} {N} 像素");
-                assert!(supp.bits[supp.index[&cp]].iter().any(|&b| b), "{ch} 不應是空白字形");
-            }
-        }
-        check(b"FSCJK16\0", &SUPPLEMENT_16);
-        check(b"FSCJK12\0", &SUPPLEMENT_12);
     }
 
     #[test]

@@ -30,7 +30,7 @@
 //!   覆蓋層由 [`crate::touch_overlay`] 畫成視窗大小的影像疊在畫布上；不畫遊戲游標。
 //! - 桌面模擬：滑鼠左鍵模擬單指觸控（代號 0），Esc 模擬 Android 返回鍵，其餘按鍵照常。視窗大小、dp 比例、
 //!   瀏海 inset 由 `FSR_TOUCH_SIM_SIZE`、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS` 指定，見
-//!   [`crate::touch::TouchSimConfig::from_env`]。桌面主程式沒有給快照來源，用 [`crate::touch::fallback_snapshot`]。
+//!   [`crate::touch::TouchSimConfig::from_env`]。`run_on` 沒有快照來源，用 [`crate::touch::fallback_snapshot`]；桌面主程式改呼叫 [`run_touch_sim`] 並給 game 層的快照。
 //! - `FSR_FIXED_DT` 有設定時，翻譯層的時間是累計的幀時間，腳本的觸控序列可重現。
 //!
 //! # 輸入腳本格式
@@ -1328,7 +1328,7 @@ fn sim_touch<A: Application>() -> Result<Option<TouchStart<A>>, String> {
     Ok(Some(TouchStart { setup, sim: Some(sim) }))
 }
 
-/// 桌面觸控模擬，快照由呼叫端提供，例如 Android 版的選單對應（`freesynd-android` 的 `touch_sim` 範例）。
+/// 桌面觸控模擬，快照由呼叫端提供，例如桌面主程式給的 `fs_game::touch::touch_snapshot_for`（與 Android 版相同）。
 ///
 /// 模擬參數照 `FSR_TOUCH_SIM_SIZE`、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS` 讀取；沒有設 `FSR_TOUCH_SIM`
 /// 也一律模擬，參數取 [`TouchSimConfig::default`]。平台服務只寫日誌（[`LogHost`]），輸入對話框用腳本的

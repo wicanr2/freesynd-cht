@@ -6,9 +6,9 @@
 
 | 問題 | 決定 | 理由 |
 |---|---|---|
-| Activity 後端 | GameActivity（android-activity 0.6.1，AAR 4.4.0），Gradle 加一個 Kotlin 膠合類別 | NativeActivity 收不到組字；檔案選擇、inset、命名對話框都需要 Java 端 |
+| Activity 後端 | GameActivity（android-activity 0.6.1，AAR 4.4.0），Gradle 加一個 Java 膠合類別 | NativeActivity 收不到組字；檔案選擇、inset、命名對話框都需要 Java 端 |
 | minSdk | 26（Android 8.0） | cpal 的 Android 後端走 AAudio，需要 API 26 |
-| 命名輸入 | Kotlin 端 `AlertDialog` 加 `EditText`，確定後把字串交回引擎，翻譯層逐字送 `KeyDown(Text)` | winit 0.30 在 Android 不發 `Ime` 事件，這條路不依賴它 |
+| 命名輸入 | Java 端 `AlertDialog` 加 `EditText`，確定後把字串交回引擎，翻譯層逐字送 `KeyDown(Text)` | winit 0.30 在 Android 不發 `Ime` 事件，這條路不依賴它 |
 | 戰場畫布 | 保留 C++ 的「戰場視野擴張到可用區域」。Android 的可用區域是螢幕扣掉兩側停靠的控制列，`viewport::calculate` 改吃這個內縮後的矩形 | 桌面行為與 C++ 相同；手機控制列不遮地圖 |
 | 地圖長按開火 | 預設開啟，設定可關 | 單手操作需要；誤觸代價由設定緩解 |
 | 命名字集 | 維持 CJK 點陣字型的 `charset.txt` 範圍，字集外的字在輸入對話框即時提示 | 字型由字集產生；擴充字集是獨立工作 |

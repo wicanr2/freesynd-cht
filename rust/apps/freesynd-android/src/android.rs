@@ -219,7 +219,7 @@ fn android_main(app: AndroidApp) {
     log::info!(target: "Main", "FreeSynd Android，資料根目錄 {}", root.display());
 
     let lang = fs_platform::system_language();
-    let paths = FilePaths::new(&root, root.join("synd-data"), &root, root.join("save"));
+    let paths = FilePaths::for_android(&root);
     let root_s = root.to_string_lossy().into_owned();
     if let Err(e) = game_app.read_configuration_with_paths(paths, &root_s, lang) {
         reimport(&app, &e.0);

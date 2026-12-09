@@ -32,7 +32,7 @@
 //! - F1 到 F8 的武器索引是 `keyCode - kKeyCode_F5`：F5 到 F8 選第 1 到 4 把，F1 到 F4 得到 252 到 255，只播選取音效。
 //! - `handleLeave` 不重設射擊、Tab、左鍵與平移速度等狀態。
 
-use fs_engine::common::{Color, PALETTE_MAX_COLOR, Palette, Point2D, SCREEN_WIDTH};
+use fs_engine::common::{Color, PALETTE_MAX_COLOR, Palette, Point2D};
 use fs_engine::gfx::animation_manager::AnimationManager;
 use fs_engine::gfx::canvas::Canvas;
 use fs_engine::gfx::font_manager::FontSize;
@@ -1450,7 +1450,7 @@ impl GameplayMenu {
     /// 目標的命中框照 [`Self::find_target`]，換成畫布座標並只留與地圖區相交的部分。
     pub(crate) fn touch_extras(&self, game: &GameState, snap: &mut fs_touch::TouchSnapshot) {
         use fs_touch::{BattleSnapshot, Rect, Target, TargetKind, TouchZone, ZoneFlags, ZoneKind};
-        let canvas_h = i32::from(snap.canvas.1);
+        let (canvas_w, canvas_h) = (i32::from(snap.canvas.0), i32::from(snap.canvas.1));
         let base_id = crate::touch::EXTRA_ZONE_ID_BASE;
         let push = |snap: &mut fs_touch::TouchSnapshot, id: u32, rect: Rect, kind: ZoneKind| {
             snap.zones.push(TouchZone { id: base_id + id, rect, kind, flags: ZoneFlags::NONE, label: None });
@@ -1486,7 +1486,7 @@ impl GameplayMenu {
             Rect::new(0, mm_top, MINIMAP_SIZE_PX, MINI_MAP_SCREEN_POS.y + MINIMAP_SIZE_PX - mm_top),
             ZoneKind::Minimap,
         );
-        let map_view = Rect::new(GAMEPLAY_PANEL_WIDTH, 0, SCREEN_WIDTH - GAMEPLAY_PANEL_WIDTH, canvas_h);
+        let map_view = Rect::new(GAMEPLAY_PANEL_WIDTH, 0, canvas_w - GAMEPLAY_PANEL_WIDTH, canvas_h);
         push(snap, 26, map_view, ZoneKind::MapView);
 
         let Some(m) = game.ctrl.mission() else { return };

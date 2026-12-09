@@ -8,7 +8,7 @@ license.workspace = true
 
 [lib]
 # Java 端以 System.loadLibrary("freesynd") 載入，AndroidManifest 的 android.app.lib_name 也是 freesynd。
-# rlib 給 examples/touch_sim.rs 使用（桌面以 Android 版的快照來源跑觸控模擬）。
+# rlib 讓桌面也能編譯與測試這個 crate。
 name = "freesynd"
 crate-type = ["cdylib", "rlib"]
 path = "src/lib.rs"
@@ -25,9 +25,6 @@ log.workspace = true
 [target.'cfg(target_os = "android")'.dependencies]
 winit = { workspace = true, features = ["android-game-activity"] }
 jni.workspace = true
-
-[dev-dependencies]
-env_logger.workspace = true
 
 [lints]
 workspace = true

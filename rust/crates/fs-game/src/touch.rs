@@ -16,9 +16,9 @@
 use fs_engine::base_app::BaseApp;
 use fs_engine::common::{SCREEN_WIDTH, screen_height};
 use fs_engine::io::keys::KeyCode;
-use fs_engine::menus::menu::{Menu, MenuBase};
+use fs_engine::menus::menu::{MENU_ID_LOGOUT, Menu, MenuBase};
 use fs_engine::menus::widget::{ActionBase, ActionWidget, LIST_BOX_LINE_PITCH};
-use fs_touch::{HotKey, Rect, ScreenId, TextCapture, TouchSnapshot, TouchZone, ZoneFlags, ZoneKind};
+use fs_touch::{BattleSnapshot, HotKey, Rect, ScreenId, TextCapture, TouchSnapshot, TouchZone, ZoneFlags, ZoneKind};
 
 use crate::app::GameState;
 use crate::menus::brief_menu::BriefMenu;
@@ -29,7 +29,8 @@ use crate::menus::map_menu::MapMenu;
 use crate::menus::research_menu::ResearchMenu;
 use crate::menus::select_menu::SelectMenu;
 
-/// 選單代號對應的畫面。不是遊戲選單（例如引擎的登出選單）時回傳 `Logout`。
+/// 選單代號對應的畫面。引擎的登出選單是 `Logout`；轉場選單與不認得的代號是 `Fli`，覆蓋層只留系統鈕，
+/// 觸控照常落在畫布上。
 pub fn screen_of(menu_id: i32) -> ScreenId {
     match menu_id {
         MENU_ID_MAIN => ScreenId::Main,
@@ -42,33 +43,47 @@ pub fn screen_of(menu_id: i32) -> ScreenId {
         MENU_ID_SELECT => ScreenId::Select,
         MENU_ID_LD_SAVE => ScreenId::LoadSave,
         MENU_ID_MAP => ScreenId::Map,
-        MENU_ID_FLI_SUCCESS
-        | MENU_ID_FLI_FAILED_MISSION
-        | MENU_ID_FLI_TITLE
-        | MENU_ID_FLI_INTRO
-        | MENU_ID_FLI_GAME_LOST
-        | MENU_ID_FLI_MISSION_ABORTED => ScreenId::Fli,
-        _ => ScreenId::Logout,
+        MENU_ID_LOGOUT => ScreenId::Logout,
+        _ => ScreenId::Fli,
     }
 }
 
-/// 畫布大小（畫布邏輯像素）。
+/// 選單模式的畫布大小（畫布邏輯像素）。戰場模式的畫布依視窗比例，由平台層給，見 [`touch_snapshot_for`]。
 pub fn canvas_size() -> (u16, u16) {
     (SCREEN_WIDTH as u16, screen_height() as u16)
 }
 
-/// 目前畫面的觸控快照。沒有目前選單時（切換中、片頭動畫前）回傳只有畫布大小的 `Fli` 快照。
+/// 目前畫面的觸控快照，畫布取選單模式的 [`canvas_size`]。沒有目前選單時回傳只有畫布大小的 `Fli` 快照。
 pub fn touch_snapshot(app: &BaseApp<GameState>) -> TouchSnapshot {
-    let Some(menu) = app.menus.current_menu() else {
-        return TouchSnapshot::new(ScreenId::Fli, canvas_size());
-    };
-    snapshot_of_menu(menu, &app.game)
+    match app.menus.current_menu() {
+        Some(menu) => snapshot_of_menu_in(menu, &app.game, canvas_size()),
+        None => TouchSnapshot::new(ScreenId::Fli, canvas_size()),
+    }
 }
 
-/// 指定選單的觸控快照，見模組說明。
+/// 平台層每幀取用的快照（Android 與桌面觸控模擬）。`canvas` 是平台實際的畫布大小，`native` 表示引擎在戰場的
+/// 原生比例模式。沒有目前選單時（切換選單的那一幀），戰場模式回 `Gameplay` 並把四名幹員當成活著，
+/// 覆蓋層的戰場元件才不會閃掉一幀；其餘回 `Fli`。
+pub fn touch_snapshot_for(app: &BaseApp<GameState>, canvas: (u16, u16), native: bool) -> TouchSnapshot {
+    match app.menus.current_menu() {
+        Some(menu) => snapshot_of_menu_in(menu, &app.game, canvas),
+        None if native => {
+            let mut snap = TouchSnapshot::new(ScreenId::Gameplay, canvas);
+            snap.battle = Some(BattleSnapshot { alive: 0x0F, ..Default::default() });
+            snap
+        }
+        None => TouchSnapshot::new(ScreenId::Fli, canvas),
+    }
+}
+
+/// 指定選單的觸控快照，畫布取選單模式的 [`canvas_size`]，見模組說明。
 pub fn snapshot_of_menu(menu: &dyn Menu<GameState>, game: &GameState) -> TouchSnapshot {
+    snapshot_of_menu_in(menu, game, canvas_size())
+}
+
+fn snapshot_of_menu_in(menu: &dyn Menu<GameState>, game: &GameState, canvas: (u16, u16)) -> TouchSnapshot {
     let base = menu.base();
-    let mut snap = TouchSnapshot::new(screen_of(base.id()), canvas_size());
+    let mut snap = TouchSnapshot::new(screen_of(base.id()), canvas);
     add_widget_zones(base, &mut snap);
     add_hot_keys(base, &mut snap);
     snap.text_capture = text_capture(base);
@@ -194,7 +209,7 @@ mod tests {
     use fs_engine::gfx::font_manager::CjkPack;
     use fs_utils::testdata::freesynd_data_dir;
 
-    /// 原始碼裡非測試段的字串常值（`#[cfg(test)]` 之後不看；註解、記錄與斷言訊息不畫在畫面上，略過）。
+    /// 原始碼裡非測試段的字串常值（`#[cfg(test)]` 之後不看；註解、記錄、斷言與錯誤訊息不畫在畫面上，略過）。
     fn drawn_literals(path: &Path) -> Vec<String> {
         let src = std::fs::read_to_string(path).unwrap();
         let mut out = Vec::new();
@@ -204,9 +219,19 @@ mod tests {
             }
             let code = line.trim_start();
             if code.starts_with("//")
-                || ["log::", "panic!", "assert", ".expect(", "eprintln!", "unreachable!"]
-                    .iter()
-                    .any(|m| code.contains(m))
+                || [
+                    "log::",
+                    "panic!",
+                    "assert",
+                    ".expect(",
+                    "eprintln!",
+                    "unreachable!",
+                    "Err(",
+                    ".ok_or_else(",
+                    ".map_err(",
+                ]
+                .iter()
+                .any(|m| code.contains(m))
             {
                 continue;
             }
@@ -248,6 +273,9 @@ mod tests {
             .collect();
         files.sort();
         files.push(manifest.join("src/touch.rs"));
+        // 平台層的覆蓋層也畫標籤（輸入對話框標題等）
+        files.push(manifest.join("../fs-platform/src/touch.rs"));
+        files.push(manifest.join("../fs-platform/src/touch_overlay.rs"));
         let mut needed = BTreeSet::new();
         for f in &files {
             for s in drawn_literals(f) {
@@ -262,5 +290,51 @@ mod tests {
             let missing: String = needed.iter().filter(|c| !have.contains(&(**c as u32))).collect();
             assert!(missing.is_empty(), "{name} 缺字：{missing}");
         }
+    }
+
+    #[test]
+    fn every_menu_id_has_a_screen() {
+        use super::*;
+        use fs_engine::menus::menu::{MENU_ID_FLI_TRANSITION, MENU_ID_NO_MENU};
+        let expect = [
+            (MENU_ID_MAIN, ScreenId::Main),
+            (MENU_ID_BRIEF, ScreenId::Brief),
+            (MENU_ID_CONF, ScreenId::Conf),
+            (MENU_ID_DEBRIEF, ScreenId::Debrief),
+            (MENU_ID_GAMEPLAY, ScreenId::Gameplay),
+            (MENU_ID_LOADING, ScreenId::Loading),
+            (MENU_ID_RESEARCH, ScreenId::Research),
+            (MENU_ID_SELECT, ScreenId::Select),
+            (MENU_ID_LD_SAVE, ScreenId::LoadSave),
+            (MENU_ID_MAP, ScreenId::Map),
+            (MENU_ID_FLI_SUCCESS, ScreenId::Fli),
+            (MENU_ID_FLI_FAILED_MISSION, ScreenId::Fli),
+            (MENU_ID_FLI_TITLE, ScreenId::Fli),
+            (MENU_ID_FLI_INTRO, ScreenId::Fli),
+            (MENU_ID_FLI_GAME_LOST, ScreenId::Fli),
+            (MENU_ID_FLI_MISSION_ABORTED, ScreenId::Fli),
+            (MENU_ID_LOGOUT, ScreenId::Logout),
+            (MENU_ID_FLI_TRANSITION, ScreenId::Fli),
+            (MENU_ID_NO_MENU, ScreenId::Fli),
+            (42, ScreenId::Fli),
+        ];
+        for (m, s) in expect {
+            assert_eq!(screen_of(m), s, "選單 {m}");
+        }
+        for m in ALL_MENU_IDS {
+            assert!(expect.iter().any(|(e, _)| *e == m), "選單 {m} 沒有列在對照表");
+        }
+    }
+
+    #[test]
+    fn no_current_menu_follows_native_mode() {
+        use super::*;
+        let app = crate::new_app(GameState::new());
+        assert!(app.menus.current_menu().is_none());
+        let s = touch_snapshot_for(&app, (888, 540), true);
+        assert_eq!((s.screen, s.canvas), (ScreenId::Gameplay, (888, 540)));
+        assert_eq!(s.battle.map(|b| b.alive), Some(0x0F));
+        let s = touch_snapshot_for(&app, (640, 480), false);
+        assert_eq!((s.screen, s.canvas, s.battle.is_none()), (ScreenId::Fli, (640, 480), true));
     }
 }

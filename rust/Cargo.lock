@@ -617,7 +617,6 @@ dependencies = [
 name = "freesynd-android"
 version = "0.1.0"
 dependencies = [
- "env_logger",
  "fs-engine",
  "fs-game",
  "fs-platform",
