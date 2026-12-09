@@ -2,30 +2,49 @@
 //! 移植自 FreeSynd `game/core/gamecontroller.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //! 移植自 FreeSynd `game/core/gamecontroller.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 遊戲控制器：持有 kernel 的 Manager 與玩家資料，處理時間流逝、作弊碼、存讀檔。
+//! 遊戲控制器：持有 kernel 的 Manager 與玩家資料，處理時間流逝、作弊碼、存讀檔、任務的載入與結算。
 //!
-//! C++ 的單例 `g_gameCtrl`、`g_Session` 與各 Manager 改成本結構的欄位，由 game 層狀態持有，
+//! C++ 的單例 `g_gameCtrl`、`g_Session`、`g_missionCtrl` 與各 Manager 改成本結構的欄位，由 game 層狀態持有，
 //! 選單經 `ctx.game.ctrl` 取得。kernel 發出的事件（研究完成）推進 [`GameController::events`]，
 //! 呼叫端在 kernel 呼叫返回後取出派送（ADR 0004）。
 //!
-//! 依賴任務模擬（`Mission`、`PedInstance`、`MissionManager`）的部分由 game-b 移植：
-//! `loadBriefing`、`loadSelectedMission`、`handle_mission_end` 中同步隊員的 `transferAgentToCryoChamber`，
-//! 以及 `reset` 開頭的 `g_missionCtrl.destroyMission()`。各處註明「game-b 待移植」。
+//! ## 任務的亂數
+//!
+//! C++ 的 `rand()` 是全域的，遊戲層（地區收稅、敵對財團、新幹員的名字）與任務模擬共用同一串；`mission.cpp` 另有
+//! 一個 `thread_local std::mt19937`，與 `GameSession::rng_` 分開。Rust 版的任務自己持有 [`GameRng`]，所以：
+//!
+//! - 載入任務時把 [`GameController::rng`] 移進任務，其中的 mt19937 換成 [`GameController`] 保存的任務專用產生器。
+//! - 任務結算（[`GameController::handle_mission_end`]）或刪除任務時移回來，`rand()` 從任務用到的地方接著往下。
+//!
+//! 任務專用的 mt19937 以建構時的種子衍生（C++ 用 `std::random_device`），固定種子時結果可重現。
+//!
+//! ## 聰明 AI
+//!
+//! `AppContext::is_smart_ai` 經 [`LoadEnv::ctx`] 交給 kernel：`MissionManager::create_mission` 呼叫
+//! `Mission::set_smart_ai(ctx.is_smart_ai())`。遊戲層只在 [`GameController::load_selected_mission`] 這一處建立 `LoadEnv`。
 
 use fs_engine::app_context::AppContext;
+use fs_engine::gfx::animation_manager::AnimationManager;
 use fs_engine::gfx::logo_manager::LogoManager;
 use fs_engine::gfx::tile_manager::TileManager;
 use fs_kernel::events::EventQueue;
 use fs_kernel::mgr::agent_manager::{AgentManager, MAX_AGENT, SQUAD_MAX_SLOT};
+use fs_kernel::mgr::mission_manager::{LoadEnv, MissionManager};
 use fs_kernel::mgr::mod_manager::ModManager;
 use fs_kernel::mgr::weapon_manager::WeaponManager;
 use fs_kernel::model::game_mod::{ModType, ModVersion};
 use fs_kernel::model::id_counters::IdCounters;
+use fs_kernel::model::ids::PedId;
+use fs_kernel::model::map_object::ShootableMapObject;
+use fs_kernel::model::mission::{Mission, SimEnv};
+use fs_kernel::model::mission_briefing::MissionBriefing;
+use fs_kernel::model::ped::OG_DM_AGENT;
+use fs_kernel::model::squad::Squad;
 use fs_kernel::model::weapon::{WeaponInstance, WeaponType};
 use fs_utils::io::file::FilePaths;
 use fs_utils::io::format_version::FormatVersion;
 use fs_utils::io::portable_file::PortableFile;
-use fs_utils::misc::rng::GameRng;
+use fs_utils::misc::rng::{GameRng, Mt19937};
 
 use crate::core::game_session::{GameSession, MAX_SYNDICATE, NB_MISSION, StatusBlk};
 
@@ -40,13 +59,19 @@ pub struct GameController {
     agents: AgentManager,
     weapon_mgr: WeaponManager,
     mods: ModManager,
-    /// 任務用的 tile；`initialize` 載入。任務管理器（game-b 待移植）會用到。
+    /// 任務用的 tile；`initialize` 載入。載入任務時換成任務的調色盤。
     tile_mgr: TileManager,
     session: GameSession,
+    /// 任務與簡報的載入，對應 `missionMgr_`（也就是 `g_missionCtrl`）。
+    mission_mgr: MissionManager,
     /// kernel 物件的 id 計數器（C++ 的靜態計數器）。
     pub counters: IdCounters,
-    /// `rand()` 與 `GameSession::rng_`。
+    /// `rand()` 與 `GameSession::rng_`。任務進行中移在任務裡（見模組說明）。
     pub rng: GameRng,
+    /// `mission.cpp` 的 `thread_local std::mt19937`。任務進行中與任務的 mt19937 對調。
+    mission_mt: Mt19937,
+    /// [`GameController::rng`] 是否在任務裡。
+    rng_in_mission: bool,
     /// kernel 發出、尚未派送的事件。
     pub events: EventQueue,
 }
@@ -54,6 +79,8 @@ pub struct GameController {
 impl GameController {
     /// 對應建構子。Manager 都是空的，要呼叫 [`GameController::initialize`]。
     pub fn new(rng: GameRng) -> GameController {
+        // 任務專用 mt19937 的種子取自 rng 的複本，不消耗 rng 本身
+        let mission_seed = rng.clone().mt19937();
         GameController {
             agents: AgentManager::new(),
             weapon_mgr: WeaponManager::new(),
@@ -61,8 +88,11 @@ impl GameController {
             mods: ModManager::new(&AppContext::new()),
             tile_mgr: TileManager::new(),
             session: GameSession::new(),
+            mission_mgr: MissionManager::new(),
             counters: IdCounters::default(),
             rng,
+            mission_mt: Mt19937::new(mission_seed),
+            rng_in_mission: false,
             events: EventQueue::new(),
         }
     }
@@ -86,9 +116,9 @@ impl GameController {
         self.agents.destroy();
     }
 
-    /// 重設成新遊戲：預設改造、武器、幹員、玩家資料與研究。
+    /// 重設成新遊戲：刪除任務，預設改造、武器、幹員、玩家資料與研究。
     pub fn reset(&mut self, ctx: &AppContext) -> bool {
-        // game-b 待移植：g_missionCtrl.destroyMission()（目前沒有任務物件可刪）
+        self.destroy_mission();
         self.mods.reset();
         self.weapon_mgr.reset(ctx);
         // C++ 的 TODO：只有女性幹員的作弊碼參數
@@ -229,26 +259,142 @@ impl GameController {
         hours != 0
     }
 
-    /// 對應 `loadBriefing(n)`。
-    pub fn load_briefing(&mut self, _n: i32) {
-        unimplemented!("game-b 待移植：MissionManager::loadBriefing");
+    /// 對應 `loadBriefing(n)`：讀第 `n` 關的簡報與小地圖。讀不到時為 `None`。
+    pub fn load_briefing(&mut self, ctx: &AppContext, n: i32) -> Option<MissionBriefing> {
+        self.mission_mgr.load_briefing(n, &self.tile_mgr, ctx)
     }
 
     /// 依地圖上選取的地區載入任務。對應 `loadSelectedMission`。
-    pub fn load_selected_mission(&mut self) -> bool {
-        unimplemented!("game-b 待移植：MissionManager::loadMission(block.mis_id, block.paletteId)");
+    ///
+    /// 呼叫 `MissionManager::load_mission`（含地表與任務調色盤）。成功時 [`GameController::rng`] 移進任務。
+    pub fn load_selected_mission(&mut self, ctx: &AppContext, anim_mgr: &AnimationManager) -> bool {
+        let block = self.session.selected_block();
+        let (mis_id, palette_id) = (block.mis_id, i32::from(block.palette_id));
+        // 載入失敗時任務連同亂數一起被丟掉，所以先留一份
+        let backup = self.rng.clone();
+        let rng = self.take_rng_for_mission();
+        let mut env = LoadEnv {
+            ctx,
+            anim_mgr,
+            weapon_mgr: &self.weapon_mgr,
+            mod_mgr: &self.mods,
+            agent_mgr: &mut self.agents,
+            counters: &mut self.counters,
+        };
+        let loaded = self.mission_mgr.load_mission(mis_id, palette_id, &mut self.tile_mgr, rng, &mut env).is_some();
+        if !loaded {
+            self.give_back_rng(backup);
+        }
+        loaded
     }
 
-    /// `handle_mission_end` 中不依賴 `Mission` 物件的部分：以任務耗時更新時間；任務成功時地區歸玩家、
-    /// 開放後續地區並模擬敵對財團的行動。
+    /// 以 `create_mission` 建立選取地區的任務並換成任務調色盤，不建立地表（`set_surfaces` 由 kernel-sim 第二段移植）。
+    /// C++ 沒有對應函式；測試戰場畫面用。
+    #[cfg(test)]
+    pub(crate) fn create_selected_mission_without_surfaces(&mut self, ctx: &AppContext, anim_mgr: &AnimationManager) -> bool {
+        let block = self.session.selected_block();
+        let (mis_id, palette_id) = (block.mis_id, i32::from(block.palette_id));
+        let Some(level_data) = MissionManager::load_level_data(mis_id, ctx) else {
+            return false;
+        };
+        let backup = self.rng.clone();
+        let rng = self.take_rng_for_mission();
+        let mut env = LoadEnv {
+            ctx,
+            anim_mgr,
+            weapon_mgr: &self.weapon_mgr,
+            mod_mgr: &self.mods,
+            agent_mgr: &mut self.agents,
+            counters: &mut self.counters,
+        };
+        let m = self.mission_mgr.create_mission(&level_data, &self.tile_mgr, rng, &mut env);
+        let ok = m.is_some() && self.mission_mgr.map_manager().load_palette(palette_id, &mut self.tile_mgr, &ctx.paths);
+        if ok {
+            self.mission_mgr.set_mission(m);
+        } else {
+            self.give_back_rng(backup);
+        }
+        ok
+    }
+
+    /// 取出要交給任務的亂數：`rand()` 的狀態照舊，mt19937 換成任務專用的產生器。
+    fn take_rng_for_mission(&mut self) -> GameRng {
+        let mut r = std::mem::replace(&mut self.rng, GameRng::with_seed(0));
+        // r 帶走任務專用的 mt19937，GameSession::rng_ 暫存在 mission_mt
+        std::mem::swap(r.mt(), &mut self.mission_mt);
+        self.rng_in_mission = true;
+        r
+    }
+
+    /// 把任務用過的亂數移回來，對調回 mt19937。
+    fn give_back_rng(&mut self, mut r: GameRng) {
+        if !self.rng_in_mission {
+            return;
+        }
+        std::mem::swap(r.mt(), &mut self.mission_mt);
+        self.rng = r;
+        self.rng_in_mission = false;
+    }
+
+    /// 任務還持有亂數時移回來。任務之後不再推進（結算或刪除前呼叫）。
+    fn reclaim_rng_from_mission(&mut self) {
+        if !self.rng_in_mission {
+            return;
+        }
+        if let Some(m) = self.mission_mgr.mission_mut() {
+            let r = std::mem::replace(&mut m.rng, GameRng::with_seed(0));
+            self.give_back_rng(r);
+        } else {
+            // 任務已經不在（不應發生）：維持目前的亂數
+            self.rng_in_mission = false;
+        }
+    }
+
+    /// 目前的任務，對應 `g_missionCtrl.mission()`。
+    pub fn mission(&self) -> Option<&Mission> {
+        self.mission_mgr.mission()
+    }
+
+    pub fn mission_mut(&mut self) -> Option<&mut Mission> {
+        self.mission_mgr.mission_mut()
+    }
+
+    /// 同時取得任務（可變）、武器與 id 計數器，供戰場選單推進任務。
+    pub fn mission_weapons_counters(&mut self) -> (Option<&mut Mission>, &WeaponManager, &mut IdCounters) {
+        (self.mission_mgr.mission_mut(), &self.weapon_mgr, &mut self.counters)
+    }
+
+    pub fn mission_manager(&self) -> &MissionManager {
+        &self.mission_mgr
+    }
+
+    pub fn mission_manager_mut(&mut self) -> &mut MissionManager {
+        &mut self.mission_mgr
+    }
+
+    /// 刪除目前的任務，對應 `g_missionCtrl.destroyMission()`。亂數若還在任務裡先移回來。
+    pub fn destroy_mission(&mut self) {
+        self.reclaim_rng_from_mission();
+        self.mission_mgr.destroy_mission();
+    }
+
+    /// 任務結束後的結算，對應 `handle_mission_end(p_mission)`：以任務耗時更新時間，把隊員同步回冷凍艙，
+    /// 任務成功時地區歸玩家、開放後續地區並模擬敵對財團的行動。沒有任務時不做事。
     ///
-    /// game-b 待移植：C++ 在 `updateTime` 與檢查成功之間呼叫 `transferAgentToCryoChamber(p_mission)`，
-    /// 把任務中的隊員武器同步回冷凍艙、移除陣亡幹員、加入說服來的幹員。game-b 在呼叫本函式前後補上。
-    pub fn handle_mission_end_without_mission(&mut self, ctx: &AppContext, mission_duration: u32, completed: bool) {
-        self.update_time(ctx, mission_duration);
+    /// 研究因時間推進而完成時，`ResearchEnded` 推進 [`GameController::events`]。
+    pub fn handle_mission_end(&mut self, ctx: &AppContext, anim_mgr: &AnimationManager) {
+        let Some(m) = self.mission_mgr.mission() else {
+            return;
+        };
+        let elapsed = m.stats().mission_duration();
+        // 之後的 rand() 接在任務用到的地方之後
+        self.reclaim_rng_from_mission();
+        self.update_time(ctx, elapsed);
 
-        // game-b 待移植：transferAgentToCryoChamber(p_mission)
+        // 把任務中的隊員同步回冷凍艙
+        self.transfer_agent_to_cryo_chamber(anim_mgr);
 
+        let completed = self.mission_mgr.mission().is_some_and(Mission::completed);
         if completed {
             self.session.mark_selected_block_completed();
 
@@ -268,6 +414,57 @@ impl GameController {
             // 模擬敵對財團的行動
             self.simulate_enemy_moves();
         }
+    }
+
+    /// 把任務中的隊員同步回冷凍艙，對應 `transferAgentToCryoChamber(pMission)`：
+    /// 陣亡的幹員從冷凍艙刪除，活著的只同步武器；任務成功且有俘虜時，每個敵方幹員都建立一名新幹員並帶走武器與改造。
+    ///
+    /// C++ 原樣：新幹員取自小隊之後所有 `objGroupDef` 為敵方幹員的行人，不檢查是否被說服或已死亡。
+    pub fn transfer_agent_to_cryo_chamber(&mut self, anim_mgr: &AnimationManager) {
+        let Some(m) = self.mission_mgr.mission_mut() else {
+            return;
+        };
+        let mut env = SimEnv { anim_mgr, counters: &mut self.counters };
+
+        // 小隊
+        for i in Squad::SLOT1..Squad::MAX_SLOT {
+            let Some(pid) = m.get_squad().member(i) else {
+                continue;
+            };
+            if m.ped(pid).shootable().is_dead() {
+                // 幹員陣亡：從冷凍艙刪除
+                self.agents.destroy_agent_slot(i);
+            } else if let Some(agent) = self.agents.squad_member_mut(i) {
+                // 只同步武器
+                m.ped_transfer_weapons(pid, &mut agent.weapons, &mut env);
+            }
+        }
+
+        // 只有任務成功時才加入說服來的幹員
+        if m.stats().nb_agent_captured() > 0 && m.completed() {
+            for i in m.get_squad().size()..m.num_peds() {
+                let pid = PedId(i as u16);
+                if m.ped(pid).obj_group_def() == OG_DM_AGENT
+                    && let Some(agent) = self.agents.create_agent(false, &mut self.rng, env.counters)
+                {
+                    m.ped_transfer_weapons(pid, &mut agent.weapons, &mut env);
+                    m.ped(pid).mods.transfer_mods(&mut agent.mods);
+                }
+            }
+        }
+    }
+
+    /// 任務中撿到尚未取得的武器時加速對應的研究，對應 `g_Session.researchManager().handleWeaponDiscovered(pWeapon)`。
+    /// 第一次送出這種武器時回傳 true。研究因此完成時 `ResearchEnded` 推進 [`GameController::events`]。
+    pub fn handle_weapon_discovered(&mut self, ctx: &AppContext, weapon_type: WeaponType) -> bool {
+        self.session.research_manager_mut().handle_weapon_discovered(
+            weapon_type,
+            ctx,
+            &mut self.weapon_mgr,
+            &mut self.mods,
+            &mut self.counters,
+            &mut self.events,
+        )
     }
 
     /// 敵對財團之間隨機轉手地區，次數依仍擁有地區的財團數而定。

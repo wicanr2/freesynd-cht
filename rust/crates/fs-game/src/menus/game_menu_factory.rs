@@ -4,8 +4,6 @@
 //!
 //! 依選單 id 建立遊戲的選單，並提供各選單顯示前與離開後的動畫檔名。
 //!
-//! game-b 待移植：簡報、任務結算與戰場三個選單目前建立 [`PlaceholderMenu`]。
-//!
 //! 照搬的 C++ 行為：`createFliMenu` 的第一個條件只認任務成功與任務失敗，裡面「遊戲失敗」
 //! （`mlosegam.dat`）的分支走不到；`createCustomMenu` 也不建立 `kMenuIdFliGameLost`。
 
@@ -13,13 +11,15 @@ use fs_engine::menus::audio::{MUSIC_SONG_INTRO, MUSIC_SONG_NO_SONG, NO_SOUND};
 use fs_engine::menus::{FliMenu, FrameEvent, Menu, MenuCtx, MenuFactory, SampleType};
 
 use crate::app::GameState;
+use crate::menus::brief_menu::BriefMenu;
 use crate::menus::conf_menu::ConfMenu;
+use crate::menus::debrief_menu::DebriefMenu;
 use crate::menus::game_menu_id::*;
+use crate::menus::gameplay_menu::GameplayMenu;
 use crate::menus::load_save_menu::LoadSaveMenu;
 use crate::menus::loading_menu::LoadingMenu;
 use crate::menus::main_menu::MainMenu;
 use crate::menus::map_menu::MapMenu;
-use crate::menus::placeholder_menu::PlaceholderMenu;
 use crate::menus::research_menu::ResearchMenu;
 use crate::menus::select_menu::SelectMenu;
 
@@ -193,8 +193,9 @@ impl MenuFactory<GameState> for GameMenuFactory {
     fn create_custom_menu(&mut self, ctx: &mut MenuCtx<'_, GameState>, menu_id: i32) -> Option<Box<dyn Menu<GameState>>> {
         let menu: Box<dyn Menu<GameState>> = match menu_id {
             MENU_ID_MAIN => Box::new(MainMenu::new(ctx)),
-            // game-b 待移植：BriefMenu、DebriefMenu、GameplayMenu
-            MENU_ID_BRIEF | MENU_ID_DEBRIEF | MENU_ID_GAMEPLAY => Box::new(PlaceholderMenu::new(ctx, menu_id)?),
+            MENU_ID_BRIEF => Box::new(BriefMenu::new(ctx)),
+            MENU_ID_DEBRIEF => Box::new(DebriefMenu::new(ctx)),
+            MENU_ID_GAMEPLAY => Box::new(GameplayMenu::new(ctx)),
             MENU_ID_CONF => Box::new(ConfMenu::new(ctx)),
             MENU_ID_LOADING => Box::new(LoadingMenu::new(ctx)),
             MENU_ID_RESEARCH => Box::new(ResearchMenu::new(ctx)),

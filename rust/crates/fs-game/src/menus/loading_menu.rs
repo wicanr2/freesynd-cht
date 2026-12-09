@@ -2,10 +2,7 @@
 //! 移植自 FreeSynd `game/menus/loadingmenu.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //! 移植自 FreeSynd `game/menus/loadingmenu.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 載入任務的畫面：第一個 tick 載入任務，兩秒後進入戰場。
-//!
-//! game-b 待移植：任務載入（`g_gameCtrl.loadSelectedMission()`）與 `g_missionCtrl.mission()` 檢查依賴任務模擬。
-//! 目前在呼叫端繞過：不載入，計時到了直接進戰場選單（也是占位）。
+//! 載入任務的畫面：第一個 tick 載入任務，兩秒後且任務存在時進入戰場。
 
 use fs_engine::common::SCREEN_WIDTH;
 use fs_engine::gfx::font_manager::FontSize;
@@ -43,12 +40,16 @@ impl Menu<GameState> for LoadingMenu {
 
     fn handle_tick(&mut self, ctx: &mut MenuCtx<'_, GameState>, elapsed: u32) -> bool {
         if self.do_load {
-            // game-b 待移植：if (!g_gameCtrl.loadSelectedMission()) return false;（載入失敗時離開遊戲）
+            // 載入任務
+            let GameState { ctrl, anim, .. } = &mut *ctx.game;
+            if !ctrl.load_selected_mission(ctx.app, anim) {
+                // 載入有問題：離開遊戲
+                return false;
+            }
             self.do_load = false;
         }
 
-        // game-b 待移植：C++ 另外要求 g_missionCtrl.mission() 不是空的
-        if self.timer.update(elapsed) {
+        if self.timer.update(elapsed) && ctx.game.ctrl.mission().is_some() {
             ctx.goto_menu(MENU_ID_GAMEPLAY);
         }
         true

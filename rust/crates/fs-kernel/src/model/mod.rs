@@ -41,6 +41,7 @@
 //! | `shot.h`、`shot.cpp` | [`shot`]（第二段，目前是占位型別與空殼） |
 //! | 無（C++ 的整數與浮點數轉型） | [`cpp_cast`] |
 //! | 無（載入後的欄位摘要，對拍用） | [`mission_dump`] |
+//! | 無（遊戲層需要的存取子、行人到幹員的武器轉移、第二段函式的空殼） | [`gameplay_api`] |
 //!
 //! ## 擁有權
 //!
@@ -63,6 +64,7 @@ pub mod briefing_public;
 pub mod cpp_cast;
 pub mod damage;
 pub mod game_mod;
+pub mod gameplay_api;
 pub mod id_counters;
 pub mod ids;
 pub mod ipa_stim;

@@ -2,7 +2,8 @@
 //! 選單工廠與各選單生命週期的測試（Rust 版新增）。
 
 use fs_engine::app_context::AppContext;
-use fs_engine::common::{Lang, SCREEN_WIDTH, screen_height};
+use fs_engine::base_app::AppHooks;
+use fs_engine::common::{DisplayProfile, Lang, SCREEN_WIDTH, display_profile, screen_height, set_display_profile};
 use fs_engine::gfx::canvas::Canvas;
 use fs_engine::menus::{MenuCtx, MenuFactory, MenuResources, Navigation};
 use fs_engine::system::HeadlessSystem;
@@ -15,44 +16,86 @@ use crate::core::tests::test_context;
 use crate::menus::game_menu_factory::GameMenuFactory;
 use crate::menus::game_menu_id::*;
 
-struct Harness {
-    res: MenuResources,
-    app: AppContext,
-    game: GameState,
-    sys: HeadlessSystem,
-    canvas: Canvas,
-    nav: Navigation,
+/// 依環境變數 `FSR_MENUS_PROFILE`（`classic`、`hd-crisp`、`hd-smooth`）設定一次顯示設定檔，與 fs-engine 的選單測試相同。
+pub(super) fn init_profile() {
+    if let Some(p) = std::env::var("FSR_MENUS_PROFILE").ok().and_then(|s| DisplayProfile::from_name(&s)) {
+        set_display_profile(p);
+    }
+}
+
+/// 設了 `FSR_GAME_PREVIEW_DIR` 時把畫布存成 `<目錄>/<設定檔>-<name>.png`，供目視檢查。
+pub(super) fn save_preview(canvas: &Canvas, name: &str) {
+    let Some(dir) = std::env::var_os("FSR_GAME_PREVIEW_DIR") else { return };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("{}-{name}.png", display_profile().name()));
+    // 畫布底色透明：疊到黑底再存，與遊戲視窗看到的一樣
+    let mut opaque = Canvas::new(canvas.width(), canvas.height());
+    for (d, &s) in opaque.pixels_mut().iter_mut().zip(canvas.pixels()) {
+        *d = if s >> 24 == 0 { 0xFF00_0000 } else { s | 0xFF00_0000 };
+    }
+    opaque.save_png(&path).unwrap();
+    eprintln!("畫面：{}", path.display());
+}
+
+pub(super) struct Harness {
+    pub(super) res: MenuResources,
+    pub(super) app: AppContext,
+    pub(super) game: GameState,
+    pub(super) sys: HeadlessSystem,
+    pub(super) canvas: Canvas,
+    pub(super) nav: Navigation,
 }
 
 impl Harness {
     fn new(app: AppContext, res: MenuResources) -> Harness {
+        init_profile();
         let mut game = GameState::with_rng(GameRng::with_seed(42));
         assert!(game.ctrl.reset(&app));
         Harness { res, app, game, sys: HeadlessSystem::new(), canvas: Canvas::new(SCREEN_WIDTH, screen_height()), nav: Navigation::new() }
     }
 
-    fn ctx(&mut self) -> MenuCtx<'_, GameState> {
+    /// 有原版資料時：選單資源、遊戲動畫與 tile 都從原版讀，音效關閉。沒有設定 `FSR_SYND_DATA` 時為 `None`。
+    pub(super) fn with_original_data(tag: &str) -> Option<Harness> {
+        let Some(synd) = synd_data_dir() else {
+            eprintln!("略過：沒有設定 FSR_SYND_DATA");
+            return None;
+        };
+        let dir = std::env::temp_dir().join(format!("fs-game-menus-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let paths = FilePaths::new(freesynd_data_dir(), &synd, &dir, &dir);
+        let mut app = AppContext::new();
+        app.read_configuration_with_paths(paths, &dir.display().to_string(), Lang::ChineseTc).unwrap();
+        let mut res = MenuResources::new();
+        res.initialize(&app, false).unwrap();
+        let mut h = Harness::new(app, res);
+        assert!(h.game.ctrl.initialize(&h.app));
+        h.game.initialize_engine(&mut h.app, true, false).unwrap();
+        Some(h)
+    }
+
+    pub(super) fn ctx(&mut self) -> MenuCtx<'_, GameState> {
         MenuCtx { res: &mut self.res, app: &mut self.app, game: &mut self.game, sys: &mut self.sys, canvas: &mut self.canvas, nav: &mut self.nav }
     }
 
-    /// 建立、顯示、跑幾幀、離開，回傳畫布上非黑像素的數量。
-    fn run_lifecycle(&mut self, id: i32) -> usize {
+    /// 建立、顯示、跑幾幀、離開，回傳顯示前的結果與畫布上非黑像素的數量。
+    fn run_lifecycle(&mut self, id: i32) -> (bool, usize) {
         let mut factory = GameMenuFactory::new();
         let mut ctx = self.ctx();
         let mut menu = factory.create_custom_menu(&mut ctx, id).unwrap_or_else(|| panic!("選單 {id}"));
         assert_eq!(menu.base().id(), id);
-        menu.handle_before_show(&mut ctx);
+        let shown = menu.handle_before_show(&mut ctx);
         for _ in 0..3 {
             menu.handle_tick(&mut ctx, 16);
             fs_engine::menus::menu::render(menu.as_mut(), &mut ctx);
         }
         let painted = count_painted(ctx.canvas);
         fs_engine::menus::menu::leave(menu.as_mut(), &mut ctx);
-        painted
+        (shown, painted)
     }
 }
 
-fn count_painted(c: &Canvas) -> usize {
+pub(super) fn count_painted(c: &Canvas) -> usize {
     // 不看 alpha：RGB 不是 0 就算有畫
     c.pixels().iter().filter(|&&p| p & 0x00FF_FFFF != 0).count()
 }
@@ -98,25 +141,55 @@ fn every_menu_lifecycle_without_original_data() {
 }
 
 /// 有原版資料時：真的選單資源、tile 與 `mmapblk.dat`。
+///
+/// 戰場與結算要有任務才能顯示（顯示前回傳 false，不畫東西）；載入畫面會讀真的任務，
+/// 放在 [`loading_gameplay_debrief_with_original_data`]。
 #[test]
 fn every_menu_lifecycle_with_original_data() {
-    let Some(synd) = synd_data_dir() else {
-        eprintln!("略過：沒有設定 FSR_SYND_DATA");
-        return;
-    };
-    let dir = std::env::temp_dir().join(format!("fs-game-menus-orig-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let paths = FilePaths::new(freesynd_data_dir(), &synd, &dir, &dir);
-    let mut app = AppContext::new();
-    app.read_configuration_with_paths(paths, &dir.display().to_string(), Lang::ChineseTc).unwrap();
-    let mut res = MenuResources::new();
-    res.initialize(&app, false).unwrap();
-    let mut h = Harness::new(app, res);
-    assert!(h.game.ctrl.initialize(&h.app));
+    let Some(mut h) = Harness::with_original_data("orig") else { return };
     for id in SCREEN_MENUS {
-        let painted = h.run_lifecycle(id);
-        // 這些選單都會畫東西（文字、logo、地區或人形）
-        assert!(painted > 0, "選單 {id} 沒有畫任何東西");
+        if id == MENU_ID_LOADING {
+            continue;
+        }
+        let (shown, painted) = h.run_lifecycle(id);
+        if id == MENU_ID_GAMEPLAY || id == MENU_ID_DEBRIEF {
+            assert!(!shown, "選單 {id} 沒有任務時不能顯示");
+        } else {
+            assert!(shown, "選單 {id}");
+        }
+        // 戰場以外的選單都會畫東西（文字、logo、地區或人形）
+        if id != MENU_ID_GAMEPLAY {
+            assert!(painted > 0, "選單 {id} 沒有畫任何東西");
+        }
         h.canvas = Canvas::new(SCREEN_WIDTH, screen_height());
     }
+}
+
+/// 載入畫面讀入選取地區的任務（`load_mission`，含地表），戰場推進任務，放棄任務後結算，
+/// 結算離開時刪除任務。
+#[test]
+#[ignore = "需要 kernel 第二段（set_surfaces 與 handle_tick 的行人、射擊）"]
+fn loading_gameplay_debrief_with_original_data() {
+    let Some(mut h) = Harness::with_original_data("flow") else { return };
+    let (shown, _) = h.run_lifecycle(MENU_ID_LOADING);
+    assert!(shown);
+    assert!(h.game.ctrl.mission().is_some(), "載入畫面沒有載入任務");
+
+    let mut factory = GameMenuFactory::new();
+    let mut ctx = h.ctx();
+    let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_GAMEPLAY).unwrap();
+    assert!(menu.handle_before_show(&mut ctx));
+    for _ in 0..60 {
+        assert!(menu.handle_tick(&mut ctx, 16));
+        fs_engine::menus::menu::render(menu.as_mut(), &mut ctx);
+    }
+    save_preview(ctx.canvas, "flow-gameplay");
+    // Esc 放棄任務
+    fs_engine::menus::menu::key_event(menu.as_mut(), &mut ctx, fs_engine::io::keys::Key::code(fs_engine::io::keys::KeyCode::Escape));
+    assert_eq!(ctx.nav.next_menu_id(), MENU_ID_FLI_MISSION_ABORTED);
+    fs_engine::menus::menu::leave(menu.as_mut(), &mut ctx);
+
+    let (shown, painted) = h.run_lifecycle(MENU_ID_DEBRIEF);
+    assert!(shown && painted > 0);
+    assert!(h.game.ctrl.mission().is_none(), "結算離開時要刪除任務");
 }
