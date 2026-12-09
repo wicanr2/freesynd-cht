@@ -32,7 +32,7 @@
 //! - F1 到 F8 的武器索引是 `keyCode - kKeyCode_F5`：F5 到 F8 選第 1 到 4 把，F1 到 F4 得到 252 到 255，只播選取音效。
 //! - `handleLeave` 不重設射擊、Tab、左鍵與平移速度等狀態。
 
-use fs_engine::common::{Color, PALETTE_MAX_COLOR, Palette, Point2D};
+use fs_engine::common::{Color, PALETTE_MAX_COLOR, Palette, Point2D, SCREEN_WIDTH};
 use fs_engine::gfx::animation_manager::AnimationManager;
 use fs_engine::gfx::canvas::Canvas;
 use fs_engine::gfx::font_manager::FontSize;
@@ -1180,6 +1180,10 @@ impl GameplayMenu {
 }
 
 impl Menu<GameState> for GameplayMenu {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn base(&self) -> &MenuBase {
         &self.base
     }
@@ -1437,5 +1441,105 @@ impl Menu<GameState> for GameplayMenu {
         let consumed = self.handle_key(ctx, key);
         self.dispatch_kernel_events(ctx);
         consumed
+    }
+}
+
+impl GameplayMenu {
+    /// 觸控快照（設計文件 9.6、9.7 節）：面板各區、地圖區與戰場狀態。矩形照 `handle_mouse_down`、
+    /// `AgentSelectorRenderer::has_clicked_on_agent_selector` 的判定；面板座標不經 `map_y`（同引擎）。
+    /// 目標的命中框照 [`Self::find_target`]，換成畫布座標並只留與地圖區相交的部分。
+    pub(crate) fn touch_extras(&self, game: &GameState, snap: &mut fs_touch::TouchSnapshot) {
+        use fs_touch::{BattleSnapshot, Rect, Target, TargetKind, TouchZone, ZoneFlags, ZoneKind};
+        let canvas_h = i32::from(snap.canvas.1);
+        let base_id = crate::touch::EXTRA_ZONE_ID_BASE;
+        let push = |snap: &mut fs_touch::TouchSnapshot, id: u32, rect: Rect, kind: ZoneKind| {
+            snap.zones.push(TouchZone { id: base_id + id, rect, kind, flags: ZoneFlags::NONE, label: None });
+        };
+        for n in 0..4u8 {
+            let x = i32::from(n & 1) * 64;
+            let y = i32::from(n >> 1) * 100;
+            push(snap, u32::from(n), Rect::new(x, y, 64, 46), ZoneKind::AgentSlot(n));
+            for ipa in 0..3u8 {
+                let (x, y, w, h) = AgentSelectorRenderer::ipa_bar_bounds(usize::from(n), ipa);
+                push(
+                    snap,
+                    4 + u32::from(n) * 3 + u32::from(ipa),
+                    Rect::new(x, y, w, h),
+                    ZoneKind::IpaBar { agent: n, ipa },
+                );
+            }
+        }
+        push(snap, 16, Rect::new(0, 42 + 48, GAMEPLAY_PANEL_WIDTH, 10), ZoneKind::SelectAll);
+        for i in 0..8u8 {
+            let (col, row) = (i32::from(i % 4), i32::from(i / 4));
+            push(
+                snap,
+                17 + u32::from(i),
+                Rect::new(32 * col, WEAPON_SELECTOR_TOP + 32 * row, 32, 32),
+                ZoneKind::WeaponCell(i),
+            );
+        }
+        let mm_top = MINI_MAP_SCREEN_POS.y + 1;
+        push(
+            snap,
+            25,
+            Rect::new(0, mm_top, MINIMAP_SIZE_PX, MINI_MAP_SCREEN_POS.y + MINIMAP_SIZE_PX - mm_top),
+            ZoneKind::Minimap,
+        );
+        let map_view = Rect::new(GAMEPLAY_PANEL_WIDTH, 0, SCREEN_WIDTH - GAMEPLAY_PANEL_WIDTH, canvas_h);
+        push(snap, 26, map_view, ZoneKind::MapView);
+
+        let Some(m) = game.ctrl.mission() else { return };
+        let mut battle = BattleSnapshot {
+            paused: self.base.is_paused(),
+            ended: m.completed() || m.failed(),
+            ..BattleSnapshot::default()
+        };
+        for i in 0..Squad::MAX_SLOT {
+            if self.selection.is_agent_selected(i) {
+                battle.selected |= 1 << i;
+            }
+            if m.get_squad().member(i).is_some_and(|p| m.ped(p).shootable().is_alive()) {
+                battle.alive |= 1 << i;
+            }
+        }
+        // 世界畫面座標換成畫布座標，只留與地圖區相交的部分
+        let origin = self.display_origin_pt;
+        let mut add_target = |px: i32, py: i32, w: i32, h: i32, kind: TargetKind| {
+            let x0 = (px - origin.x + GAMEPLAY_PANEL_WIDTH).max(map_view.x);
+            let y0 = (py - origin.y).max(0);
+            let x1 = (px - origin.x + GAMEPLAY_PANEL_WIDTH + w).min(map_view.x + map_view.w);
+            let y1 = (py - origin.y + h).min(canvas_h);
+            if x1 > x0 && y1 > y0 {
+                battle.targets.push(Target { rect: Rect::new(x0, y0, x1 - x0, y1 - y0), kind });
+            }
+        };
+        let map = m.get_map();
+        for i in m.get_squad().size()..m.num_peds() {
+            let p = m.ped(PedId(i as u16));
+            if p.shootable().is_alive() && p.base().is_drawable() {
+                let b = p.base();
+                let sc = map.tile_to_screen_point(b.position());
+                let py = sc.y - (1 + b.tile_z()) * TILE_HEIGHT / 3 - (b.off_z() * TILE_HEIGHT / 3) / 128;
+                add_target(sc.x - 10, py, 21, 34, TargetKind::Ped);
+            }
+        }
+        for v in m.vehicles() {
+            if v.shootable().is_alive() && v.get_type() != VEHICLE_TYPE_TRAIN_HEAD {
+                let b = v.base();
+                let sc = map.tile_to_screen_point(b.position());
+                add_target(sc.x - 20, sc.y - 10 - b.tile_z() * TILE_HEIGHT / 3, 40, 32, TargetKind::Vehicle);
+            }
+        }
+        for &wid in m.weapons_on_ground() {
+            let w = m.weapon(wid);
+            if w.base().is_drawable() {
+                let b = w.base();
+                let sc = map.tile_to_screen_point(b.position());
+                let py = sc.y + 4 - b.tile_z() * TILE_HEIGHT / 3 - (b.off_z() * TILE_HEIGHT / 3) / 128;
+                add_target(sc.x - 10, py, 20, 15, TargetKind::Weapon);
+            }
+        }
+        snap.battle = Some(battle);
     }
 }

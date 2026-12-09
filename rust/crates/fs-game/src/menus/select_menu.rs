@@ -640,6 +640,10 @@ impl SelectMenu {
 }
 
 impl Menu<GameState> for SelectMenu {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn base(&self) -> &MenuBase {
         &self.base
     }
@@ -921,6 +925,55 @@ impl Menu<GameState> for SelectMenu {
             }
             self.update_money(ctx);
             self.show_item_list();
+        }
+    }
+}
+
+impl SelectMenu {
+    /// 觸控快照（設計文件 5.2、9.7 節）：研究、隊伍、強化、裝備是代點鈕；四個幹員格長按是右鍵；
+    /// 全員套用條是副手側的代點鈕；裝備欄八格長按後拖曳是右鍵拖曳。矩形照 `handle_mouse_down` 與
+    /// `inventory_index_at` 的判定（幹員格不經 `map_y`，裝備欄經 `map_y`，同引擎）。
+    pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
+        use fs_engine::menus::widget::ActionWidget;
+        use fs_touch::{Rect, TouchZone, ZoneFlags, ZoneKind};
+        let research = self.base.actions().iter().find_map(|a| match a {
+            ActionWidget::Option(o) if o.to() == MENU_ID_RESEARCH => Some(o.id()),
+            _ => None,
+        });
+        for id in research.into_iter().chain([self.team_but_id, self.mods_but_id, self.equip_but_id]) {
+            crate::touch::flag_zone(snap, id, ZoneFlags::PROMOTE);
+        }
+        let base_id = crate::touch::EXTRA_ZONE_ID_BASE;
+        let slots = [
+            Rect::new(20, 84, 62, 67),
+            Rect::new(82, 84, 59, 67),
+            Rect::new(20, 162, 62, 67),
+            Rect::new(82, 162, 59, 67),
+        ];
+        for (i, rect) in slots.into_iter().enumerate() {
+            snap.zones.push(TouchZone {
+                id: base_id + i as u32,
+                rect,
+                kind: ZoneKind::AgentSlot(i as u8),
+                flags: ZoneFlags::RIGHT_CLICK,
+                label: None,
+            });
+        }
+        snap.zones.push(TouchZone {
+            id: base_id + 4,
+            rect: Rect::new(20, 151, 121, 11),
+            kind: ZoneKind::Button,
+            flags: ZoneFlags::PROMOTE | ZoneFlags::OFF_HAND,
+            label: Some("全員套用".into()),
+        });
+        for i in 0..8 {
+            snap.zones.push(TouchZone {
+                id: base_id + 8 + i as u32,
+                rect: Rect::new(366 + 32 * (i % 4), map_y(308 + 32 * (i / 4)), 32, 32),
+                kind: ZoneKind::WeaponCell(i as u8),
+                flags: ZoneFlags::RIGHT_DRAG,
+                label: None,
+            });
         }
     }
 }

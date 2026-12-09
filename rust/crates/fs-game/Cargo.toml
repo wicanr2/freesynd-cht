@@ -10,6 +10,7 @@ license.workspace = true
 fs-utils.workspace = true
 fs-engine.workspace = true
 fs-kernel.workspace = true
+fs-touch.workspace = true
 log.workspace = true
 thiserror.workspace = true
 

@@ -399,6 +399,10 @@ impl MapMenu {
 }
 
 impl Menu<GameState> for MapMenu {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn base(&self) -> &MenuBase {
         &self.base
     }
@@ -554,6 +558,39 @@ impl Menu<GameState> for MapMenu {
 
         self.handle_block_selected(ctx);
         consumed
+    }
+}
+
+impl MapMenu {
+    /// 觸控快照：領地圖是非元件區域，不做落點容錯（點領地座標原樣送出）；稅率鈕可按住重複，
+    /// 熱鍵長按改送 Ctrl 版本（一次 10%）；左右鍵切換領地（設計文件 5.2 節）。
+    pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
+        use fs_touch::{HotKey, Rect, TouchZone, ZoneFlags, ZoneKind};
+        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+        for b in BLOCKS_DISPLAY.iter() {
+            // 命中判定是開區間 (pos, pos + 64) × (pos, pos + 44)
+            x0 = x0.min(b.pos.x + 1);
+            y0 = y0.min(b.pos.y + 1);
+            x1 = x1.max(b.pos.x + 64);
+            y1 = y1.max(b.pos.y + 44);
+        }
+        snap.zones.push(TouchZone {
+            id: crate::touch::EXTRA_ZONE_ID_BASE,
+            rect: Rect::new(x0, y0, x1 - x0, y1 - y0),
+            kind: ZoneKind::Raw,
+            flags: ZoneFlags::NO_SNAP,
+            label: None,
+        });
+        for id in [self.decr_tax_but_id, self.incr_tax_but_id] {
+            crate::touch::flag_zone(snap, id, ZoneFlags::REPEAT);
+        }
+        for key in [KeyCode::Up, KeyCode::Down] {
+            crate::touch::flag_hot_key(snap, key, ZoneFlags::CTRL_VARIANT | ZoneFlags::REPEAT);
+        }
+        snap.hotkeys
+            .insert(0, HotKey { key: KeyCode::Right, zone: None, label: "下一個領地".into(), flags: ZoneFlags::NONE });
+        snap.hotkeys
+            .insert(0, HotKey { key: KeyCode::Left, zone: None, label: "上一個領地".into(), flags: ZoneFlags::NONE });
     }
 }
 
