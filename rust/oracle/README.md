@@ -17,6 +17,7 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 | `run-kernel-text.sh` | kernel 對拍除錯：跑一次 kernel 子命令，把 json 與每個取樣點的摘要文字寫到 repo 外的資料夾，見「kernel-ticks」的「除錯」 |
 | `kernel-scenarios.txt` | kernel-scenarios 的情境（對我方幹員下的指令），C++ 端與 Rust 測試都讀這個檔 |
 | `menu-pixels.sh`、`menu-pixels.txt` | 選單畫面逐像素對照的腳本與情境，見「選單畫面逐像素對照」 |
+| `music-volume.sh`、`music-volume/` | C++ 參考版的音樂音量鍵與 F9 是否改變實際輸出：SDL disk 音訊驅動錄音，比較按鍵前後的 RMS。結論記在 `docs/rust-remake/known-differences.md` |
 | `expected/*.json` | 雜湊 |
 | `expected/dump.log` | 解碼子命令的 stdout：數量、零尺寸 sprite 清單、FLI 檔案結構統計。只有數字，不含資料 |
 | `expected/kernel.log` | kernel 子命令的統計：每關的地圖編號、尺寸與物件數，軌跡結束時的任務狀態與物件數。只有數字 |

@@ -54,7 +54,7 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `FontRange` 的 `strtol` | 數字截成 `u8`、空區段讀成 0、`"0x30-"` 被接受且範圍為空 |
 | 換行位移 | 固定用 `text_height(true)`，不管 `x2` |
 | `.fnt` 檔頭 | 只比對前 7 個位元組 |
-| 音樂音量 | `Mix_VolumeMusic` 對 `Mix_HookMusic` 的輸出無效，音量鍵不改變音樂音量（依 SDL_mixer 2.x 原始碼推得，待在 C++ 版確認，見 worklist `ver-music-volume`）；Rust 預設照搬，`MixerAudio::set_music_volume_applied(true)` 可讓它生效 |
+| 音樂音量 | `Mix_VolumeMusic` 對 `Mix_HookMusic` 的輸出無效：音量鍵（Shift 加 `+`／`-`）與 F9 靜音都不改變音樂的實際輸出。`rust/oracle/music-volume.sh` 在 C++ 參考版第 1 關戰場錄音確認，按 Shift+`-` 十次、或按 F9 一次，前後各 8 秒的 RMS 都維持在同一水準 | Rust 預設照搬，`MixerAudio::set_music_volume_applied(true)` 可讓它生效 |
 | `MusicManager::currentFile_` | 從不更新，每次 `playSong` 都重新開檔 |
 | `stopMusic` | 只清 `is_playing`（`Mix_HaltMusic` 被註解），之後 `resume` 從原處繼續 |
 | `SoundManager::loadSounds` | 忽略 `loadSound` 回傳值，載入失敗的樣本仍佔一個索引 |
