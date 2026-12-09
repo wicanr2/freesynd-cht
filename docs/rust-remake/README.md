@@ -69,4 +69,5 @@
 - [porting-guide.md](porting-guide.md)：命名、數值忠實度、錯誤處理、測試與建置規範。
 - [known-differences.md](known-differences.md)：與 C++ 參考版的差異。
 - [android/ui-design.md](android/ui-design.md)：Android 觸控操作設計。
+- [platforms.md](platforms.md)：各平台建置與打包。
 - `docs/adr/0001`、`0002`：技術棧與 kernel 物件模型。
