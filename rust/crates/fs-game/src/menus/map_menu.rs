@@ -587,10 +587,24 @@ impl MapMenu {
         for key in [KeyCode::Up, KeyCode::Down] {
             crate::touch::flag_hot_key(snap, key, ZoneFlags::CTRL_VARIANT | ZoneFlags::REPEAT);
         }
-        snap.hotkeys
-            .insert(0, HotKey { key: KeyCode::Right, zone: None, label: "下一個領地".into(), flags: ZoneFlags::NONE });
-        snap.hotkeys
-            .insert(0, HotKey { key: KeyCode::Left, zone: None, label: "上一個領地".into(), flags: ZoneFlags::NONE });
+        snap.hotkeys.insert(
+            0,
+            HotKey {
+                key: KeyCode::Right,
+                zone: None,
+                label: crate::touch::LABEL_NEXT_REGION.into(),
+                flags: ZoneFlags::NONE,
+            },
+        );
+        snap.hotkeys.insert(
+            0,
+            HotKey {
+                key: KeyCode::Left,
+                zone: None,
+                label: crate::touch::LABEL_PREV_REGION.into(),
+                flags: ZoneFlags::NONE,
+            },
+        );
     }
 }
 

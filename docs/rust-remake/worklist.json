@@ -12,7 +12,6 @@
     {"id":"plat-android","layer":"platform","group":"android","title":"Android APK（NDK 映像、GameActivity、Gradle）","verify":{"kind":"absent","paths":["rust/apps"],"pattern":"android_main"}},
     {"id":"ver-music-volume","layer":"verification","group":"engine-sound","title":"在 C++ 版確認音量鍵是否改變音樂音量；若會，Rust 改成 set_music_volume_applied(true) 並更新 known-differences","verify":{"kind":"manual"}},
     {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}},
-    {"id":"feat-touch-charset","layer":"feature","group":"android","title":"覆蓋層標籤缺字 ☰ ✎ 音 樂 棄 閉：補進 tools/charset.txt 並重產字型，或改用字集內的標籤","verify":{"kind":"manual"}},
     {"id":"ver-sim-oracle-gaps","layer":"verify","group":"kernel-sim","title":"逐 tick 對拍尚未涵蓋的路徑：火車、全隊陣亡導致任務失敗、說服點數不足時說服警察或守衛；軌跡每 tick 加上 checkObjectives、incrMissionDuration、updateAllIPA","verify":{"kind":"manual","note":"rust/oracle/kernel-scenarios.txt 加情境，C++ 與 Rust 兩邊同步"}},
     {"id":"fix-dead-ped-standing","layer":"feature","group":"kernel-sim","title":"C++ bug：背著射擊武器死亡的行人畫成站姿（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"修正要改 FallDead 順序，並同步對拍補丁與 known-differences"}}
   ]

@@ -103,6 +103,15 @@ cd ~/syndicates/freesynd-cht/rust
 
 `--tgt` 讓並行工作各用一個 target 目錄，避免 cargo 檔案鎖互等。主機磁碟有限，同一代號重複使用，不要每次換新名字。
 
+## CJK 字型
+
+`rust/assets/fonts/chinese-{16,12}.fnt` 由 C++ 版的 `fonts/` 複製而來，另外附加了觸控覆蓋層用到的字。測試 `every_overlay_label_has_glyphs`（`fs-game/src/touch.rs`）會掃描 fs-touch 與 `touch.rs` 非測試段的字串常值，有字不在 atlas 裡就失敗。補字的步驟：
+
+1. 把碼位與字型代號加進 `rust/tools/fonts/extra-glyphs.txt`。CJK 字用 `noto`（與既有字模同源），Noto Sans CJK TC 沒有的符號用 `dejavu`。
+2. 執行 `rust/tools/fonts/add-glyphs.sh`。它在容器內就地更新兩個 atlas：既有字模原樣保留，新字以 `tools/ttf2fnt.py` 的 `render_glyph` 點陣化。
+
+容器鎖 freetype-py 2.5.1（FreeType 2.13.2）。用它從 `tools/charset.txt` 重產 atlas，與入庫的既有 1675 字逐位元相同。入庫檔另有 U+8070「聰」，目前的 `tools/charset.txt` 沒有這個字，所以補字用附加的方式，不從字集整份重產。
+
 ## 相依
 
 已核可的 crate 見 `rust/Cargo.toml` 的 `[workspace.dependencies]`。要加新 crate，先在回報中提出理由與版本，由主線決定後加進 workspace。

@@ -179,3 +179,88 @@ pub(crate) fn flag_hot_key(snap: &mut TouchSnapshot, key: KeyCode, flags: ZoneFl
 
 /// 非元件區域的代號從這裡起算，避開元件代號。
 pub(crate) const EXTRA_ZONE_ID_BASE: u32 = 0x1_0000;
+
+/// 遊戲層自己加的快捷鈕標籤。翻譯層用 16px CJK 字型畫，字要在 `rust/assets/fonts` 的 atlas 裡，
+/// 見下方測試 `every_overlay_label_has_glyphs`。
+pub(crate) const LABEL_PREV_REGION: &str = "上一個領地";
+pub(crate) const LABEL_NEXT_REGION: &str = "下一個領地";
+pub(crate) const LABEL_APPLY_ALL: &str = "全員套用";
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
+
+    use fs_engine::gfx::font_manager::CjkPack;
+    use fs_utils::testdata::freesynd_data_dir;
+
+    /// 原始碼裡非測試段的字串常值（`#[cfg(test)]` 之後不看；註解、記錄與斷言訊息不畫在畫面上，略過）。
+    fn drawn_literals(path: &Path) -> Vec<String> {
+        let src = std::fs::read_to_string(path).unwrap();
+        let mut out = Vec::new();
+        for line in src.lines() {
+            if line.trim_start().starts_with("#[cfg(test)]") {
+                break;
+            }
+            let code = line.trim_start();
+            if code.starts_with("//")
+                || ["log::", "panic!", "assert", ".expect(", "eprintln!", "unreachable!"]
+                    .iter()
+                    .any(|m| code.contains(m))
+            {
+                continue;
+            }
+            let (mut in_str, mut esc, mut cur) = (false, false, String::new());
+            let mut chars = line.chars().peekable();
+            while let Some(c) = chars.next() {
+                if in_str {
+                    if esc {
+                        esc = false;
+                    } else if c == '\\' {
+                        esc = true;
+                    } else if c == '"' {
+                        in_str = false;
+                        out.push(std::mem::take(&mut cur));
+                    } else {
+                        cur.push(c);
+                    }
+                } else if c == '"' {
+                    in_str = true;
+                } else if c == '/' && chars.peek() == Some(&'/') {
+                    // 字串外的 `//` 之後是行尾註解
+                    break;
+                }
+            }
+        }
+        out
+    }
+
+    /// 觸控覆蓋層畫的字（fs-touch 的非測試原始碼與本檔）都要在 16px 與 12px 兩個 CJK atlas 裡，
+    /// 否則畫面上是空白。缺字時用 `rust/tools/fonts/add-glyphs.sh` 附加。
+    #[test]
+    fn every_overlay_label_has_glyphs() {
+        let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let touch_src = manifest.join("../fs-touch/src");
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&touch_src)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "rs"))
+            .collect();
+        files.sort();
+        files.push(manifest.join("src/touch.rs"));
+        let mut needed = BTreeSet::new();
+        for f in &files {
+            for s in drawn_literals(f) {
+                needed.extend(s.chars().filter(|c| !c.is_ascii()));
+            }
+        }
+        assert!(needed.contains(&'☰') && needed.contains(&'領'), "掃描範圍不對：{needed:?}");
+        for name in ["chinese-16.fnt", "chinese-12.fnt"] {
+            let data = std::fs::read(freesynd_data_dir().join("fonts").join(name)).unwrap();
+            let pack = CjkPack::parse(&data).expect(name);
+            let have: BTreeSet<u32> = pack.codepoints.iter().copied().collect();
+            let missing: String = needed.iter().filter(|c| !have.contains(&(**c as u32))).collect();
+            assert!(missing.is_empty(), "{name} 缺字：{missing}");
+        }
+    }
+}
