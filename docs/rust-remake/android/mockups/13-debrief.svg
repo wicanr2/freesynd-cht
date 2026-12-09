@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 707" width="1240" height="707" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="707" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">任務檢討</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">只有確認與離開兩個動作。</text>
+<rect x="91.0" y="111.0" width="1058.0" height="486.0" fill="#2b3038" rx="22.0"/>
+<rect x="100.0" y="120.0" width="1040.0" height="468.0" fill="#07090c" rx="10.0"/>
+<rect x="114.3" y="328.0" width="13.0" height="52.0" fill="#000000" rx="6.5" stroke="#3a4350" stroke-width="1"/>
+<rect x="266.4" y="120.0" width="748.8" height="468.0" fill="#1b2129" stroke="#3a4350" stroke-width="1"/>
+<text x="640.8" y="180.8" font-size="17" fill="#e6edf3" text-anchor="middle" font-weight="700">任務檢討</text>
+<rect x="313.2" y="213.6" width="655.2" height="292.5" fill="#161b22" stroke="#56616e" stroke-width="1"/>
+<text x="348.3" y="248.7" font-size="11" fill="#b4bdc8">任務狀態：完成</text>
+<rect x="652.5" y="237.0" width="140.4" height="14.0" fill="#2c3440"/>
+<text x="348.3" y="283.8" font-size="11" fill="#b4bdc8">已派幹員：4</text>
+<rect x="652.5" y="272.1" width="140.4" height="14.0" fill="#2c3440"/>
+<text x="348.3" y="318.9" font-size="11" fill="#b4bdc8">任務耗時</text>
+<rect x="652.5" y="307.2" width="140.4" height="14.0" fill="#2c3440"/>
+<text x="348.3" y="354.0" font-size="11" fill="#b4bdc8">擊殺敵方幹員</text>
+<rect x="652.5" y="342.3" width="140.4" height="14.0" fill="#2c3440"/>
+<text x="348.3" y="389.1" font-size="11" fill="#b4bdc8">誤殺平民</text>
+<rect x="652.5" y="377.4" width="140.4" height="14.0" fill="#2c3440"/>
+<text x="348.3" y="424.2" font-size="11" fill="#b4bdc8">已說服人員</text>
+<rect x="652.5" y="412.5" width="140.4" height="14.0" fill="#2c3440"/>
+<text x="348.3" y="459.3" font-size="11" fill="#b4bdc8">命中率</text>
+<rect x="652.5" y="447.6" width="140.4" height="14.0" fill="#2c3440"/>
+<rect x="285.1" y="524.8" width="150.9" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="360.6" y="543.4" font-size="11" fill="#b4bdc8" text-anchor="middle">接受</text>
+<rect x="851.4" y="526.0" width="149.8" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="926.3" y="544.6" font-size="11" fill="#b4bdc8" text-anchor="middle">選單</text>
+<rect x="146.8" y="130.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="159.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">☰</text>
+<text x="204.0" y="174.3" font-size="10" fill="#e6edf3" text-anchor="middle">系統</text>
+<rect x="146.8" y="200.6" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="229.5" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">返回</text>
+<text x="204.0" y="244.5" font-size="10" fill="#e6edf3" text-anchor="middle">Esc</text>
+<rect x="1020.4" y="130.4" width="114.4" height="72.8" fill="#143021" rx="8.0" stroke="#7ee787" stroke-width="1.5"/>
+<text x="1077.6" y="164.5" font-size="13" fill="#e2ffe9" text-anchor="middle" font-weight="700">接受</text>
+<text x="1077.6" y="179.5" font-size="10" fill="#e2ffe9" text-anchor="middle">A</text>
+<rect x="1020.4" y="211.0" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="1077.6" y="239.9" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">選單</text>
+<text x="1077.6" y="254.9" font-size="10" fill="#e6edf3" text-anchor="middle">M</text>
+<circle cx="1134.8" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<circle cx="70.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="644.0" font-size="13" fill="#e6edf3">接受回到世界地圖，選單回到主選單。兩者都可直接點畫布，也可用快捷列。</text>
+<circle cx="630.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="648.0" y="644.0" font-size="13" fill="#e6edf3">進入這個畫面時寫入一次自動存檔，內容是公司層的進度（資金、領地、幹員、研究）。</text>
+</svg>

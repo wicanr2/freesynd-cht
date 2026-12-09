@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 753" width="1240" height="753" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="753" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">任務簡報</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">翻頁、購買情報與增強、捲動小地圖。</text>
+<rect x="91.0" y="111.0" width="1058.0" height="486.0" fill="#2b3038" rx="22.0"/>
+<rect x="100.0" y="120.0" width="1040.0" height="468.0" fill="#07090c" rx="10.0"/>
+<rect x="114.3" y="328.0" width="13.0" height="52.0" fill="#000000" rx="6.5" stroke="#3a4350" stroke-width="1"/>
+<rect x="266.4" y="120.0" width="748.8" height="468.0" fill="#1b2129" stroke="#3a4350" stroke-width="1"/>
+<text x="640.8" y="180.8" font-size="17" fill="#e6edf3" text-anchor="middle" font-weight="700">任務簡報</text>
+<rect x="289.8" y="208.9" width="540.5" height="271.4" fill="#161b22" stroke="#56616e" stroke-width="1"/>
+<rect x="301.5" y="223.0" width="503.1" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="251.0" width="432.9" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="279.1" width="362.7" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="307.2" width="503.1" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="335.3" width="432.9" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="363.4" width="362.7" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="391.4" width="503.1" height="14.0" fill="#2c3440"/>
+<rect x="301.5" y="419.5" width="432.9" height="14.0" fill="#2c3440"/>
+<text x="558.9" y="471.0" font-size="10" fill="#8b98a8" text-anchor="middle">任務簡報內文（占位）</text>
+<rect x="766.0" y="489.7" width="30.4" height="25.7" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="781.2" y="506.2" font-size="10" fill="#b4bdc8" text-anchor="middle">◀</text>
+<rect x="805.8" y="489.7" width="30.4" height="25.7" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="821.0" y="506.2" font-size="10" fill="#b4bdc8" text-anchor="middle">▶</text>
+<rect x="851.4" y="221.8" width="148.6" height="25.7" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<text x="925.7" y="238.3" font-size="10" fill="#b4bdc8" text-anchor="middle">資金</text>
+<rect x="851.4" y="258.1" width="148.6" height="11.7" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="925.7" y="266.8" font-size="8" fill="#b4bdc8" text-anchor="middle">情報</text>
+<rect x="851.4" y="317.7" width="148.6" height="11.7" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="925.7" y="326.5" font-size="8" fill="#b4bdc8" text-anchor="middle">增強</text>
+<rect x="856.1" y="377.4" width="140.4" height="140.4" fill="#202730" stroke="#56616e" stroke-width="1"/>
+<text x="926.3" y="451.2" font-size="10" fill="#b4bdc8" text-anchor="middle">小地圖</text>
+<rect x="286.3" y="526.0" width="149.8" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="361.2" y="544.6" font-size="11" fill="#b4bdc8" text-anchor="middle">接受</text>
+<rect x="439.6" y="526.0" width="115.8" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="497.5" y="544.6" font-size="11" fill="#b4bdc8" text-anchor="middle">地圖</text>
+<rect x="851.4" y="526.0" width="149.8" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="926.3" y="544.6" font-size="11" fill="#b4bdc8" text-anchor="middle">選單</text>
+<rect x="146.8" y="130.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="159.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">☰</text>
+<text x="204.0" y="174.3" font-size="10" fill="#e6edf3" text-anchor="middle">系統</text>
+<rect x="146.8" y="200.6" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="229.5" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">返回</text>
+<text x="204.0" y="244.5" font-size="10" fill="#e6edf3" text-anchor="middle">Esc</text>
+<rect x="1020.4" y="130.4" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="159.3" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">◀ 上頁</text>
+<text x="1077.6" y="174.3" font-size="10" fill="#d9fffa" text-anchor="middle">←</text>
+<rect x="1020.4" y="200.6" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="229.5" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">下頁 ▶</text>
+<text x="1077.6" y="244.5" font-size="10" fill="#d9fffa" text-anchor="middle">→</text>
+<rect x="1020.4" y="270.8" width="114.4" height="62.4" fill="#3a2c0c" rx="8.0" stroke="#f2b134" stroke-width="1.5"/>
+<text x="1077.6" y="299.7" font-size="13" fill="#fff3d1" text-anchor="middle" font-weight="700">情報</text>
+<text x="1077.6" y="314.7" font-size="10" fill="#fff3d1" text-anchor="middle">代點</text>
+<rect x="1020.4" y="341.0" width="114.4" height="62.4" fill="#3a2c0c" rx="8.0" stroke="#f2b134" stroke-width="1.5"/>
+<text x="1077.6" y="369.9" font-size="13" fill="#fff3d1" text-anchor="middle" font-weight="700">增強</text>
+<text x="1077.6" y="384.9" font-size="10" fill="#fff3d1" text-anchor="middle">代點</text>
+<rect x="1020.4" y="411.2" width="114.4" height="62.4" fill="#143021" rx="8.0" stroke="#7ee787" stroke-width="1.5"/>
+<text x="1077.6" y="440.1" font-size="13" fill="#e2ffe9" text-anchor="middle" font-weight="700">接受</text>
+<text x="1077.6" y="455.1" font-size="10" fill="#e2ffe9" text-anchor="middle">A</text>
+<rect x="1020.4" y="481.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="1077.6" y="510.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">選單</text>
+<text x="1077.6" y="525.3" font-size="10" fill="#e6edf3" text-anchor="middle">M</text>
+<circle cx="1134.8" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<circle cx="1134.8" cy="273.4" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="277.9" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<circle cx="856.1" cy="377.4" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="856.1" y="381.9" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<circle cx="968.4" cy="447.6" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="968.4" cy="447.6" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="968.4" cy="447.6" r="4.0" fill="#ffffff"/>
+<circle cx="968.4" cy="447.6" r="23.0" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 4"/>
+<circle cx="70.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="644.0" font-size="13" fill="#e6edf3">翻頁鈕送出左右方向鍵。在內文區左右滑動超過 48 dp 也會翻頁。</text>
+<circle cx="70.0" cy="667.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="671.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="88.0" y="671.0" font-size="13" fill="#e6edf3">情報與增強在畫布上只有 9 dp 高，沒有熱鍵。快捷列的同名鈕會在該項目中心代送</text>
+<text x="88.0" y="690.0" font-size="13" fill="#e6edf3">一次左鍵點擊。</text>
+<circle cx="630.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<text x="648.0" y="644.0" font-size="13" fill="#e6edf3">小地圖分成上下左右四個區，點一下捲一格。按住 400 ms 後每 80 ms 重複點擊。</text>
+<circle cx="630.0" cy="667.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="671.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<text x="648.0" y="671.0" font-size="13" fill="#e6edf3">接受進入隊伍選擇。地圖鈕（回世界地圖）直接點畫布，落點容許 12 dp 誤差。</text>
+</svg>

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 791" width="1240" height="791" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="791" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">隊伍選擇與裝備</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">原版在這個畫面用到右鍵：切換幹員出擊狀態、拖曳武器給隊友。</text>
+<rect x="91.0" y="111.0" width="1058.0" height="486.0" fill="#2b3038" rx="22.0"/>
+<rect x="100.0" y="120.0" width="1040.0" height="468.0" fill="#07090c" rx="10.0"/>
+<rect x="114.3" y="328.0" width="13.0" height="52.0" fill="#000000" rx="6.5" stroke="#3a4350" stroke-width="1"/>
+<rect x="266.4" y="120.0" width="748.8" height="468.0" fill="#1b2129" stroke="#3a4350" stroke-width="1"/>
+<text x="640.8" y="180.8" font-size="17" fill="#e6edf3" text-anchor="middle" font-weight="700">隊伍選擇</text>
+<rect x="289.8" y="218.3" width="67.9" height="77.2" fill="#46525f" stroke="#7ee787" stroke-width="1"/>
+<text x="323.7" y="260.5" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員1</text>
+<rect x="362.3" y="218.3" width="67.9" height="77.2" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="396.3" y="260.5" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員2</text>
+<rect x="289.8" y="309.5" width="67.9" height="77.2" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="323.7" y="351.8" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員3</text>
+<rect x="362.3" y="309.5" width="67.9" height="77.2" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="396.3" y="351.8" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員4</text>
+<rect x="289.8" y="296.7" width="140.4" height="11.7" fill="#2c3440" stroke="#56616e" stroke-width="1"/>
+<text x="360.0" y="305.4" font-size="8" fill="#b4bdc8" text-anchor="middle">全員套用</text>
+<rect x="285.1" y="393.8" width="150.9" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="360.6" y="412.0" font-size="10" fill="#b4bdc8" text-anchor="middle">研究</text>
+<rect x="285.1" y="426.5" width="150.9" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="360.6" y="444.8" font-size="10" fill="#b4bdc8" text-anchor="middle">隊伍</text>
+<rect x="285.1" y="459.3" width="150.9" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="360.6" y="477.5" font-size="10" fill="#b4bdc8" text-anchor="middle">強化</text>
+<rect x="285.1" y="492.1" width="150.9" height="29.3" fill="#46525f" stroke="#56616e" stroke-width="1"/>
+<text x="360.6" y="510.3" font-size="10" fill="#b4bdc8" text-anchor="middle">裝備</text>
+<rect x="285.1" y="524.8" width="150.9" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="360.6" y="543.0" font-size="10" fill="#b4bdc8" text-anchor="middle">接受</text>
+<rect x="453.6" y="218.3" width="222.3" height="292.5" fill="#161b22" stroke="#56616e" stroke-width="1"/>
+<circle cx="564.8" cy="260.4" r="12.0" fill="#333c47" stroke="#56616e" stroke-width="1.5"/>
+<rect x="541.4" y="281.5" width="46.8" height="81.9" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<rect x="518.0" y="283.8" width="18.7" height="70.2" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<rect x="592.8" y="283.8" width="18.7" height="70.2" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<rect x="543.7" y="368.0" width="18.7" height="93.6" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<rect x="567.1" y="368.0" width="18.7" height="93.6" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="564.8" y="494.4" font-size="10" fill="#8b98a8" text-anchor="middle">幹員與義體部位（占位）</text>
+<rect x="695.8" y="481.5" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="713.3" y="502.3" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="733.2" y="481.5" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="750.8" y="502.3" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="770.7" y="481.5" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="788.2" y="502.3" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="808.1" y="481.5" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="695.8" y="519.0" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="733.2" y="519.0" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="770.7" y="519.0" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="808.1" y="519.0" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="856.1" y="248.7" width="142.7" height="269.1" fill="#161b22" stroke="#56616e" stroke-width="1"/>
+<rect x="860.8" y="252.2" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="268.6" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="285.0" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="301.4" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="317.7" width="131.0" height="12.9" fill="#7ee787" opacity="0.9"/>
+<rect x="860.8" y="334.1" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="350.5" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="366.9" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="383.2" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="399.6" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="860.8" y="416.0" width="131.0" height="12.9" fill="#2c3440"/>
+<rect x="851.4" y="526.0" width="149.8" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="926.3" y="544.6" font-size="11" fill="#b4bdc8" text-anchor="middle">選單</text>
+<rect x="146.8" y="130.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="159.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">☰</text>
+<text x="204.0" y="174.3" font-size="10" fill="#e6edf3" text-anchor="middle">系統</text>
+<rect x="146.8" y="200.6" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="229.5" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">返回</text>
+<text x="204.0" y="244.5" font-size="10" fill="#e6edf3" text-anchor="middle">Esc</text>
+<rect x="146.8" y="270.8" width="114.4" height="62.4" fill="#3a2c0c" rx="8.0" stroke="#f2b134" stroke-width="1.5"/>
+<text x="204.0" y="299.7" font-size="13" fill="#fff3d1" text-anchor="middle" font-weight="700">全員套用</text>
+<text x="204.0" y="314.7" font-size="10" fill="#fff3d1" text-anchor="middle">切換</text>
+<rect x="1020.4" y="130.4" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="159.3" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">研究</text>
+<text x="1077.6" y="174.3" font-size="10" fill="#d9fffa" text-anchor="middle">代點</text>
+<rect x="1020.4" y="200.6" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="229.5" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">隊伍</text>
+<text x="1077.6" y="244.5" font-size="10" fill="#d9fffa" text-anchor="middle">代點</text>
+<rect x="1020.4" y="270.8" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="299.7" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">強化</text>
+<text x="1077.6" y="314.7" font-size="10" fill="#d9fffa" text-anchor="middle">代點</text>
+<rect x="1020.4" y="341.0" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="369.9" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">裝備</text>
+<text x="1077.6" y="384.9" font-size="10" fill="#d9fffa" text-anchor="middle">代點</text>
+<rect x="1020.4" y="411.2" width="114.4" height="62.4" fill="#143021" rx="8.0" stroke="#7ee787" stroke-width="1.5"/>
+<text x="1077.6" y="440.1" font-size="13" fill="#e2ffe9" text-anchor="middle" font-weight="700">接受</text>
+<text x="1077.6" y="455.1" font-size="10" fill="#e2ffe9" text-anchor="middle">A</text>
+<rect x="1020.4" y="481.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="1077.6" y="510.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">選單</text>
+<text x="1077.6" y="525.3" font-size="10" fill="#e6edf3" text-anchor="middle">M</text>
+<rect x="660.8" y="258.8" width="190.0" height="44.0" fill="#0f1318" rx="8.0" stroke="#7ee787" stroke-width="1.5"/>
+<text x="755.8" y="286.8" font-size="15" fill="#e6edf3" text-anchor="middle" font-weight="700">勸服器</text>
+<line x1="850.8" y1="294.8" x2="884.8" y2="320.8" stroke="#7ee787" stroke-width="1.5"/>
+<circle cx="916.8" cy="330.8" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="916.8" cy="330.8" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="916.8" cy="330.8" r="4.0" fill="#ffffff"/>
+<circle cx="660.8" cy="258.8" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="660.8" y="263.2" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<circle cx="289.8" cy="218.3" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="289.8" y="222.8" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<circle cx="694.6" cy="480.4" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="694.6" y="484.9" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<circle cx="1134.8" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<circle cx="323.7" cy="279.1" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="323.7" cy="279.1" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="323.7" cy="279.1" r="4.0" fill="#ffffff"/>
+<circle cx="323.7" cy="279.1" r="23.0" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M713.34,499.08000000000004 Q554.8050000000001,559.08 404.27000000000004,354.15" stroke="#f2b134" stroke-width="2" fill="none" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<circle cx="713.3" cy="499.1" r="15.0" fill="#f2b134" stroke="#f2b134" stroke-width="2" opacity="0.28"/>
+<circle cx="713.3" cy="499.1" r="15.0" fill="none" stroke="#f2b134" stroke-width="2"/>
+<circle cx="713.3" cy="499.1" r="4.0" fill="#f2b134"/>
+<circle cx="70.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="644.0" font-size="13" fill="#e6edf3">幹員格：點一下切換目前幹員（左鍵）。長按 400 ms 切換出擊或待命（右鍵），</text>
+<text x="88.0" y="663.0" font-size="13" fill="#e6edf3">震動一下提示。</text>
+<circle cx="70.0" cy="686.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="690.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="88.0" y="690.0" font-size="13" fill="#e6edf3">武器格：點一下選取。長按後不放開並拖到另一名幹員的格子，把武器交給他（右鍵</text>
+<text x="88.0" y="709.0" font-size="13" fill="#e6edf3">按下、移動、放開）。</text>
+<circle cx="630.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<text x="648.0" y="644.0" font-size="13" fill="#e6edf3">清單精選：清單行距只有 13 dp。手指按在清單上時，反白行跟著手指移動，上方放</text>
+<text x="648.0" y="663.0" font-size="13" fill="#e6edf3">大鏡顯示該行文字。手指每移動 48 dp 才換一行，放開即選定，橫向滑出清單則取</text>
+<text x="648.0" y="682.0" font-size="13" fill="#e6edf3">消。</text>
+<circle cx="630.0" cy="705.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="709.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<text x="648.0" y="709.0" font-size="13" fill="#e6edf3">左下角五顆項目行距 25 dp，快捷列提供同名鈕代點。「全員套用」那一條只有 9</text>
+<text x="648.0" y="728.0" font-size="13" fill="#e6edf3">dp 高，收進左側列當切換鈕。</text>
+</svg>

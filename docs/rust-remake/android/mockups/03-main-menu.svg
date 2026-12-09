@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 772" width="1240" height="772" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="772" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">主選單</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">選單畫面的共通規則：直接點畫布上的項目，或用右側情境快捷列。</text>
+<rect x="91.0" y="111.0" width="1058.0" height="486.0" fill="#2b3038" rx="22.0"/>
+<rect x="100.0" y="120.0" width="1040.0" height="468.0" fill="#07090c" rx="10.0"/>
+<rect x="114.3" y="328.0" width="13.0" height="52.0" fill="#000000" rx="6.5" stroke="#3a4350" stroke-width="1"/>
+<rect x="266.4" y="120.0" width="748.8" height="468.0" fill="#1b2129" stroke="#3a4350" stroke-width="1"/>
+<text x="640.8" y="180.8" font-size="17" fill="#e6edf3" text-anchor="middle" font-weight="700">主選單</text>
+<rect x="501.6" y="272.1" width="351.0" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="677.1" y="291.0" font-size="12" fill="#b4bdc8" text-anchor="middle">公司設定</text>
+<rect x="501.6" y="311.9" width="351.0" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="677.1" y="330.8" font-size="12" fill="#b4bdc8" text-anchor="middle">開始任務</text>
+<rect x="501.6" y="351.7" width="351.0" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="677.1" y="370.6" font-size="12" fill="#b4bdc8" text-anchor="middle">載入與儲存</text>
+<rect x="501.6" y="391.4" width="351.0" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="677.1" y="410.4" font-size="12" fill="#b4bdc8" text-anchor="middle">重新開始</text>
+<rect x="501.6" y="431.2" width="351.0" height="29.3" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="677.1" y="450.2" font-size="12" fill="#b4bdc8" text-anchor="middle">退出遊戲</text>
+<rect x="146.8" y="130.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="159.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">☰</text>
+<text x="204.0" y="174.3" font-size="10" fill="#e6edf3" text-anchor="middle">系統</text>
+<rect x="146.8" y="200.6" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="204.0" y="229.5" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">返回</text>
+<text x="204.0" y="244.5" font-size="10" fill="#e6edf3" text-anchor="middle">Esc</text>
+<rect x="1020.4" y="130.4" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="159.3" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">公司設定</text>
+<text x="1077.6" y="174.3" font-size="10" fill="#d9fffa" text-anchor="middle">F1</text>
+<rect x="1020.4" y="200.6" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="229.5" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">開始任務</text>
+<text x="1077.6" y="244.5" font-size="10" fill="#d9fffa" text-anchor="middle">F2</text>
+<rect x="1020.4" y="270.8" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="299.7" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">載入與儲存</text>
+<text x="1077.6" y="314.7" font-size="10" fill="#d9fffa" text-anchor="middle">F3</text>
+<rect x="1020.4" y="341.0" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="369.9" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">重新開始</text>
+<text x="1077.6" y="384.9" font-size="10" fill="#d9fffa" text-anchor="middle">F4</text>
+<rect x="1020.4" y="411.2" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="1077.6" y="440.1" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">退出遊戲</text>
+<text x="1077.6" y="455.1" font-size="10" fill="#d9fffa" text-anchor="middle">F5</text>
+<circle cx="863.1" cy="325.9" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="863.1" y="330.4" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<circle cx="1134.8" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<circle cx="261.2" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="261.2" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<circle cx="798.8" cy="328.3" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="798.8" cy="328.3" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="798.8" cy="328.3" r="4.0" fill="#ffffff"/>
+<circle cx="70.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="644.0" font-size="13" fill="#e6edf3">直接點選：手指按下時，引擎收到滑鼠移動，項目依原版的游標停留效果亮起。手指</text>
+<text x="88.0" y="663.0" font-size="13" fill="#e6edf3">滑到別項，亮起的項目跟著換。放開才送出左鍵點擊。</text>
+<circle cx="70.0" cy="686.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="690.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="88.0" y="690.0" font-size="13" fill="#e6edf3">情境快捷列：列出本畫面有熱鍵的項目，每顆 88×48 dp。點一下送出對應鍵碼（此</text>
+<text x="88.0" y="709.0" font-size="13" fill="#e6edf3">處 F1 到 F5）。項目在畫布上的行距只有 31 dp，這一列是保證點得準的路徑。</text>
+<circle cx="630.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<text x="648.0" y="644.0" font-size="13" fill="#e6edf3">系統鈕開啟音效、音樂、控制設定。返回鈕與 Android 返回手勢都送出 Esc。主</text>
+<text x="648.0" y="663.0" font-size="13" fill="#e6edf3">選單按返回會先跳出離開確認。</text>
+<circle cx="630.0" cy="686.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="690.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<text x="648.0" y="690.0" font-size="13" fill="#e6edf3">點擊落點不在任何項目內時，取 12 dp 內最近的項目。超出就當作沒點到。</text>
+</svg>

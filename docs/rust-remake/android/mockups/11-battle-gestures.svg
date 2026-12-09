@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 796" width="1240" height="796" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="796" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">戰場手勢</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">地圖區的八個手勢。括號內是送進引擎的事件。</text>
+<rect x="50.0" y="100.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="70.0" cy="122.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="126.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="127.0" font-size="15" fill="#e6edf3" font-weight="700">點一下：移動</text>
+<rect x="64.0" y="142.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="64.0" y="282.0" font-size="12.5" fill="#e6edf3">按下到放開位移 &lt; 12 dp，且未達長按時</text>
+<text x="64.0" y="301.0" font-size="12.5" fill="#e6edf3">間。</text>
+<text x="64.0" y="320.0" font-size="12.5" fill="#e6edf3">（滑鼠移動、左鍵按下、左鍵放開）</text>
+<rect x="340.0" y="100.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="360.0" cy="122.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="360.0" y="126.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="378.0" y="127.0" font-size="15" fill="#e6edf3" font-weight="700">長按：開火</text>
+<rect x="354.0" y="142.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="354.0" y="282.0" font-size="12.5" fill="#e6edf3">不動 350 ms 後開火並震動。拖動改瞄準，</text>
+<text x="354.0" y="301.0" font-size="12.5" fill="#e6edf3">放開停火。</text>
+<text x="354.0" y="320.0" font-size="12.5" fill="#e6edf3">（滑鼠移動、右鍵按下 … 右鍵放開）</text>
+<rect x="630.0" y="100.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="650.0" cy="122.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="650.0" y="126.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<text x="668.0" y="127.0" font-size="15" fill="#e6edf3" font-weight="700">開火鈕加點地圖</text>
+<rect x="644.0" y="142.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="644.0" y="282.0" font-size="12.5" fill="#e6edf3">一指按住開火鈕，另一指碰地圖立即開火，</text>
+<text x="644.0" y="301.0" font-size="12.5" fill="#e6edf3">沒有延遲。</text>
+<text x="644.0" y="320.0" font-size="12.5" fill="#e6edf3">（右鍵按下 … 右鍵放開）</text>
+<rect x="920.0" y="100.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="940.0" cy="122.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="940.0" y="126.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<text x="958.0" y="127.0" font-size="15" fill="#e6edf3" font-weight="700">拖曳：捲動地圖</text>
+<rect x="934.0" y="142.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="934.0" y="282.0" font-size="12.5" fill="#e6edf3">單指位移 ≥ 12 dp 或雙指同時拖曳。畫面</text>
+<text x="934.0" y="301.0" font-size="12.5" fill="#e6edf3">跟著手指走。</text>
+<text x="934.0" y="320.0" font-size="12.5" fill="#e6edf3">（中鍵按下、相對移動、中鍵放開）</text>
+<rect x="50.0" y="380.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="70.0" cy="402.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="406.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">5</text>
+<text x="88.0" y="407.0" font-size="15" fill="#e6edf3" font-weight="700">突擊</text>
+<rect x="64.0" y="422.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="64.0" y="562.0" font-size="12.5" fill="#e6edf3">開火中，第二指點地圖。IPA 全開，邊走邊</text>
+<text x="64.0" y="581.0" font-size="12.5" fill="#e6edf3">打。</text>
+<text x="64.0" y="600.0" font-size="12.5" fill="#e6edf3">（右鍵按住時送左鍵按下與放開）</text>
+<rect x="340.0" y="380.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="360.0" cy="402.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="360.0" y="406.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">6</text>
+<text x="378.0" y="407.0" font-size="15" fill="#e6edf3" font-weight="700">接續</text>
+<rect x="354.0" y="422.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="354.0" y="562.0" font-size="12.5" fill="#e6edf3">接續鈕亮著時點地圖，指令排到目前行動之</text>
+<text x="354.0" y="581.0" font-size="12.5" fill="#e6edf3">後。</text>
+<text x="354.0" y="600.0" font-size="12.5" fill="#e6edf3">（Ctrl 按下、左鍵點擊、Ctrl 放開）</text>
+<rect x="630.0" y="380.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="650.0" cy="402.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="650.0" y="406.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">7</text>
+<text x="668.0" y="407.0" font-size="15" fill="#e6edf3" font-weight="700">點小地圖：移動</text>
+<rect x="644.0" y="422.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="644.0" y="562.0" font-size="12.5" fill="#e6edf3">落在畫布的小地圖範圍內，座標原樣送出。</text>
+<text x="644.0" y="581.0" font-size="12.5" fill="#e6edf3">（滑鼠移動、左鍵按下、左鍵放開）</text>
+<rect x="920.0" y="380.0" width="272.0" height="262.0" fill="#151a21" rx="10.0" stroke="#2f3742" stroke-width="1"/>
+<circle cx="940.0" cy="402.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="940.0" y="406.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">8</text>
+<text x="958.0" y="407.0" font-size="15" fill="#e6edf3" font-weight="700">點目標：跟隨、上車、撿拾</text>
+<rect x="934.0" y="422.0" width="244.0" height="118.0" fill="#161b22" rx="6.0" stroke="#2f3742" stroke-width="1"/>
+<text x="934.0" y="562.0" font-size="12.5" fill="#e6edf3">落點 20 dp 內有人、車或武器時吸附到它。</text>
+<text x="934.0" y="581.0" font-size="12.5" fill="#e6edf3">（滑鼠移動到目標、左鍵點擊）</text>
+<circle cx="124.0" cy="222.0" r="6.0" fill="#35c2b0" stroke="#000" stroke-width="1"/>
+<line x1="132.0" y1="218.0" x2="214.0" y2="192.0" stroke="#7ee787" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="224.0" cy="188.0" r="10.0" fill="none" stroke="#7ee787" stroke-width="2"/>
+<circle cx="248.0" cy="208.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="248.0" cy="208.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="248.0" cy="208.0" r="4.0" fill="#ffffff"/>
+<circle cx="404.0" cy="226.0" r="6.0" fill="#35c2b0" stroke="#000" stroke-width="1"/>
+<circle cx="524.0" cy="186.0" r="6.0" fill="#ef5350" stroke="#000" stroke-width="1"/>
+<line x1="412.0" y1="222.0" x2="516.0" y2="188.0" stroke="#ef5350" stroke-width="2" stroke-dasharray="2 5"/>
+<circle cx="546.0" cy="208.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="546.0" cy="208.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="546.0" cy="208.0" r="4.0" fill="#ffffff"/>
+<circle cx="546.0" cy="208.0" r="23.0" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="568.0" y="250.0" font-size="11" fill="#8b98a8" text-anchor="middle">350 ms</text>
+<rect x="826.0" y="202.0" width="52.0" height="50.0" fill="#3a1617" rx="8.0" stroke="#ef5350" stroke-width="1.5"/>
+<text x="852.0" y="220.0" font-size="12" fill="#ffe3e3" text-anchor="middle" font-weight="700">開火</text>
+<circle cx="858.0" cy="246.0" r="15.0" fill="#ffb4b4" stroke="#ffb4b4" stroke-width="2" opacity="0.28"/>
+<circle cx="858.0" cy="246.0" r="15.0" fill="none" stroke="#ffb4b4" stroke-width="2"/>
+<circle cx="858.0" cy="246.0" r="4.0" fill="#ffb4b4"/>
+<circle cx="684.0" cy="228.0" r="6.0" fill="#35c2b0" stroke="#000" stroke-width="1"/>
+<circle cx="764.0" cy="182.0" r="6.0" fill="#ef5350" stroke="#000" stroke-width="1"/>
+<line x1="692.0" y1="224.0" x2="756.0" y2="186.0" stroke="#ef5350" stroke-width="2" stroke-dasharray="2 5"/>
+<circle cx="778.0" cy="198.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="778.0" cy="198.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="778.0" cy="198.0" r="4.0" fill="#ffffff"/>
+<circle cx="1004.0" cy="218.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="1004.0" cy="218.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1004.0" cy="218.0" r="4.0" fill="#ffffff"/>
+<circle cx="1040.0" cy="194.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="1040.0" cy="194.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1040.0" cy="194.0" r="4.0" fill="#ffffff"/>
+<line x1="1030.0" y1="224.0" x2="1110.0" y2="224.0" stroke="#ffffff" stroke-width="2" marker-end="url(#arrw)"/>
+<line x1="1066.0" y1="194.0" x2="1146.0" y2="194.0" stroke="#ffffff" stroke-width="2" marker-end="url(#arrw)"/>
+<text x="1084.0" y="250.0" font-size="11" fill="#8b98a8" text-anchor="middle">內容跟著手指移動</text>
+<circle cx="108.0" cy="512.0" r="6.0" fill="#35c2b0" stroke="#000" stroke-width="1"/>
+<circle cx="264.0" cy="456.0" r="6.0" fill="#ef5350" stroke="#000" stroke-width="1"/>
+<line x1="116.0" y1="508.0" x2="256.0" y2="458.0" stroke="#ef5350" stroke-width="2" stroke-dasharray="2 5"/>
+<circle cx="276.0" cy="474.0" r="15.0" fill="#ffb4b4" stroke="#ffb4b4" stroke-width="2" opacity="0.28"/>
+<circle cx="276.0" cy="474.0" r="15.0" fill="none" stroke="#ffb4b4" stroke-width="2"/>
+<circle cx="276.0" cy="474.0" r="4.0" fill="#ffb4b4"/>
+<circle cx="276.0" cy="474.0" r="23.0" fill="none" stroke="#ffb4b4" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="116.0" y1="514.0" x2="176.0" y2="514.0" stroke="#7ee787" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="186.0" cy="514.0" r="9.0" fill="none" stroke="#7ee787" stroke-width="2"/>
+<circle cx="208.0" cy="526.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="208.0" cy="526.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="208.0" cy="526.0" r="4.0" fill="#ffffff"/>
+<rect x="536.0" y="430.0" width="52.0" height="36.0" fill="#3a2c0c" rx="8.0" stroke="#f2b134" stroke-width="1.5"/>
+<text x="562.0" y="453.0" font-size="12" fill="#fff3d1" text-anchor="middle" font-weight="700">接續</text>
+<circle cx="384.0" cy="512.0" r="6.0" fill="#35c2b0" stroke="#000" stroke-width="1"/>
+<line x1="390.0" y1="510.0" x2="434.0" y2="482.0" stroke="#f2b134" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="434.0" cy="482.0" r="9.0" fill="none" stroke="#f2b134" stroke-width="2"/>
+<text x="434.0" y="486.0" font-size="10" fill="#f2b134" text-anchor="middle">1</text>
+<line x1="434.0" y1="482.0" x2="484.0" y2="516.0" stroke="#f2b134" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="484.0" cy="516.0" r="9.0" fill="none" stroke="#f2b134" stroke-width="2"/>
+<text x="484.0" y="520.0" font-size="10" fill="#f2b134" text-anchor="middle">2</text>
+<line x1="484.0" y1="516.0" x2="540.0" y2="492.0" stroke="#f2b134" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="540.0" cy="492.0" r="9.0" fill="none" stroke="#f2b134" stroke-width="2"/>
+<text x="540.0" y="496.0" font-size="10" fill="#f2b134" text-anchor="middle">3</text>
+<rect x="656.0" y="434.0" width="94.0" height="94.0" fill="#202730" stroke="#56616e" stroke-width="1"/>
+<text x="703.0" y="452.0" font-size="11" fill="#b4bdc8" text-anchor="middle">小地圖</text>
+<circle cx="684.0" cy="482.0" r="3.0" fill="#35c2b0"/>
+<circle cx="728.0" cy="506.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="728.0" cy="506.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="728.0" cy="506.0" r="4.0" fill="#ffffff"/>
+<line x1="764.0" y1="482.0" x2="814.0" y2="482.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="854.0" y="486.0" font-size="12" fill="#e6edf3" text-anchor="middle">走到該處</text>
+<circle cx="1054.0" cy="478.0" r="6.0" fill="#9aa7b5" stroke="#000" stroke-width="1"/>
+<circle cx="1054.0" cy="478.0" r="26.0" fill="none" stroke="#f2b134" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="1054.0" y="526.0" font-size="11" fill="#8b98a8" text-anchor="middle">吸附半徑 20 dp</text>
+<circle cx="1076.0" cy="492.0" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="1076.0" cy="492.0" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1076.0" cy="492.0" r="4.0" fill="#ffffff"/>
+<circle cx="974.0" cy="508.0" r="6.0" fill="#35c2b0" stroke="#000" stroke-width="1"/>
+<line x1="982.0" y1="504.0" x2="1046.0" y2="480.0" stroke="#f2b134" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="60.0" y="690.0" font-size="13" fill="#e6edf3">所有滑鼠鍵按下之前，先送一次滑鼠移動到同一點。引擎靠滑鼠移動事件判定游標下的目標，少了這一步會點不到人。</text>
+<text x="60.0" y="710.0" font-size="13" fill="#e6edf3">勸服器不需要手勢：在武器面板選定後，幹員靠近可勸服的目標就會自動發動。</text>
+<text x="60.0" y="730.0" font-size="13" fill="#e6edf3">FreeSynd 沒有框選。多選靠幹員鈕的長按，或全選鈕。</text>
+</svg>

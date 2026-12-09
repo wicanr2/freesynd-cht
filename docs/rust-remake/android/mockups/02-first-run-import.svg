@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 887" width="1240" height="887" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="887" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">首次啟動：匯入原版資料</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">這四個畫面是 Android 原生介面（Kotlin），不經遊戲畫布。App 不含原版素材，資料由玩家自備。</text>
+<rect x="54.0" y="114.0" width="552.0" height="262.0" fill="#2b3038" rx="16.0"/>
+<rect x="60.0" y="120.0" width="540.0" height="250.0" fill="#151a21" rx="8.0"/>
+<text x="84.0" y="154.0" font-size="16" fill="#e6edf3" font-weight="700">歡迎</text>
+<text x="84.0" y="186.0" font-size="13" fill="#e6edf3">極道梟雄需要 1993 年原版遊戲的資料檔才能執行。</text>
+<text x="84.0" y="206.0" font-size="13" fill="#e6edf3">請準備您合法擁有的原版資料夾，或它的 ZIP 壓縮檔。</text>
+<text x="84.0" y="226.0" font-size="13" fill="#e6edf3">資料只會複製到本機的 App 私有空間，不會上傳。</text>
+<rect x="84.0" y="292.0" width="230.0" height="52.0" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="199.0" y="324.0" font-size="15" fill="#d9fffa" text-anchor="middle" font-weight="700">選擇資料夾</text>
+<rect x="336.0" y="292.0" width="230.0" height="52.0" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="451.0" y="324.0" font-size="15" fill="#e6edf3" text-anchor="middle" font-weight="700">選擇 ZIP 檔</text>
+<circle cx="580.0" cy="140.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="580.0" y="144.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<rect x="634.0" y="114.0" width="552.0" height="262.0" fill="#2b3038" rx="16.0"/>
+<rect x="640.0" y="120.0" width="540.0" height="250.0" fill="#151a21" rx="8.0"/>
+<text x="664.0" y="154.0" font-size="16" fill="#e6edf3" font-weight="700">系統檔案選擇器</text>
+<rect x="664.0" y="174.0" width="492.0" height="130.0" fill="#0f1318" rx="6.0" stroke="#3a4350" stroke-width="1"/>
+<text x="684.0" y="202.0" font-size="13" fill="#8b98a8">▸ Documents</text>
+<text x="684.0" y="228.0" font-size="13" fill="#8b98a8">▸ Games</text>
+<text x="684.0" y="254.0" font-size="13" fill="#e6edf3">▾ Syndicate</text>
+<text x="684.0" y="280.0" font-size="13" fill="#e6edf3">    DATA/（382 個檔案）</text>
+<rect x="950.0" y="316.0" width="206.0" height="40.0" fill="#10263f" rx="8.0" stroke="#58a6ff" stroke-width="1.5"/>
+<text x="1053.0" y="342.0" font-size="14" fill="#deeeff" text-anchor="middle" font-weight="700">使用這個資料夾</text>
+<text x="664.0" y="342.0" font-size="12" fill="#8b98a8">畫面由 Android 系統提供</text>
+<circle cx="1160.0" cy="140.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1160.0" y="144.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<rect x="54.0" y="424.0" width="552.0" height="262.0" fill="#2b3038" rx="16.0"/>
+<rect x="60.0" y="430.0" width="540.0" height="250.0" fill="#151a21" rx="8.0"/>
+<text x="84.0" y="464.0" font-size="16" fill="#e6edf3" font-weight="700">檢核與複製</text>
+<text x="84.0" y="500.0" font-size="13" fill="#e6edf3">尋找資料檔</text>
+<text x="576.0" y="500.0" font-size="13" fill="#7ee787" text-anchor="end">382 / 382</text>
+<rect x="84.0" y="508.0" width="492.0" height="6.0" fill="#232a33" rx="3.0"/>
+<rect x="84.0" y="508.0" width="492.0" height="6.0" fill="#7ee787" rx="3.0"/>
+<text x="84.0" y="534.0" font-size="13" fill="#e6edf3">檢核 CRC32</text>
+<text x="576.0" y="534.0" font-size="13" fill="#f2b134" text-anchor="end">371 / 382</text>
+<rect x="84.0" y="542.0" width="492.0" height="6.0" fill="#232a33" rx="3.0"/>
+<rect x="84.0" y="542.0" width="477.2" height="6.0" fill="#f2b134" rx="3.0"/>
+<text x="84.0" y="568.0" font-size="13" fill="#e6edf3">複製到 App 私有空間</text>
+<text x="576.0" y="568.0" font-size="13" fill="#8b98a8" text-anchor="end">等待中</text>
+<rect x="84.0" y="576.0" width="492.0" height="6.0" fill="#232a33" rx="3.0"/>
+<text x="84.0" y="602.0" font-size="13" fill="#e6edf3">重建中文任務簡報</text>
+<text x="576.0" y="602.0" font-size="13" fill="#8b98a8" text-anchor="end">等待中</text>
+<rect x="84.0" y="610.0" width="492.0" height="6.0" fill="#232a33" rx="3.0"/>
+<rect x="450.0" y="628.0" width="126.0" height="40.0" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="513.0" y="654.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">取消</text>
+<circle cx="580.0" cy="450.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="580.0" y="454.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<rect x="634.0" y="424.0" width="552.0" height="262.0" fill="#2b3038" rx="16.0"/>
+<rect x="640.0" y="430.0" width="540.0" height="250.0" fill="#151a21" rx="8.0"/>
+<text x="664.0" y="464.0" font-size="16" fill="#e6edf3" font-weight="700">結果</text>
+<text x="664.0" y="494.0" font-size="13" fill="#7ee787">成功：382 個檔案通過檢核。</text>
+<rect x="664.0" y="508.0" width="180.0" height="44.0" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="754.0" y="536.0" font-size="15" fill="#d9fffa" text-anchor="middle" font-weight="700">開始遊戲</text>
+<line x1="664.0" y1="566.0" x2="1156.0" y2="566.0" stroke="#3a4350" stroke-width="1"/>
+<text x="664.0" y="590.0" font-size="13" fill="#f2b134">失敗時列出明細：</text>
+<text x="664.0" y="612.0" font-size="12" fill="#e6edf3">缺少 3 個檔案：GAME07.DAT、MAP12.DAT、MISS031.DAT</text>
+<text x="664.0" y="631.0" font-size="12" fill="#e6edf3">內容不符 1 個檔案：HSPR-0.DAT（可能是其他版本）</text>
+<rect x="980.0" y="508.0" width="176.0" height="44.0" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="1068.0" y="536.0" font-size="15" fill="#e6edf3" text-anchor="middle" font-weight="700">重新選擇</text>
+<circle cx="1160.0" cy="450.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1160.0" y="454.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<line x1="610.0" y1="245.0" x2="630.0" y2="245.0" stroke="#8b98a8" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="610.0" y1="555.0" x2="630.0" y2="555.0" stroke="#8b98a8" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M910.0,380 C910.0,410 330.0,380 330.0,418" stroke="#8b98a8" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+<circle cx="70.0" cy="736.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="740.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="740.0" font-size="13" fill="#e6edf3">啟動時檢查私有空間是否已有通過檢核的資料。沒有才顯示這個畫面。兩個按鈕分別</text>
+<text x="88.0" y="759.0" font-size="13" fill="#e6edf3">開啟資料夾選擇器與單檔選擇器。</text>
+<circle cx="70.0" cy="782.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="786.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="88.0" y="786.0" font-size="13" fill="#e6edf3">資料夾用 ACTION_OPEN_DOCUMENT_TREE，ZIP 用 ACTION_OPEN_DOCUMENT。</text>
+<text x="88.0" y="805.0" font-size="13" fill="#e6edf3">兩者都不需要儲存權限。Android 11 起不能選 Download 根目錄，說明文字要提</text>
+<text x="88.0" y="824.0" font-size="13" fill="#e6edf3">示玩家放在子資料夾。</text>
+<circle cx="630.0" cy="736.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="740.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<text x="648.0" y="740.0" font-size="13" fill="#e6edf3">先比對檔名（不分大小寫，往下找三層），再逐檔算 CRC32 比對清單，全部通過才</text>
+<text x="648.0" y="759.0" font-size="13" fill="#e6edf3">複製。複製到暫存目錄後整個目錄改名，中斷不會留下半套資料。</text>
+<circle cx="630.0" cy="782.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="786.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<text x="648.0" y="786.0" font-size="13" fill="#e6edf3">成功後進入遊戲。失敗時列出缺少與不符的檔名，玩家可重新選擇。之後可從系統選</text>
+<text x="648.0" y="805.0" font-size="13" fill="#e6edf3">單的「重新匯入資料」再進來。</text>
+</svg>

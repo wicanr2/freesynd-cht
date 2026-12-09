@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 872" width="1240" height="872" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="872" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">戰場（手機，停靠模式）</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">左列管「選誰」，右列管「做什麼」，地圖區直接用手勢下指令。</text>
+<rect x="91.0" y="111.0" width="1058.0" height="486.0" fill="#2b3038" rx="22.0"/>
+<rect x="100.0" y="120.0" width="1040.0" height="468.0" fill="#07090c" rx="10.0"/>
+<rect x="114.3" y="328.0" width="13.0" height="52.0" fill="#000000" rx="6.5" stroke="#3a4350" stroke-width="1"/>
+<rect x="266.4" y="120.0" width="748.8" height="468.0" fill="#1b2129" stroke="#3a4350" stroke-width="1"/>
+<rect x="266.4" y="120.0" width="149.8" height="468.0" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="267.6" y="121.2" width="72.5" height="51.5" fill="#46525f" stroke="#7ee787" stroke-width="1"/>
+<text x="303.8" y="150.5" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員 1</text>
+<rect x="271.1" y="176.2" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="271.1" y="176.2" width="25.7" height="11.7" fill="#c0554f"/>
+<rect x="271.1" y="192.5" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="271.1" y="192.5" width="36.3" height="11.7" fill="#4f7fc0"/>
+<rect x="271.1" y="208.9" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="271.1" y="208.9" width="46.8" height="11.7" fill="#b08a4f"/>
+<rect x="342.5" y="121.2" width="72.5" height="51.5" fill="#46525f" stroke="#7ee787" stroke-width="1"/>
+<text x="378.7" y="150.5" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員 2</text>
+<rect x="346.0" y="176.2" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="346.0" y="176.2" width="25.7" height="11.7" fill="#c0554f"/>
+<rect x="346.0" y="192.5" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="346.0" y="192.5" width="36.3" height="11.7" fill="#4f7fc0"/>
+<rect x="346.0" y="208.9" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="346.0" y="208.9" width="46.8" height="11.7" fill="#b08a4f"/>
+<rect x="267.6" y="238.2" width="72.5" height="51.5" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="303.8" y="267.5" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員 3</text>
+<rect x="271.1" y="293.2" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="271.1" y="293.2" width="25.7" height="11.7" fill="#c0554f"/>
+<rect x="271.1" y="309.5" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="271.1" y="309.5" width="36.3" height="11.7" fill="#4f7fc0"/>
+<rect x="271.1" y="325.9" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="271.1" y="325.9" width="46.8" height="11.7" fill="#b08a4f"/>
+<rect x="342.5" y="238.2" width="72.5" height="51.5" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="378.7" y="267.5" font-size="10" fill="#b4bdc8" text-anchor="middle">幹員 4</text>
+<rect x="346.0" y="293.2" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="346.0" y="293.2" width="25.7" height="11.7" fill="#c0554f"/>
+<rect x="346.0" y="309.5" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="346.0" y="309.5" width="36.3" height="11.7" fill="#4f7fc0"/>
+<rect x="346.0" y="325.9" width="65.5" height="11.7" fill="#1b2129" stroke="#56616e" stroke-width="1"/>
+<rect x="346.0" y="325.9" width="46.8" height="11.7" fill="#b08a4f"/>
+<rect x="266.4" y="225.3" width="149.8" height="11.7" fill="#2c3440" stroke="#56616e" stroke-width="1"/>
+<text x="341.3" y="234.0" font-size="8" fill="#b4bdc8" text-anchor="middle">全選</text>
+<rect x="267.6" y="363.4" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="285.1" y="384.2" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="305.0" y="363.4" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="322.6" y="384.2" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="342.5" y="363.4" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="360.0" y="384.2" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="379.9" y="363.4" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="397.4" y="384.2" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="267.6" y="400.8" width="35.1" height="35.1" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="285.1" y="421.6" font-size="9" fill="#b4bdc8" text-anchor="middle">武</text>
+<rect x="305.0" y="400.8" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="342.5" y="400.8" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="379.9" y="400.8" width="35.1" height="35.1" fill="#232a33" stroke="#56616e" stroke-width="1"/>
+<rect x="267.6" y="438.2" width="147.4" height="148.6" fill="#202730" stroke="#56616e" stroke-width="1"/>
+<text x="341.3" y="516.5" font-size="11" fill="#b4bdc8" text-anchor="middle">小地圖</text>
+<rect x="416.2" y="120.0" width="599.0" height="468.0" fill="#161b22"/>
+<polygon points="558.9,184.4 646.6,231.2 558.9,278.0 471.2,231.2" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="558.9" y="235.2" font-size="11" fill="#b4bdc8" text-anchor="middle">建築</text>
+<polygon points="816.3,149.2 915.8,201.9 816.3,254.6 716.9,201.9" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="816.3" y="205.9" font-size="11" fill="#b4bdc8" text-anchor="middle">建築</text>
+<polygon points="652.5,354.0 763.6,412.5 652.5,471.0 541.4,412.5" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="652.5" y="416.5" font-size="11" fill="#b4bdc8" text-anchor="middle">建築</text>
+<polygon points="904.1,424.2 991.8,471.0 904.1,517.8 816.3,471.0" fill="#333c47" stroke="#56616e" stroke-width="1"/>
+<text x="904.1" y="475.0" font-size="11" fill="#b4bdc8" text-anchor="middle">建築</text>
+<text x="715.7" y="143.4" font-size="11" fill="#8b98a8" text-anchor="middle">地圖（等角視角占位）</text>
+<circle cx="617.4" cy="318.9" r="5.0" fill="#35c2b0" stroke="#000000" stroke-width="1"/>
+<circle cx="617.4" cy="318.9" r="10.0" fill="none" stroke="#35c2b0" stroke-width="1.5"/>
+<circle cx="643.1" cy="332.9" r="5.0" fill="#35c2b0" stroke="#000000" stroke-width="1"/>
+<circle cx="643.1" cy="332.9" r="10.0" fill="none" stroke="#35c2b0" stroke-width="1.5"/>
+<circle cx="668.9" cy="318.9" r="5.0" fill="#35c2b0" stroke="#000000" stroke-width="1"/>
+<circle cx="694.6" cy="332.9" r="5.0" fill="#35c2b0" stroke="#000000" stroke-width="1"/>
+<circle cx="769.5" cy="307.2" r="4.0" fill="#9aa7b5" stroke="#000000" stroke-width="1"/>
+<circle cx="798.8" cy="359.9" r="4.0" fill="#9aa7b5" stroke="#000000" stroke-width="1"/>
+<circle cx="874.8" cy="330.6" r="4.0" fill="#9aa7b5" stroke="#000000" stroke-width="1"/>
+<circle cx="547.2" cy="494.4" r="4.0" fill="#9aa7b5" stroke="#000000" stroke-width="1"/>
+<circle cx="921.6" cy="283.8" r="5.0" fill="#ef5350" stroke="#000000" stroke-width="1"/>
+<circle cx="950.9" cy="297.8" r="5.0" fill="#ef5350" stroke="#000000" stroke-width="1"/>
+<rect x="146.8" y="130.4" width="114.4" height="67.6" fill="#143021" rx="8.0" stroke="#7ee787" stroke-width="1.5"/>
+<text x="204.0" y="161.9" font-size="13" fill="#e2ffe9" text-anchor="middle" font-weight="700">1</text>
+<text x="204.0" y="176.9" font-size="10" fill="#e2ffe9" text-anchor="middle">已選</text>
+<rect x="146.8" y="203.2" width="114.4" height="67.6" fill="#143021" rx="8.0" stroke="#7ee787" stroke-width="1.5"/>
+<text x="204.0" y="234.7" font-size="13" fill="#e2ffe9" text-anchor="middle" font-weight="700">2</text>
+<text x="204.0" y="249.7" font-size="10" fill="#e2ffe9" text-anchor="middle">已選</text>
+<rect x="146.8" y="276.0" width="114.4" height="67.6" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="204.0" y="314.5" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">3</text>
+<rect x="146.8" y="348.8" width="114.4" height="67.6" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="204.0" y="387.3" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">4</text>
+<rect x="146.8" y="434.6" width="114.4" height="62.4" fill="#12302d" rx="8.0" stroke="#35c2b0" stroke-width="1.5"/>
+<text x="204.0" y="463.5" font-size="13" fill="#d9fffa" text-anchor="middle" font-weight="700">全選</text>
+<text x="204.0" y="478.5" font-size="10" fill="#d9fffa" text-anchor="middle">鍵 0</text>
+<rect x="146.8" y="504.8" width="114.4" height="62.4" fill="#10263f" rx="8.0" stroke="#58a6ff" stroke-width="1.5"/>
+<text x="204.0" y="533.7" font-size="13" fill="#deeeff" text-anchor="middle" font-weight="700">IPA</text>
+<text x="204.0" y="548.7" font-size="10" fill="#deeeff" text-anchor="middle">開面板</text>
+<rect x="1020.4" y="130.4" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="1077.6" y="159.3" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">☰</text>
+<text x="1077.6" y="174.3" font-size="10" fill="#e6edf3" text-anchor="middle">系統</text>
+<rect x="1020.4" y="200.6" width="114.4" height="62.4" fill="#1d232b" rx="8.0" stroke="#9aa7b5" stroke-width="1.5"/>
+<text x="1077.6" y="229.5" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="700">暫停</text>
+<text x="1077.6" y="244.5" font-size="10" fill="#e6edf3" text-anchor="middle">鍵 P</text>
+<rect x="1020.4" y="270.8" width="114.4" height="67.6" fill="#10263f" rx="8.0" stroke="#58a6ff" stroke-width="1.5"/>
+<text x="1077.6" y="302.3" font-size="13" fill="#deeeff" text-anchor="middle" font-weight="700">武器</text>
+<text x="1077.6" y="317.3" font-size="10" fill="#deeeff" text-anchor="middle">開面板</text>
+<rect x="1020.4" y="346.2" width="114.4" height="67.6" fill="#3a2c0c" rx="8.0" stroke="#f2b134" stroke-width="1.5"/>
+<text x="1077.6" y="377.7" font-size="13" fill="#fff3d1" text-anchor="middle" font-weight="700">接續</text>
+<text x="1077.6" y="392.7" font-size="10" fill="#fff3d1" text-anchor="middle">排入佇列</text>
+<rect x="1020.4" y="421.6" width="114.4" height="140.4" fill="#3a1617" rx="8.0" stroke="#ef5350" stroke-width="1.5"/>
+<text x="1077.6" y="489.5" font-size="13" fill="#ffe3e3" text-anchor="middle" font-weight="700">開火</text>
+<text x="1077.6" y="504.5" font-size="10" fill="#ffe3e3" text-anchor="middle">按住或點一下鎖定</text>
+<circle cx="757.8" cy="424.2" r="9.0" fill="none" stroke="#7ee787" stroke-width="2"/>
+<circle cx="757.8" cy="424.2" r="17.0" fill="none" stroke="#7ee787" stroke-width="1.5" opacity="0.6"/>
+<circle cx="783.8" cy="446.2" r="15.0" fill="#ffffff" stroke="#ffffff" stroke-width="2" opacity="0.28"/>
+<circle cx="783.8" cy="446.2" r="15.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="783.8" cy="446.2" r="4.0" fill="#ffffff"/>
+<line x1="656.0" y1="325.9" x2="749.8" y2="418.2" stroke="#7ee787" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="921.6" cy="283.8" r="13.0" fill="none" stroke="#ef5350" stroke-width="2"/>
+<line x1="901.6" y1="283.8" x2="941.6" y2="283.8" stroke="#ef5350" stroke-width="1.5"/>
+<line x1="921.6" y1="263.8" x2="921.6" y2="303.8" stroke="#ef5350" stroke-width="1.5"/>
+<circle cx="732.1" cy="407.8" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="732.1" y="412.3" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<circle cx="963.7" cy="258.1" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="963.7" y="262.6" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<circle cx="261.2" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="261.2" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<circle cx="261.2" cy="512.6" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="261.2" y="517.1" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<circle cx="1134.8" cy="278.6" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="283.1" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">5</text>
+<circle cx="1134.8" cy="354.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="358.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">6</text>
+<circle cx="1134.8" cy="434.6" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="439.1" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">7</text>
+<circle cx="397.4" cy="459.3" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="397.4" y="463.8" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">8</text>
+<circle cx="1134.8" cy="138.2" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="1134.8" y="142.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">9</text>
+<circle cx="70.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
+<text x="88.0" y="644.0" font-size="13" fill="#e6edf3">點地圖：選取中的幹員走到該點（左鍵）。點到路人是跟隨，點到車輛是上下車，點</text>
+<text x="88.0" y="663.0" font-size="13" fill="#e6edf3">到地上的武器是撿起。落點 20 dp 內有目標時吸附到目標。</text>
+<circle cx="70.0" cy="686.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="690.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>
+<text x="88.0" y="690.0" font-size="13" fill="#e6edf3">開火：按住開火鈕，另一指點住目標（右鍵按下），拖動可改瞄準點，放開停火。單</text>
+<text x="88.0" y="709.0" font-size="13" fill="#e6edf3">手時在地圖上長按 350 ms 也會開火。</text>
+<circle cx="70.0" cy="732.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="736.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">3</text>
+<text x="88.0" y="736.0" font-size="13" fill="#e6edf3">幹員鈕：點一下只選這名（鍵 1 到 4）。長按 400 ms 加入或移出選取（Ctrl</text>
+<text x="88.0" y="755.0" font-size="13" fill="#e6edf3">加數字鍵）。400 ms 內連點兩下，畫面置中到該幹員。</text>
+<circle cx="70.0" cy="778.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="782.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
+<text x="88.0" y="782.0" font-size="13" fill="#e6edf3">IPA 鈕開啟放大的 IPA 面板。全選鈕送出鍵 0，在全隊與單人之間切換。</text>
+<circle cx="70.0" cy="805.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="809.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">5</text>
+<text x="88.0" y="809.0" font-size="13" fill="#e6edf3">武器鈕開啟放大的武器面板。勸服器也在這裡選，選定後幹員靠近目標就會自動勸服。</text>
+<circle cx="630.0" cy="640.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="644.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">6</text>
+<text x="648.0" y="644.0" font-size="13" fill="#e6edf3">接續是切換鈕。開啟時，點地圖的移動、上車、撿武器都帶 Ctrl，排到目前行動之</text>
+<text x="648.0" y="663.0" font-size="13" fill="#e6edf3">後執行。</text>
+<circle cx="630.0" cy="686.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="690.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">7</text>
+<text x="648.0" y="690.0" font-size="13" fill="#e6edf3">開火鈕高 108 dp。按住是暫時開火模式。快速點一下（250 ms 內）會鎖定開火模</text>
+<text x="648.0" y="709.0" font-size="13" fill="#e6edf3">式，再點一下解除。</text>
+<circle cx="630.0" cy="732.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="736.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">8</text>
+<text x="648.0" y="736.0" font-size="13" fill="#e6edf3">小地圖：點一下，選取中的幹員走到該位置。單指或雙指在主地圖上拖曳是捲動畫面。</text>
+<circle cx="630.0" cy="759.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="763.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">9</text>
+<text x="648.0" y="763.0" font-size="13" fill="#e6edf3">系統鈕與 Android 返回手勢都開啟系統選單並暫停遊戲，不會直接放棄任務。</text>
+</svg>

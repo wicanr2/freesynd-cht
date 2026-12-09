@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 946" width="1240" height="946" font-family='"Noto Sans CJK TC", "Noto Sans TC", sans-serif'>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect width="1240" height="946" fill="#101318"/>
+<text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">覆蓋層狀態機</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">三個互相獨立的狀態機：地圖區手勢、開火模式、覆蓋層模式。</text>
+<text x="40.0" y="108.0" font-size="15" fill="#e6edf3" font-weight="700">地圖區手勢（以第一根落在地圖區的手指為主）</text>
+<rect x="60.0" y="250.0" width="150.0" height="60.0" fill="#151a21" rx="10.0" stroke="#35c2b0" stroke-width="1.8"/>
+<text x="135.0" y="277.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Idle</text>
+<text x="135.0" y="295.0" font-size="11" fill="#8b98a8" text-anchor="middle">沒有手指</text>
+<rect x="330.0" y="250.0" width="170.0" height="60.0" fill="#151a21" rx="10.0" stroke="#35c2b0" stroke-width="1.8"/>
+<text x="415.0" y="277.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Pending</text>
+<text x="415.0" y="295.0" font-size="11" fill="#8b98a8" text-anchor="middle">已按下，未判定</text>
+<rect x="690.0" y="130.0" width="200.0" height="60.0" fill="#151a21" rx="10.0" stroke="#f2b134" stroke-width="1.8"/>
+<text x="790.0" y="157.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Pan</text>
+<text x="790.0" y="175.0" font-size="11" fill="#8b98a8" text-anchor="middle">中鍵按住，送相對移動</text>
+<rect x="690.0" y="250.0" width="200.0" height="60.0" fill="#151a21" rx="10.0" stroke="#7ee787" stroke-width="1.8"/>
+<text x="790.0" y="277.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Click</text>
+<text x="790.0" y="295.0" font-size="11" fill="#8b98a8" text-anchor="middle">送出左鍵點擊</text>
+<rect x="690.0" y="370.0" width="200.0" height="60.0" fill="#151a21" rx="10.0" stroke="#ef5350" stroke-width="1.8"/>
+<text x="790.0" y="397.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Aim</text>
+<text x="790.0" y="415.0" font-size="11" fill="#8b98a8" text-anchor="middle">右鍵按住，拖動改瞄準</text>
+<rect x="1010.0" y="370.0" width="190.0" height="60.0" fill="#151a21" rx="10.0" stroke="#ef5350" stroke-width="1.8"/>
+<text x="1105.0" y="397.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Assault</text>
+<text x="1105.0" y="415.0" font-size="11" fill="#8b98a8" text-anchor="middle">Aim 中送一次左鍵點擊</text>
+<line x1="210.0" y1="280.0" x2="328.0" y2="280.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="269.0" y="268.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">按下</text>
+<path d="M500,262 C570,240 600,170 688,162" stroke="#8b98a8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<text x="548.0" y="176.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">位移 ≥ 12 dp</text>
+<text x="548.0" y="192.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">或第二指落下</text>
+<line x1="500.0" y1="280.0" x2="688.0" y2="280.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="594.0" y="268.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">放開，位移 &lt; 12 dp</text>
+<path d="M500,298 C570,320 600,390 688,398" stroke="#8b98a8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<text x="540.0" y="372.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">不動滿 350 ms</text>
+<text x="540.0" y="388.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">（長按開火開啟時）</text>
+<path d="M135,310 C135,470 520,470 688,416" stroke="#8b98a8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<text x="330.0" y="462.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">開火模式不是 Off 時按下：跳過 Pending</text>
+<line x1="890.0" y1="392.0" x2="1008.0" y2="392.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="949.0" y="380.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">第二指點一下</text>
+<line x1="1008.0" y1="414.0" x2="892.0" y2="414.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="949.0" y="432.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">送完即回</text>
+<text x="910.0" y="152.0" font-size="11.5" fill="#c9d3de">離開：手指全部放開。</text>
+<text x="910.0" y="168.0" font-size="11.5" fill="#c9d3de">送中鍵放開，回 Idle。</text>
+<text x="910.0" y="278.0" font-size="11.5" fill="#c9d3de">送完立即回 Idle。</text>
+<text x="790.0" y="456.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">離開：該指放開，或開火鈕放開。</text>
+<text x="790.0" y="472.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">送右鍵放開，回 Idle。</text>
+<text x="40.0" y="560.0" font-size="15" fill="#e6edf3" font-weight="700">開火模式（開火鈕）</text>
+<rect x="60.0" y="610.0" width="130.0" height="56.0" fill="#151a21" rx="10.0" stroke="#35c2b0" stroke-width="1.8"/>
+<text x="125.0" y="643.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Off</text>
+<rect x="300.0" y="610.0" width="130.0" height="56.0" fill="#151a21" rx="10.0" stroke="#ef5350" stroke-width="1.8"/>
+<text x="365.0" y="635.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Hold</text>
+<text x="365.0" y="653.0" font-size="11" fill="#8b98a8" text-anchor="middle">按住中</text>
+<rect x="300.0" y="750.0" width="130.0" height="56.0" fill="#151a21" rx="10.0" stroke="#ef5350" stroke-width="1.8"/>
+<text x="365.0" y="775.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Latched</text>
+<text x="365.0" y="793.0" font-size="11" fill="#8b98a8" text-anchor="middle">鎖定</text>
+<line x1="190.0" y1="626.0" x2="298.0" y2="626.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="244.0" y="616.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">按下</text>
+<line x1="298.0" y1="652.0" x2="192.0" y2="652.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="244.0" y="672.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">放開：按超過 250 ms</text>
+<text x="244.0" y="688.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">或期間有瞄準</text>
+<line x1="365.0" y1="666.0" x2="365.0" y2="748.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="374.0" y="702.0" font-size="11.5" fill="#c9d3de">放開：250 ms 內</text>
+<text x="374.0" y="718.0" font-size="11.5" fill="#c9d3de">且期間沒有瞄準</text>
+<path d="M300,778 C170,778 125,740 125,668" stroke="#8b98a8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<text x="190.0" y="800.0" font-size="11.5" fill="#c9d3de" text-anchor="middle">再按一下</text>
+<text x="600.0" y="560.0" font-size="15" fill="#e6edf3" font-weight="700">覆蓋層模式</text>
+<rect x="600.0" y="650.0" width="150.0" height="56.0" fill="#151a21" rx="10.0" stroke="#35c2b0" stroke-width="1.8"/>
+<text x="675.0" y="675.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Normal</text>
+<text x="675.0" y="693.0" font-size="11" fill="#8b98a8" text-anchor="middle">依畫面顯示元件</text>
+<rect x="870.0" y="590.0" width="180.0" height="50.0" fill="#151a21" rx="10.0" stroke="#58a6ff" stroke-width="1.8"/>
+<text x="960.0" y="612.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Panel</text>
+<text x="960.0" y="630.0" font-size="11" fill="#8b98a8" text-anchor="middle">IPA、武器、動作表</text>
+<rect x="870.0" y="653.0" width="180.0" height="50.0" fill="#151a21" rx="10.0" stroke="#9aa7b5" stroke-width="1.8"/>
+<text x="960.0" y="675.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">SystemMenu</text>
+<text x="960.0" y="693.0" font-size="11" fill="#8b98a8" text-anchor="middle">暫停中</text>
+<rect x="870.0" y="716.0" width="180.0" height="50.0" fill="#151a21" rx="10.0" stroke="#7ee787" stroke-width="1.8"/>
+<text x="960.0" y="738.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">TextPrompt</text>
+<text x="960.0" y="756.0" font-size="11" fill="#8b98a8" text-anchor="middle">系統輸入對話框</text>
+<rect x="600.0" y="760.0" width="150.0" height="56.0" fill="#151a21" rx="10.0" stroke="#f2b134" stroke-width="1.8"/>
+<text x="675.0" y="785.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="700">Suspended</text>
+<text x="675.0" y="803.0" font-size="11" fill="#8b98a8" text-anchor="middle">沒有繪圖表面</text>
+<line x1="752.0" y1="664.0" x2="868.0" y2="618.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="868.0" y1="618.0" x2="752.0" y2="664.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="752.0" y1="678.0" x2="868.0" y2="678.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="868.0" y1="678.0" x2="752.0" y2="678.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="752.0" y1="692.0" x2="868.0" y2="738.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="868.0" y1="738.0" x2="752.0" y2="692.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="675.0" y1="708.0" x2="675.0" y2="758.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="675.0" y1="758.0" x2="675.0" y2="708.0" stroke="#8b98a8" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="684.0" y="738.0" font-size="11.5" fill="#c9d3de">切到背景 / 回前景</text>
+<text x="1062.0" y="612.0" font-size="11.5" fill="#c9d3de">進：面板鈕、長按武器</text>
+<text x="1062.0" y="628.0" font-size="11.5" fill="#c9d3de">出：點面板外</text>
+<text x="1062.0" y="674.0" font-size="11.5" fill="#c9d3de">進：☰、返回</text>
+<text x="1062.0" y="690.0" font-size="11.5" fill="#c9d3de">出：繼續</text>
+<text x="1062.0" y="737.0" font-size="11.5" fill="#c9d3de">進：✎ 輸入</text>
+<text x="1062.0" y="753.0" font-size="11.5" fill="#c9d3de">出：確定或取消</text>
+<text x="60.0" y="860.0" font-size="13" fill="#e6edf3">進入 Panel、SystemMenu、TextPrompt、Suspended 時，地圖區手勢強制回 Idle：按住中的右鍵與中鍵先放開，開火模式回 Off。</text>
+<text x="60.0" y="880.0" font-size="13" fill="#e6edf3">畫面切換（引擎回報的畫面代號改變）時同樣強制歸零，避免上一個畫面的按鍵狀態留到下一個畫面。</text>
+</svg>
