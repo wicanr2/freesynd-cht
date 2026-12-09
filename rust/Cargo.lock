@@ -616,6 +616,7 @@ name = "fs-engine"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "fs-opl",
  "fs-utils",
  "log",
  "png",
