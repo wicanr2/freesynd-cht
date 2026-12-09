@@ -244,3 +244,34 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 地區貼圖緩衝區、彈藥容量 0、沒有 logo、地區顏色找不到 | 未初始化讀取、除以 0、越界 | 補零、不畫彈藥條、右箭頭不做事、用黑色 |
 | 日誌 | `game.log` | `game.log` 另轉一份到 stderr |
 | 自動化 | 無 | `FSR_SCRIPT`（輸入腳本）、`FSR_FIXED_DT`、`FSR_SEED`、`FSR_SYND_DATA` 與 `FSR_DATA_DIR`（設了就不讀 `freesynd.ini`）、`FSR_PROFILE`（蓋過 `user.conf`） |
+
+## 遊戲層（fs-game 第二段）
+
+簡報、戰場、結算、小地圖與隊伍選取。
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| 沒有任務時的戰場、結算 | 解參考空指標 | `handle_before_show` 回傳 false |
+| kernel 事件 | 監聽回呼當下執行 | 每次 kernel 呼叫後取出 `Mission::events` 與 `Mission::sounds` 派送，小地圖先、選單後；處理中新推入的事件同一輪接著處理 |
+| 結算的研究完成事件 | `handleMissionEnd` 期間暫時登記監聽 | 結算後從 `ctrl.events` 取出 `ResearchEnded`，其餘丟棄 |
+| 簡報畫面的研究完成事件 | 沒有監聽者 | 取出後丟棄 |
+| 任務亂數 | 全域 `rand()` 加 thread_local mt19937（random_device 播種） | GameRng 移進任務、結算時收回；mt19937 由建構時的種子衍生 |
+| MapRenderer | 物件池與鏈結串列；左 Alt 畫路徑 | 每格一個 Vec，插入規則相同；沒有路徑除錯 |
+| Alt 點地圖 | printf | `log::debug!` |
+| `mission_->ped(slot)` 超出行人數 | 越界 | 視為不存在 |
+| 小地圖材質 | 地圖大於材質時越界寫入 | 只寫材質範圍內 |
+
+照搬的 C++ 行為：
+
+| 行為 | 影響 |
+|---|---|
+| 抓到敵方幹員時，`transferAgentToCryoChamber` 把小隊以外所有 `OG_DM_AGENT` 行人都招入，不檢查是否被說服或已死亡 | 任務結束時冷凍艙多出幹員 |
+| `check_leader` 選第一個可選、不是原隊長的欄位，不管該欄位有沒有被選取 | Ctrl 群組選取後的隊長可能不在選取中 |
+| `setIPAForAgent`、`centerMinimapOnLeader` 以欄位當行人索引 | 幹員欄位與行人索引不一致時指到別人 |
+| `scrollOnX` 與 `scrollOnY` 都捲動時，`change` 只取 y 的結果 | 斜向捲動的重繪判斷 |
+| 找游標目標時後找到的覆蓋先找到的；武器不更新射程判斷 | 游標形狀 |
+| F1 到 F4 得到索引 252 到 255 | 鍵位對應 |
+| `handleLeave` 不重設射擊、Tab 等狀態 | 回到戰場時狀態沿用 |
+| `checkNewWeaponFound` 在武器移回冷凍艙之後才檢查 | 永遠找不到新武器 |
+| 結算畫面的分隔線與 logo 沒有經過 `mapY` | HD 版面位置 |
+| 戰場小地圖的十字線初始座標在 viewport 外 | 第一個 tick 之前不畫 |
