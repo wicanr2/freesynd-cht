@@ -269,5 +269,7 @@ int dumpSounds(const std::string &outDir);
 int dumpKernelMissions(const std::string &dataDir, const std::string &outDir, FILE *log);
 int dumpKernelSurfaces(const std::string &dataDir, const std::string &outDir, FILE *log);
 int dumpKernelTicks(const std::string &dataDir, const std::string &outDir, FILE *log);
+int dumpKernelTicksAll(const std::string &dataDir, const std::string &outDir, FILE *log);
+int dumpKernelScenarios(const std::string &dataDir, const std::string &outDir, FILE *log);
 
 }  // namespace oracle

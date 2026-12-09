@@ -1,0 +1,24 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：第 32、34 關的 AnimWindow 0x24 不播放超出動畫表的消失動畫，與 Rust 版相同。只由
+rust/oracle/build-cpp.sh 套到 ~/syndicates/.rs-cache/cpp-oracle/src（git archive 6f34330 解開的副本），不改 C++ repo。
+
+- kernel/src/model/static.cpp：0x24 的窗戶以 1967 或 1968 為基準，消失動畫是基準加 8（1975 或 1976），HSTA 只有
+  1970 個動畫。原版照樣 play，AnimationManager::lastFrame 讀 firstFramePerAnim_ 之外（未定義行為），之後
+  handleAnimationEnded 依讀到的值輪播並呼叫 rand()，整個任務的 rand() 序列跟著改變。補丁在編號超出
+  getNumAnims() 時不呼叫 playedDisappearAnimation()，窗戶停在未播放的狀態（目前動畫 0、不前進），與 Rust 版
+  statics.rs 的處理相同。資料內的其他窗戶不受影響。
+
+--- a/kernel/src/model/static.cpp
++++ b/kernel/src/model/static.cpp
+@@ -218,7 +218,9 @@
+             // is of ped standing, but I will ignore it
+             // TODO : find a mission with this type of window to check if animation id is ok
+             AnimWindow *pWin = new AnimWindow(id, pMap, 1959 + 8 + ((gamdata->orientation & 0x40) >> 6));
+-            pWin->playedDisappearAnimation();
++            // 對拍補丁：消失動畫（基準 + 8）超出動畫表時不播放，與 Rust 版相同
++            if (static_cast<size_t>(1959 + 8 + ((gamdata->orientation & 0x40) >> 6) + 8) < g_AnimMgr.getNumAnims())
++                pWin->playedDisappearAnimation();
+             s = pWin;
+         }
+             break;

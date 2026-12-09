@@ -4,6 +4,8 @@
 //
 // kernel-missions.json：新遊戲狀態下逐關 MissionManager::loadMission(n)（含 setSurfaces），在 Mission::start 之前取樣。
 // kernel-ticks-missionNN.json：同樣載入後 start，不給玩家指令，以固定的 elapsed 反覆呼叫 Mission::handleTick。
+// kernel-ticks-all.json：同上，50 關各跑一條較稀疏取樣的軌跡，每個取樣點四類合成一個雜湊。
+// kernel-scenario-<名稱>.json：同上，另在指定 tick 對我方幹員下指令（rust/oracle/kernel-scenarios.txt），觸發戰鬥。
 //
 // 每個類別的欄位摘要文字與 rust/crates/fs-kernel/src/model/mission_dump.rs 逐字相同。文字含任務資料
 // （座標、群組、動畫編號），只算行數與 SHA-256，不寫進任何檔案。
@@ -49,6 +51,7 @@
 #include "fs-utils/io/file.h"
 #include "fs-utils/misc/timer.h"
 #include "fs-engine/appcontext.h"
+#include "fs-engine/events/event.h"
 #include "fs-engine/gfx/animationloader.h"
 #include "fs-engine/gfx/animationmanager.h"
 #include "fs-engine/gfx/tilemanager.h"
@@ -171,6 +174,28 @@ public:
             k = "DriveTrain(V" + optIdx(vehIdx(dt->pTrain_)) + ";" + tp(dt->dest_) + ")";
         } else if (auto *wt = dynamic_cast<WaitAction *>(a)) {
             k = wt->waitType_ == WaitAction::kWaitTime ? "Wait(time)" : "Wait(weapon)";
+        } else if (auto *fo = dynamic_cast<FollowAction *>(a)) {
+            k = "Follow(P" + optIdx(pedIdx(fo->pTarget_)) + ")";
+        } else if (auto *fs = dynamic_cast<FollowToShootAction *>(a)) {
+            k = "FollowToShoot(P" + optIdx(pedIdx(fs->pTarget_)) + ")";
+        } else if (auto *pd = dynamic_cast<PutdownWeaponAction *>(a)) {
+            k = fmt("PutdownWeapon(%u)", static_cast<unsigned>(pd->weaponIdx_));
+        } else if (auto *pu = dynamic_cast<PickupWeaponAction *>(a)) {
+            k = "PickupWeapon(W" + (pu->pWeapon_ ? std::to_string(pu->pWeapon_->id()) : std::string("-")) + ")";
+        } else if (auto *wb = dynamic_cast<WaitBeforeShootingAction *>(a)) {
+            k = "WaitBeforeShooting(P" + optIdx(pedIdx(wb->pTarget_)) + ")";
+        } else if (auto *fw = dynamic_cast<FireWeaponAction *>(a)) {
+            k = "FireWeapon(P" + optIdx(pedIdx(fw->pTarget_)) + ")";
+        } else if (dynamic_cast<FallDeadHitAction *>(a)) {
+            k = "Hit(FallDead)";
+        } else if (dynamic_cast<RecoilHitAction *>(a)) {
+            k = "Hit(Recoil)";
+        } else if (dynamic_cast<LaserHitAction *>(a)) {
+            k = "Hit(Laser)";
+        } else if (dynamic_cast<WalkBurnHitAction *>(a)) {
+            k = "Hit(WalkBurn)";
+        } else if (dynamic_cast<PersuadedHitAction *>(a)) {
+            k = "Hit(Persuaded)";
         } else {
             // Rust 以 Debug 格式輸出其他種類，無法逐字重現
             ++g_unmappedActions;
@@ -413,10 +438,10 @@ struct KernelWorld {
         }
         fs_eng::OriginalFilesAnimationLoader loader;
         loader.loadAnimations(anim);
-        // AnimWindow 0x24（第 32、34 關）播放編號 1975、1976 的動畫，HSTA 只有 1970 個，AnimationManager::lastFrame
-        // 讀 firstFramePerAnim_ 的尾端之外（未定義行為）。push_back 建出的向量容量大於大小，讀到的是容量內未初始化的部分，
-        // 結果隨 ORACLE_FILL 改變（0xAA 時越界當機）。這裡把容量內、大小之外的部分清成 0（不重新配置），
-        // 讓結果固定為「讀到 0」，與記憶體初值為 0 的執行相同。
+        // AnimWindow 0x24（第 32、34 關）的消失動畫編號 1975、1976 超出 HSTA 的 1970 個，原版照樣播放，
+        // AnimationManager::lastFrame 讀 firstFramePerAnim_ 的尾端之外（未定義行為）。對拍補丁
+        // patches/0002-oracle-animwindow-0x24.patch 讓它不播放（與 Rust 相同）。這裡另把容量內、大小之外的部分清成 0
+        // （不重新配置），萬一還有別處讀到表外，結果也固定為「讀到 0」，不隨 ORACLE_FILL 改變。
         const size_t n = anim.firstFramePerAnim_.size();
         if (anim.firstFramePerAnim_.capacity() <= 1976) {
             std::fprintf(stderr, "kernel：firstFramePerAnim_ 容量 %zu，編號 1976 在配置之外\n", anim.firstFramePerAnim_.capacity());
@@ -628,73 +653,534 @@ int dumpKernelSurfaces(const std::string &dataDir, const std::string &outDir, FI
 }
 
 // ---------------------------------------------------------------------------
-// kernel-ticks：載入第 n 關、start、不給玩家指令，以固定 elapsed 呼叫 handleTick，定期取樣。
+// 逐 tick 軌跡：kernel-ticks、kernel-ticks-all、kernel-scenarios 共用。
+//
+// 每條軌跡：新遊戲狀態、srand(種子)、oracleSeedMissionRng(種子)、loadMission(n, 1)、start，再登記 GameplayListeners
+// （遊戲 GameplayMenu 改 kernel 狀態的兩個事件處理）。
+// 第 t 個 tick（t 從 0 起）依序做：t > 0 時 handleTick(elapsed, elapsed)；執行排在 t 的情境指令；t 是取樣間隔的倍數時取樣。
+// 與 Rust 測試 crates/fs-kernel/src/mgr/tick_tests.rs 的 run_trace 逐步相同。
 // ---------------------------------------------------------------------------
-int dumpKernelTicks(const std::string &dataDir, const std::string &outDir, FILE *log) {
-    // 預設第 1、2、10 關；環境變數 ORACLE_KERNEL_TICK_MISSIONS（以逗號分隔的關卡編號）可另指
-    std::vector<int> missions = {1, 2, 10};
-    if (const char *env = std::getenv("ORACLE_KERNEL_TICK_MISSIONS")) {
-        missions.clear();
-        std::stringstream ss(env);
-        std::string item;
-        while (std::getline(ss, item, ',')) {
-            if (!item.empty()) missions.push_back(std::atoi(item.c_str()));
+namespace {
+
+constexpr uint32_t kTickElapsed = 40;  // handleTick(elapsed, diff) 兩個參數都用它
+
+// 情境指令（kernel-scenarios.txt 的一行 `<tick> <欄位|all> <動詞> [<參數>]`）
+struct ScenarioCmd {
+    int tick = 0;
+    int slot = -1;  // -1 表示小隊 4 欄依序
+    std::string verb;
+    int arg = 0;
+};
+
+struct Scenario {
+    std::string name;
+    int mission = 0;
+    int ticks = 0;
+    int interval = 0;
+    std::vector<ScenarioCmd> cmds;
+    std::string text;  // 本段原文（去掉行首尾空白與註解行，每行接 '\n'），其雜湊寫進對拍檔
+};
+
+std::string trim(const std::string &s) {
+    size_t b = s.find_first_not_of(" \t\r");
+    if (b == std::string::npos) return std::string();
+    size_t e = s.find_last_not_of(" \t\r");
+    return s.substr(b, e - b + 1);
+}
+
+// 讀情境檔。格式錯誤時丟例外。tick 欄可寫 `A-B/S`（A、A+S、…、不超過 B），展開後依 tick 穩定排序，
+// 同一 tick 的指令照檔案順序執行。
+std::vector<Scenario> parseScenarios(const std::string &path) {
+    std::ifstream in(path);
+    if (!in) throw std::runtime_error("讀不到情境檔 " + path);
+    std::vector<Scenario> out;
+    Scenario *cur = nullptr;
+    std::string raw;
+    int lineNo = 0;
+    static const std::set<std::string> kVerbs = {"give",   "select", "putdown",  "stop",  "shoot", "walk",
+                                                 "follow", "pickup", "entercar", "drive", "shootcar", "bring", "shootfeet"};
+    while (std::getline(in, raw)) {
+        ++lineNo;
+        std::string line = trim(raw);
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream ss(line);
+        std::string first;
+        ss >> first;
+        auto bad = [&](const char *why) {
+            return std::runtime_error(fmt("%s 第 %d 行：%s", path.c_str(), lineNo, why));
+        };
+        if (first == "scenario") {
+            if (cur) throw bad("上一段沒有 end");
+            out.emplace_back();
+            cur = &out.back();
+            if (!(ss >> cur->name >> cur->mission >> cur->ticks >> cur->interval) || cur->interval <= 0) throw bad("scenario 行格式");
+        } else if (first == "end") {
+            if (!cur) throw bad("end 前沒有 scenario");
+            cur->text += line + "\n";
+            std::stable_sort(cur->cmds.begin(), cur->cmds.end(),
+                             [](const ScenarioCmd &a, const ScenarioCmd &b) { return a.tick < b.tick; });
+            cur = nullptr;
+            continue;
+        } else {
+            if (!cur) throw bad("指令不在 scenario 段內");
+            ScenarioCmd c;
+            std::string slot;
+            if (!(ss >> slot >> c.verb)) throw bad("指令行格式");
+            c.slot = slot == "all" ? -1 : std::atoi(slot.c_str());
+            std::string arg;
+            if (ss >> arg) c.arg = static_cast<int>(std::strtol(arg.c_str(), nullptr, 0));
+            if (!kVerbs.count(c.verb)) throw bad("未知的動詞");
+            int from = 0, to = 0, step = 1;
+            if (std::sscanf(first.c_str(), "%d-%d/%d", &from, &to, &step) == 3) {
+                if (step <= 0 || to < from) throw bad("tick 範圍格式");
+            } else if (first.find_first_not_of("0123456789") == std::string::npos) {
+                from = to = std::atoi(first.c_str());
+            } else {
+                throw bad("tick 格式");
+            }
+            for (int t = from; t <= to; t += step) {
+                c.tick = t;
+                cur->cmds.push_back(c);
+            }
+        }
+        cur->text += line + "\n";
+    }
+    if (cur) throw std::runtime_error(path + "：最後一段沒有 end");
+    return out;
+}
+
+int64_t dist2(const WorldPoint &a, const WorldPoint &w) {
+    int64_t dx = w.x - a.x, dy = w.y - a.y, dz = w.z - a.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
+// 離 pAgent 最近、類型落在 typeMask 內的行人：不是我方幹員、活著、不在車上、沒被說服。
+// 距離為世界座標差的平方和（int64），相同時取索引小者。找不到回 nullptr。
+PedInstance *nearestPed(Mission *m, PedInstance *pAgent, int typeMask) {
+    WorldPoint a(pAgent->position());
+    PedInstance *best = nullptr;
+    int64_t bestDist = 0;
+    for (PedInstance *p : m->peds_) {
+        if (p == pAgent || p->isOurAgent() || p->isDead() || p->inVehicle() || p->isPersuaded()) continue;
+        if ((static_cast<int>(p->type()) & typeMask) == 0) continue;
+        int64_t d = dist2(a, WorldPoint(p->position()));
+        if (!best || d < bestDist) {
+            best = p;
+            bestDist = d;
         }
     }
-    static constexpr uint32_t kElapsed = 40;  // handleTick(elapsed, diff) 兩個參數都用它
-    static constexpr int kTicks = 600;
-    static constexpr int kInterval = 10;
+    return best;
+}
+
+// 離 pAgent 最近、還沒毀壞的車輛（onlyCars 時不含火車），相同時取索引小者。
+Vehicle *nearestVehicle(Mission *m, PedInstance *pAgent, bool onlyCars) {
+    WorldPoint a(pAgent->position());
+    Vehicle *best = nullptr;
+    int64_t bestDist = 0;
+    for (Vehicle *v : m->vehicles_) {
+        if (v->isDead() || (onlyCars && !v->isCar())) continue;
+        int64_t d = dist2(a, WorldPoint(v->position()));
+        if (!best || d < bestDist) {
+            best = v;
+            bestDist = d;
+        }
+    }
+    return best;
+}
+
+// 離 pAgent 最近的地上武器（weaponsOnGround_ 中沒有持有者、沒毀壞），相同時取清單中較前者。
+WeaponInstance *nearestGroundWeapon(Mission *m, PedInstance *pAgent) {
+    WorldPoint a(pAgent->position());
+    WeaponInstance *best = nullptr;
+    int64_t bestDist = 0;
+    for (WeaponInstance *w : m->weaponsOnGround_) {
+        if (w->hasOwner() || w->isDead()) continue;
+        int64_t d = dist2(a, WorldPoint(w->position()));
+        if (!best || d < bestDist) {
+            best = w;
+            bestDist = d;
+        }
+    }
+    return best;
+}
+
+// 瞄準點：物件位置再加半個高度，同 GameplayMenu::getAimedAt 對準物件時的算法。
+WorldPoint aimAt(MapObject *t) {
+    WorldPoint w(t->position());
+    w.z += t->sizeZ() >> 1;
+    return w;
+}
+
+// 第一把類型為 wt 的武器在 weapons_ 中的索引，沒有時 -1。
+int weaponIndexOfType(PedInstance *p, int wt) {
+    for (size_t i = 0; i < p->weapons_.size(); ++i) {
+        if (static_cast<int>(p->weapons_[i]->getClass()->getType()) == wt) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+// 一個指令。幹員已死、找不到對象時略過。玩家介面上的對應操作在 game/menus/squadselection.cpp。
+void execCmd(WeaponManager &weapons, Mission *m, const ScenarioCmd &c) {
+    std::vector<size_t> slots;
+    if (c.slot < 0) {
+        slots = {0, 1, 2, 3};
+    } else {
+        slots = {static_cast<size_t>(c.slot)};
+    }
+    for (size_t slot : slots) {
+        PedInstance *a = m->getSquad()->member(slot);
+        if (!a || a->isDead()) continue;
+        if (c.verb == "give") {
+            Weapon *cls = weapons.getWeapon(static_cast<Weapon::WeaponType>(c.arg));
+            if (!cls) continue;
+            WeaponInstance *wi = WeaponInstance::createInstance(cls);
+            a->addWeapon(wi);
+            wi->setOwner(a);
+        } else if (c.verb == "select") {
+            int i = weaponIndexOfType(a, c.arg);
+            if (i >= 0) a->selectWeapon(a->weapons_[static_cast<size_t>(i)]);
+        } else if (c.verb == "putdown") {
+            int i = weaponIndexOfType(a, c.arg);
+            if (i >= 0) a->addActionPutdown(static_cast<uint8_t>(i), false);
+        } else if (c.verb == "stop") {
+            a->stopShooting();
+        } else if (c.verb == "pickup") {
+            // SquadSelection::pickupWeapon
+            WeaponInstance *w = nearestGroundWeapon(m, a);
+            if (w && a->numWeapons() < WeaponHolder::kMaxHoldedWeapons) a->addMovementAction(a->createActionPickup(w), false);
+        } else if (c.verb == "entercar") {
+            // SquadSelection::enterOrLeaveVehicle 的上車分支
+            Vehicle *v = nearestVehicle(m, a, true);
+            if (v && !a->inVehicle()) {
+                a->addMovementAction(a->createActionEnterVehicle(v), false);
+                a->informPersuadedToEnterVehicle(v);
+            }
+        } else if (c.verb == "drive") {
+            // SquadSelection::moveTo 的駕駛分支，目的地為最近的符合行人
+            Vehicle *v = a->inVehicle();
+            PedInstance *t = nearestPed(m, a, c.arg);
+            if (!v || !v->isCar() || !t) continue;
+            GenericCar *pCar = dynamic_cast<GenericCar *>(v);
+            if (!pCar || !pCar->isDriver(a)) continue;
+            const TilePoint &mapPt = t->position();
+            int stx = (mapPt.tx * 256 + mapPt.ox + 128 * (v->tileZ() - 1)) / 256;
+            int sty = (mapPt.ty * 256 + mapPt.oy + 128 * (v->tileZ() - 1)) / 256;
+            a->addActionDriveVehicle(pCar, TilePoint(stx, sty, 0, 128, 128), false);
+        } else if (c.verb == "shootcar") {
+            Vehicle *v = nearestVehicle(m, a, false);
+            if (v) a->addActionShootAt(aimAt(v));
+        } else {
+            PedInstance *t = nearestPed(m, a, c.arg);
+            if (!t) continue;
+            if (c.verb == "shoot") {
+                a->addActionShootAt(aimAt(t));
+            } else if (c.verb == "shootfeet") {
+                // 瞄準腳底（行人位置本身，與 sim_tests 單元測試的瞄準點相同）
+                a->addActionShootAt(WorldPoint(t->position()));
+            } else if (c.verb == "bring") {
+                // 把對象移到幹員 x 方向隔一格（同 tz 與格內位移，世界座標差 256）
+                TilePoint p = a->position();
+                p.tx += 1;
+                t->setPosition(p);
+            } else if (c.verb == "walk") {
+                a->addActionWalk(t->position(), false);
+            } else if (c.verb == "follow") {
+                a->addActionFollowPed(t);
+            }
+        }
+    }
+}
+
+// 全部武器（地上的、身上的）以 id 為鍵的彈藥量
+std::map<uint16_t, int> ammoSnapshot(Mission *m) {
+    std::map<uint16_t, int> r;
+    for (WeaponInstance *w : m->weaponsOnGround_) r[w->id()] = w->ammo_remaining_;
+    for (PedInstance *p : m->peds_) {
+        for (WeaponInstance *w : p->weapons_) r[w->id()] = w->ammo_remaining_;
+    }
+    return r;
+}
+
+struct TraceSpec {
+    std::string prefix;  // 除錯文字檔的檔名字首
+    int mission = 0;
+    uint32_t seed = 0;
+    int ticks = 0;
+    int interval = 0;
+    bool combined = false;  // 每個取樣點四類合成一個值（kernel-ticks-all）
+    const std::vector<ScenarioCmd> *cmds = nullptr;
+};
+
+struct TraceResult {
+    std::vector<std::pair<std::string, std::string>> samples;
+    // 軌跡結束時的統計：死亡、受傷未死、被說服的行人數，全部武器減少的彈藥合計，期間新建的 sfx 數，
+    // MissionStats 的我方射擊與命中數。Rust 測試算同樣的值比對。
+    std::string summary;
+    Mission *mission = nullptr;
+};
+
+// 遊戲的 GameplayMenu 在任務期間收聽的事件中，會改 kernel 狀態的兩個處理函式，照 game/menus/gameplaymenu.cpp 逐行抄。
+// Rust 版把這兩段放在 kernel 內（ped_fire_shooting_weapon_selected、全隊陣亡時 end_with_status），所以對拍時 C++ 端
+// 也要有。只改介面的部分（updateSelectionForDeadAgent、音效）不抄。GameplayMenu 在 start 之後的 handleShow 才登記。
+class GameplayListeners {
+public:
+    explicit GameplayListeners(Mission *m) : m_(m) {
+        weaponSelected_ = EventManager::listen<ShootingWeaponSelectedEvent>(this, &GameplayListeners::onShootingWeaponSelected);
+        agentDied_ = EventManager::listen<AgentDiedEvent>(this, &GameplayListeners::onAgentDied);
+    }
+    ~GameplayListeners() {
+        EventManager::remove_listener(weaponSelected_);
+        EventManager::remove_listener(agentDied_);
+    }
+    GameplayListeners(const GameplayListeners &) = delete;
+    GameplayListeners &operator=(const GameplayListeners &) = delete;
+
+private:
+    // GameplayMenu::onShootingWeaponSelectedEvent
+    void onShootingWeaponSelected(ShootingWeaponSelectedEvent *pEvt) {
+        PedInstance *pPedSource = pEvt->pPed;
+        if (pEvt->isSelected) {
+            m_->addArmedPed(pPedSource);
+            for (size_t i = 0; i < m_->numPeds(); i++) {
+                PedInstance *pPed = m_->ped(i);
+                if (pPed != pPedSource) pPed->behaviour().handleBehaviourEvent(Behaviour::kBehvEvtWeaponOut, pPedSource);
+            }
+        } else {
+            m_->removeArmedPed(pPedSource);
+            for (size_t i = 0; i < m_->numPeds(); i++) {
+                PedInstance *pPed = m_->ped(i);
+                if (pPed != pPedSource) pPed->behaviour().handleBehaviourEvent(Behaviour::kBehvEvtWeaponCleared, pPedSource);
+            }
+        }
+    }
+
+    // GameplayMenu::onAgentDiedEvent 的任務結束判斷
+    void onAgentDied([[maybe_unused]] AgentDiedEvent *pEvt) {
+        if (m_->getSquad()->isAllDead()) m_->endWithStatus(Mission::kMissionStatusFailed);
+    }
+
+    Mission *m_;
+    ListenerHandle weaponSelected_;
+    ListenerHandle agentDied_;
+};
+
+TraceResult runTrace(KernelWorld &world, const TraceSpec &spec) {
+    TraceResult res;
+    Mission *m = world.load(spec.mission, spec.seed, spec.seed);
+    if (!m) throw std::runtime_error(fmt("第 %d 關載入失敗", spec.mission));
+    m->start(world.weapons);
+    GameplayListeners listeners(m);
+    res.mission = m;
+    const uint16_t sfxStart = SFXObject::sfxIdCnt;
+    int64_t ammoUsed = 0;
+    size_t nextCmd = 0;
+    for (int t = 0; t <= spec.ticks; ++t) {
+        if (t > 0) {
+            std::map<uint16_t, int> before = ammoSnapshot(m);
+            m->handleTick(kTickElapsed, kTickElapsed);
+            for (const auto &[id, ammo] : ammoSnapshot(m)) {
+                auto it = before.find(id);
+                if (it != before.end() && it->second > ammo) ammoUsed += it->second - ammo;
+            }
+        }
+        if (spec.cmds) {
+            while (nextCmd < spec.cmds->size() && (*spec.cmds)[nextCmd].tick <= t) {
+                if ((*spec.cmds)[nextCmd].tick == t) execCmd(world.weapons, m, (*spec.cmds)[nextCmd]);
+                ++nextCmd;
+            }
+        }
+        if (t % spec.interval != 0) continue;
+        Dumper d(m);
+        std::string all;
+        std::vector<std::string> counts;
+        for (const char *c : kTickCategories) {
+            const std::string text = d.category(c);
+            writeDebugText(fmt("%s.tick%03d.%s.txt", spec.prefix.c_str(), t, c), text);
+            if (spec.combined) {
+                all += text;
+                counts.push_back(std::to_string(std::count(text.begin(), text.end(), '\n')));
+            } else {
+                res.samples.emplace_back(fmt("tick%03d.%s", t, c), linesHash(text));
+            }
+        }
+        if (spec.combined) {
+            res.samples.emplace_back(fmt("tick%03d", t),
+                                     list(counts) + ":" + sha256Hex(reinterpret_cast<const uint8_t *>(all.data()), all.size()));
+        }
+    }
+    size_t dead = 0, hurt = 0, persuaded = 0;
+    for (PedInstance *p : m->peds_) {
+        if (p->isDead()) {
+            ++dead;
+        } else if (p->health_ < p->start_health_) {
+            ++hurt;
+        }
+        if (p->isPersuaded()) ++persuaded;
+    }
+    res.summary = fmt("dead=%zu hurt=%zu persuaded=%zu ammo=%lld sfx=%u shots=%d hits=%d", dead, hurt, persuaded,
+                      static_cast<long long>(ammoUsed), static_cast<unsigned>(static_cast<uint16_t>(SFXObject::sfxIdCnt - sfxStart)),
+                      m->stats_.nbOfShots_, m->stats_.nbOfHits_);
+    return res;
+}
+
+// 環境變數的整數值，沒設時回傳 def
+int envInt(const char *name, int def) {
+    const char *v = std::getenv(name);
+    return v ? static_cast<int>(std::strtol(v, nullptr, 0)) : def;
+}
+
+std::vector<int> envMissions(const char *name, std::vector<int> def) {
+    const char *env = std::getenv(name);
+    if (!env) return def;
+    std::vector<int> out;
+    std::stringstream ss(env);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+        if (!item.empty()) out.push_back(std::atoi(item.c_str()));
+    }
+    return out;
+}
+
+void logTrace(FILE *log, const char *what, const TraceSpec &spec, const TraceResult &r) {
+    Mission *m = r.mission;
+    std::fprintf(log, "%s：rand 種子 %u、mt19937 種子 %u、elapsed=diff=%u、%d tick、每 %d tick 取樣；"
+                 "結束時任務 %s，行人 %zu，地上武器 %zu，sfx %zu，飛行物 %zu；%s；未對應的動作種類 %d\n",
+                 what, spec.seed, spec.seed, kTickElapsed, spec.ticks, spec.interval, missionStatusName(m), m->numPeds(),
+                 m->numWeaponsOnGround(), m->numSfxObjects(), m->projectileShots_.size(), r.summary.c_str(), g_unmappedActions);
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// kernel-ticks：第 1、2、10 關各 600 tick，每 10 tick 取樣四類。
+// ---------------------------------------------------------------------------
+int dumpKernelTicks(const std::string &dataDir, const std::string &outDir, FILE *log) {
+    // 環境變數 ORACLE_KERNEL_TICK_MISSIONS（以逗號分隔的關卡編號）可另指關卡，ORACLE_KERNEL_TICK_SEED 可改成固定種子
+    // （只供實驗，expected/ 一律用預設）
+    const std::vector<int> missions = envMissions("ORACLE_KERNEL_TICK_MISSIONS", {1, 2, 10});
+    const char *seedEnv = std::getenv("ORACLE_KERNEL_TICK_SEED");
 
     StdoutToFile redirect(outDir + "/kernel-lib.log");
     KernelWorld world;
     if (!world.init(dataDir, freesyndDataDir(), outDir + "/kernel-work")) return 1;
 
-    // 種子預設為關卡編號（rand() 與 mt19937 相同）；環境變數 ORACLE_KERNEL_TICK_SEED 可改成固定值，只供實驗，
-    // expected/ 一律用預設。
-    const char *seedEnv = std::getenv("ORACLE_KERNEL_TICK_SEED");
-
     int rc = 0;
     for (int n : missions) {
         g_unmappedActions = 0;
-        const uint32_t seed = seedEnv ? static_cast<uint32_t>(std::strtoul(seedEnv, nullptr, 0)) : static_cast<uint32_t>(n);
-        Mission *m = world.load(n, seed, seed);
-        if (!m) {
-            std::fprintf(stderr, "kernel-ticks：第 %d 關載入失敗\n", n);
-            return 1;
-        }
-        m->start(world.weapons);
+        TraceSpec spec;
+        spec.prefix = fmt("mission%02d", n);
+        spec.mission = n;
+        spec.seed = seedEnv ? static_cast<uint32_t>(std::strtoul(seedEnv, nullptr, 0)) : static_cast<uint32_t>(n);
+        spec.ticks = 600;
+        spec.interval = 10;
+        TraceResult r = runTrace(world, spec);
 
         JsonObject json;
         json.addInt("mission", n);
-        json.addInt("seed_rand", seed);
-        json.addInt("seed_mt", seed);
-        json.addInt("elapsed", kElapsed);
-        json.addInt("diff", kElapsed);
-        json.addInt("ticks", kTicks);
-        json.addInt("interval", kInterval);
-        auto sample = [&](int tick) {
-            Dumper d(m);
-            for (const char *c : kTickCategories) {
-                const std::string text = d.category(c);
-                writeDebugText(fmt("mission%02d.tick%03d.%s.txt", n, tick, c), text);
-                json.addString(fmt("tick%03d.%s", tick, c), linesHash(text));
-            }
-        };
-        sample(0);
-        for (int t = 1; t <= kTicks; ++t) {
-            m->handleTick(kElapsed, kElapsed);
-            if (t % kInterval == 0) sample(t);
-        }
+        json.addInt("seed_rand", spec.seed);
+        json.addInt("seed_mt", spec.seed);
+        json.addInt("elapsed", kTickElapsed);
+        json.addInt("diff", kTickElapsed);
+        json.addInt("ticks", spec.ticks);
+        json.addInt("interval", spec.interval);
+        for (auto &[k, v] : r.samples) json.addString(k, v);
+        json.addString("summary", r.summary);
         if (!json.write(fmt("%s/kernel-ticks-mission%02d.json", outDir.c_str(), n))) return 1;
+        logTrace(log, fmt("kernel-ticks mission%02d", n).c_str(), spec, r);
+        if (g_unmappedActions != 0) rc = 1;
+    }
+    world.missions.destroyMission();
+    return rc;
+}
 
-        size_t dead = 0, onGround = m->numWeaponsOnGround();
-        for (PedInstance *p : m->peds_) {
-            if (p->isDead()) ++dead;
-        }
-        std::fprintf(log, "kernel-ticks mission%02d：rand 種子 %u、mt19937 種子 %u、elapsed=diff=%u、%d tick、每 %d tick 取樣；"
-                     "結束時任務 %s，行人 %zu（死亡 %zu），地上武器 %zu，sfx %zu，飛行物 %zu；未對應的動作種類 %d\n",
-                     n, seed, seed, kElapsed, kTicks, kInterval, missionStatusName(m), m->numPeds(), dead, onGround,
-                     m->numSfxObjects(), m->projectileShots_.size(), g_unmappedActions);
+// ---------------------------------------------------------------------------
+// kernel-ticks-all：50 關各一條軌跡（預設 600 tick、每 20 tick 取樣），每個取樣點四類合成一個值，寫在同一個檔。
+// ---------------------------------------------------------------------------
+int dumpKernelTicksAll(const std::string &dataDir, const std::string &outDir, FILE *log) {
+    std::vector<int> all;
+    for (int n = 1; n <= 50; ++n) all.push_back(n);
+    // 除錯用：ORACLE_KERNEL_ALL_MISSIONS、ORACLE_KERNEL_ALL_TICKS、ORACLE_KERNEL_ALL_INTERVAL 可改關卡、長度與間隔
+    const std::vector<int> missions = envMissions("ORACLE_KERNEL_ALL_MISSIONS", all);
+    const int ticks = envInt("ORACLE_KERNEL_ALL_TICKS", 600);
+    const int interval = envInt("ORACLE_KERNEL_ALL_INTERVAL", 20);
+
+    StdoutToFile redirect(outDir + "/kernel-lib.log");
+    KernelWorld world;
+    if (!world.init(dataDir, freesyndDataDir(), outDir + "/kernel-work")) return 1;
+
+    JsonObject json;
+    {
+        std::vector<std::string> ms;
+        for (int n : missions) ms.push_back(std::to_string(n));
+        json.addString("missions", list(ms));
+    }
+    json.addInt("elapsed", kTickElapsed);
+    json.addInt("diff", kTickElapsed);
+    json.addInt("ticks", ticks);
+    json.addInt("interval", interval);
+    int rc = 0;
+    for (int n : missions) {
+        g_unmappedActions = 0;
+        TraceSpec spec;
+        spec.prefix = fmt("all-mission%02d", n);
+        spec.mission = n;
+        spec.seed = static_cast<uint32_t>(n);
+        spec.ticks = ticks;
+        spec.interval = interval;
+        spec.combined = true;
+        TraceResult r = runTrace(world, spec);
+        for (auto &[k, v] : r.samples) json.addString(fmt("mission%02d.%s", n, k.c_str()), v);
+        json.addString(fmt("mission%02d.summary", n), r.summary);
+        logTrace(log, fmt("kernel-ticks-all mission%02d", n).c_str(), spec, r);
+        if (g_unmappedActions != 0) rc = 1;
+    }
+    world.missions.destroyMission();
+    if (!json.write(outDir + "/kernel-ticks-all.json")) return 1;
+    return rc;
+}
+
+// ---------------------------------------------------------------------------
+// kernel-scenarios：情境檔（ORACLE_KERNEL_SCENARIOS，預設 /oracle/kernel-scenarios.txt）的每段各一條軌跡，
+// 每段寫一個 kernel-scenario-<名稱>.json。
+// ---------------------------------------------------------------------------
+int dumpKernelScenarios(const std::string &dataDir, const std::string &outDir, FILE *log) {
+    const char *path = std::getenv("ORACLE_KERNEL_SCENARIOS");
+    const std::vector<Scenario> scenarios = parseScenarios(path ? path : "/oracle/kernel-scenarios.txt");
+    // 除錯用：ORACLE_KERNEL_SCENARIO_ONLY 只跑指定名稱，ORACLE_KERNEL_SCENARIO_INTERVAL 改取樣間隔
+    const char *only = std::getenv("ORACLE_KERNEL_SCENARIO_ONLY");
+    const int intervalOverride = envInt("ORACLE_KERNEL_SCENARIO_INTERVAL", 0);
+
+    StdoutToFile redirect(outDir + "/kernel-lib.log");
+    KernelWorld world;
+    if (!world.init(dataDir, freesyndDataDir(), outDir + "/kernel-work")) return 1;
+
+    int rc = 0;
+    for (const Scenario &sc : scenarios) {
+        if (only && sc.name != only) continue;
+        g_unmappedActions = 0;
+        TraceSpec spec;
+        spec.prefix = "scenario-" + sc.name;
+        spec.mission = sc.mission;
+        spec.seed = static_cast<uint32_t>(sc.mission);
+        spec.ticks = sc.ticks;
+        spec.interval = intervalOverride > 0 ? intervalOverride : sc.interval;
+        spec.cmds = &sc.cmds;
+        TraceResult r = runTrace(world, spec);
+
+        JsonObject json;
+        json.addString("scenario", sc.name);
+        json.addString("scenario_sha256", sha256Hex(reinterpret_cast<const uint8_t *>(sc.text.data()), sc.text.size()));
+        json.addInt("mission", sc.mission);
+        json.addInt("seed_rand", spec.seed);
+        json.addInt("seed_mt", spec.seed);
+        json.addInt("elapsed", kTickElapsed);
+        json.addInt("diff", kTickElapsed);
+        json.addInt("ticks", spec.ticks);
+        json.addInt("interval", spec.interval);
+        for (auto &[k, v] : r.samples) json.addString(k, v);
+        json.addString("summary", r.summary);
+        if (!json.write(fmt("%s/kernel-scenario-%s.json", outDir.c_str(), sc.name.c_str()))) return 1;
+        logTrace(log, ("kernel-scenario " + sc.name).c_str(), spec, r);
         if (g_unmappedActions != 0) rc = 1;
     }
     world.missions.destroyMission();

@@ -103,6 +103,65 @@ kernel-surfaces：50 關，可走點合計 415707
 50 128x96x13 walkable=10121 nodes=00=149305,08=2070,20=317,40=1,48=8051
 mtsurfaces 合計 00=6603012,01=10095,02=8539,03=8639,04=11956,05=786356,06=18165,07=17021,08=28474,09=16609,0a=146413,0b=9156,0c=51310,0d=240570,0e=5207,0f=25421,10=128,11=113,12=16
 mdpoints 合計 00=7561209,08=49655,20=10110,40=174,48=366052
-kernel-ticks mission01：rand 種子 1、mt19937 種子 1、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 10（死亡 0），地上武器 0，sfx 8，飛行物 0；未對應的動作種類 0
-kernel-ticks mission02：rand 種子 2、mt19937 種子 2、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 219（死亡 0），地上武器 0，sfx 8，飛行物 0；未對應的動作種類 0
-kernel-ticks mission10：rand 種子 10、mt19937 種子 10、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 132（死亡 0），地上武器 0，sfx 8，飛行物 0；未對應的動作種類 0
+kernel-ticks mission01：rand 種子 1、mt19937 種子 1、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 10，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks mission02：rand 種子 2、mt19937 種子 2、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 219，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks mission10：rand 種子 10、mt19937 種子 10、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 132，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission01：rand 種子 1、mt19937 種子 1、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 10，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission02：rand 種子 2、mt19937 種子 2、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 219，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission03：rand 種子 3、mt19937 種子 3、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 224，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission04：rand 種子 4、mt19937 種子 4、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 107，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission05：rand 種子 5、mt19937 種子 5、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 151，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission06：rand 種子 6、mt19937 種子 6、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 150，地上武器 2，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission07：rand 種子 7、mt19937 種子 7、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 147，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission08：rand 種子 8、mt19937 種子 8、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 82，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission09：rand 種子 9、mt19937 種子 9、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 226，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission10：rand 種子 10、mt19937 種子 10、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 132，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission11：rand 種子 11、mt19937 種子 11、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 195，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission12：rand 種子 12、mt19937 種子 12、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 74，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission13：rand 種子 13、mt19937 種子 13、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 48，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission14：rand 種子 14、mt19937 種子 14、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 98，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission15：rand 種子 15、mt19937 種子 15、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 57，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission16：rand 種子 16、mt19937 種子 16、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 66，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission17：rand 種子 17、mt19937 種子 17、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 22，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission18：rand 種子 18、mt19937 種子 18、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 74，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission19：rand 種子 19、mt19937 種子 19、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 133，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission20：rand 種子 20、mt19937 種子 20、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 38，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission21：rand 種子 21、mt19937 種子 21、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 93，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission22：rand 種子 22、mt19937 種子 22、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 158，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission23：rand 種子 23、mt19937 種子 23、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 57，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission24：rand 種子 24、mt19937 種子 24、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 172，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission25：rand 種子 25、mt19937 種子 25、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 117，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission26：rand 種子 26、mt19937 種子 26、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 56，地上武器 2，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission27：rand 種子 27、mt19937 種子 27、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 189，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission28：rand 種子 28、mt19937 種子 28、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 225，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission29：rand 種子 29、mt19937 種子 29、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 169，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission30：rand 種子 30、mt19937 種子 30、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 204，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission31：rand 種子 31、mt19937 種子 31、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 57，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission32：rand 種子 32、mt19937 種子 32、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 209，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission33：rand 種子 33、mt19937 種子 33、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 182，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission34：rand 種子 34、mt19937 種子 34、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 218，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission35：rand 種子 35、mt19937 種子 35、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 162，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission36：rand 種子 36、mt19937 種子 36、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 165，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission37：rand 種子 37、mt19937 種子 37、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 69，地上武器 1，sfx 14，飛行物 0；dead=0 hurt=5 persuaded=0 ammo=28 sfx=43 shots=24 hits=19；未對應的動作種類 0
+kernel-ticks-all mission38：rand 種子 38、mt19937 種子 38、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 92，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission39：rand 種子 39、mt19937 種子 39、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 224，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission40：rand 種子 40、mt19937 種子 40、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 112，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission41：rand 種子 41、mt19937 種子 41、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 109，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission42：rand 種子 42、mt19937 種子 42、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 96，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission43：rand 種子 43、mt19937 種子 43、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 177，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission44：rand 種子 44、mt19937 種子 44、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 219，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission45：rand 種子 45、mt19937 種子 45、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 142，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission46：rand 種子 46、mt19937 種子 46、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 95，地上武器 1，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission47：rand 種子 47、mt19937 種子 47、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 197，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission48：rand 種子 48、mt19937 種子 48、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 112，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission49：rand 種子 49、mt19937 種子 49、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 145，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-ticks-all mission50：rand 種子 50、mt19937 種子 50、elapsed=diff=40、600 tick、每 20 tick 取樣；結束時任務 running，行人 250，地上武器 0，sfx 8，飛行物 0；dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0；未對應的動作種類 0
+kernel-scenario m01-pistol：rand 種子 1、mt19937 種子 1、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 10，地上武器 2，sfx 8，飛行物 0；dead=1 hurt=0 persuaded=0 ammo=52 sfx=52 shots=52 hits=2；未對應的動作種類 0
+kernel-scenario m02-agents：rand 種子 2、mt19937 種子 2、elapsed=diff=40、800 tick、每 10 tick 取樣；結束時任務 running，行人 219，地上武器 1，sfx 8，飛行物 0；dead=1 hurt=5 persuaded=0 ammo=58 sfx=68 shots=52 hits=13；未對應的動作種類 0
+kernel-scenario m03-weapons：rand 種子 3、mt19937 種子 3、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 224，地上武器 0，sfx 8，飛行物 0；dead=3 hurt=0 persuaded=0 ammo=139 sfx=62 shots=30 hits=5；未對應的動作種類 0
+kernel-scenario m05-explosive：rand 種子 5、mt19937 種子 5、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 151，地上武器 3，sfx 8，飛行物 0；dead=5 hurt=0 persuaded=0 ammo=14 sfx=311 shots=14 hits=12；未對應的動作種類 0
+kernel-scenario m09-persuade：rand 種子 9、mt19937 種子 9、elapsed=diff=40、1000 tick、每 10 tick 取樣；結束時任務 running，行人 226，地上武器 0，sfx 22，飛行物 0；dead=4 hurt=0 persuaded=5 ammo=50 sfx=50 shots=20 hits=8；未對應的動作種類 0
+kernel-scenario m15-vehicles：rand 種子 15、mt19937 種子 15、elapsed=diff=40、800 tick、每 10 tick 取樣；結束時任務 running，行人 57，地上武器 1，sfx 10，飛行物 0；dead=6 hurt=0 persuaded=0 ammo=48 sfx=389 shots=25 hits=4；未對應的動作種類 0
+kernel-scenario m02-support：rand 種子 2、mt19937 種子 2、elapsed=diff=40、800 tick、每 10 tick 取樣；結束時任務 running，行人 219，地上武器 1，sfx 15，飛行物 0；dead=1 hurt=4 persuaded=0 ammo=245 sfx=74 shots=36 hits=16；未對應的動作種類 0
+kernel-scenario m03-shotgun-aim：rand 種子 3、mt19937 種子 3、elapsed=diff=40、400 tick、每 10 tick 取樣；結束時任務 running，行人 224，地上武器 0，sfx 8，飛行物 0；dead=12 hurt=0 persuaded=0 ammo=12 sfx=72 shots=12 hits=12；未對應的動作種類 0
+kernel-scenario m03-shotgun-feet：rand 種子 3、mt19937 種子 3、elapsed=diff=40、400 tick、每 10 tick 取樣；結束時任務 running，行人 224，地上武器 0，sfx 8，飛行物 0；dead=8 hurt=0 persuaded=0 ammo=12 sfx=72 shots=12 hits=8；未對應的動作種類 0
