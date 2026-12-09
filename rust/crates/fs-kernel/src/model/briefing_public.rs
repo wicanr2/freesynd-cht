@@ -20,20 +20,17 @@ const FNV_PRIME: u64 = 0x0100_0000_01b3;
 
 /// 第 n 關（1 到 50）的公開譯文表 JSON。
 fn public_json(n: u32) -> Option<&'static str> {
-    macro_rules! table {
+    macro_rules! tables {
         ($($i:literal),*) => {
-            match n {
-                $($i => Some(include_str!(concat!(
-                    env!("CARGO_MANIFEST_DIR"), "/../../../translations_public/miss", stringify!($i), ".json"
-                ))),)*
-                _ => None,
-            }
+            [$(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../translations_public/miss", $i, ".json"))),*]
         };
     }
-    table!(
-        01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
-        27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
-    )
+    const TABLES: [&str; 50] = tables!(
+        "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18",
+        "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36",
+        "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"
+    );
+    TABLES.get(usize::try_from(n).ok()?.checked_sub(1)?).copied()
 }
 
 /// FNV-1a 64 位元雜湊。
@@ -99,11 +96,11 @@ pub fn build_zh_briefing(n: u32, raw_dat: &[u8]) -> Option<String> {
     out.push("|".to_owned());
     out.extend(cost_lines(&en[1]).map(str::to_owned));
     out.push("|".to_owned());
-    for i in 2..6 {
-        if en[i].trim_matches(py_isspace).is_empty() {
+    for (i, sec) in en.iter().enumerate().skip(2) {
+        if sec.trim_matches(py_isspace).is_empty() {
             continue;
         }
-        out.push(lut.get(&hash_en(&en[i])).cloned().unwrap_or_else(|| "（未翻譯 / untranslated）".to_owned()));
+        out.push(lut.get(&hash_en(sec)).cloned().unwrap_or_else(|| "（未翻譯 / untranslated）".to_owned()));
         if i != 5 {
             out.push("|".to_owned());
         }
@@ -130,6 +127,7 @@ mod tests {
             assert!(!lut.is_empty(), "miss{n:02}");
         }
         assert!(public_json(51).is_none());
+        assert!(public_json(0).is_none());
     }
 
     #[test]
