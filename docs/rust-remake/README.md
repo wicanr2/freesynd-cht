@@ -45,9 +45,9 @@
 |---|---|
 | 工程 | `cargo test`、`cargo clippy -D warnings`、四平台建置 |
 | 資料解碼 | C++ 參考版加 dump 工具輸出解碼結果的雜湊，Rust 測試對同一份玩家資料比對 |
-| 畫面 | 兩邊輸出邏輯畫布，逐像素比對。C++ 從 Xvfb 截 2× 視窗再降取樣，Rust 直接存畫布 |
+| 畫面 | 兩邊輸出邏輯畫布，逐像素比對。選單：C++ 以實際時間執行，從 Xvfb 截 2× 視窗再降取樣（`rust/oracle/menu-pixels.sh`）。戰場與完整玩家路徑：兩邊讀同一份輸入腳本、以虛擬時鐘逐幀推進，C++ 由對拍補丁讀回遊戲貼圖（`rust/oracle/gameplay-pixels.sh`） |
 | 模擬 | 固定種子，重現 glibc `random()` 與 libstdc++ 的 mt19937／`uniform_int_distribution`，逐 tick 比對任務狀態摘要 |
-| 玩家路徑 | 主選單、簡報、隊伍選擇、戰場、結算、存讀檔 |
+| 玩家路徑 | 主選單、簡報、隊伍選擇、戰場、結算、存讀檔，`rust/tests/play/` 的 01 到 07 共 100 張畫面與 C++ 逐像素相同 |
 | 平台 | Linux 與 Windows（Wine）的封包畫布與開發版逐像素比對；macOS 以 osxcross 交叉編譯並做 Mach-O 靜態檢查，功能待 Mac 實機；Android 做 APK 靜態檢查與桌面觸控模擬，模擬器與真機待做。細節見 [platforms.md](platforms.md) |
 
 ## 分期

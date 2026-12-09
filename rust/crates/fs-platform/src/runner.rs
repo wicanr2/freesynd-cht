@@ -42,6 +42,10 @@
 //!
 //! 滑鼠座標一律是邏輯畫布座標（640 × 400、480 或 768，與顯示設定檔相同），不是視窗像素。
 //!
+//! 有腳本時輸入只來自腳本：視窗的滑鼠、鍵盤、文字輸入與觸控事件都不送進遊戲，畫面不受 Xvfb 指標位置等執行環境影響。
+//! 游標從畫布中央開始，遊戲呼叫 `warp_mouse_to`、`warp_mouse_to_center` 時移動腳本的游標。C++ 對拍補丁
+//! `rust/oracle/cpp/patches/0004-oracle-script-driver.patch` 的語意相同。
+//!
 //! | 指令 | 送出的引擎事件 |
 //! |---|---|
 //! | `move X Y` | `MouseMotion`（帶目前按住的按鈕） |
@@ -499,6 +503,8 @@ pub struct PlatformSystem {
     win_size: (i32, i32),
     /// 觸控模式的狀態；桌面滑鼠鍵盤模式為 `None`。
     touch: Option<TouchSys>,
+    /// 有輸入腳本：輸入只來自腳本，不收視窗的滑鼠、鍵盤與文字輸入事件；游標由腳本與 warp 設定（見 [`Self::set_script_cursor`]）。
+    scripted: bool,
 }
 
 /// 觸控模式下 `PlatformSystem` 回報給引擎的狀態。修飾鍵、游標與按鍵遮罩來自翻譯層，在每筆事件交給引擎前更新。
@@ -529,7 +535,20 @@ impl PlatformSystem {
             quit: false,
             win_size: (w as i32, h as i32),
             touch: None,
+            scripted: cfg.script.is_some(),
         }
+    }
+
+    /// 腳本模式的游標：放到畫布座標 (x, y)（夾在畫布內），同時更新視窗座標，讓 `mouse_pos` 一致。回傳夾過的座標。
+    fn set_script_cursor(&mut self, x: i32, y: i32) -> (i32, i32) {
+        let l = self.layout;
+        let gx = x.clamp(0, (l.game_w - 1).max(0));
+        let gy = y.clamp(0, (l.game_h - 1).max(0));
+        let (wx, wy) = l.game_to_window(gx, gy);
+        self.input.window_mouse = (wx as f64, wy as f64);
+        self.input.cursor_x = gx;
+        self.input.cursor_y = gy;
+        (gx, gy)
     }
 
     fn relayout(&mut self) {
@@ -637,6 +656,10 @@ impl System for PlatformSystem {
             t.cursor = (self.layout.game_w / 2, self.layout.game_h / 2);
             return;
         }
+        if self.scripted {
+            self.set_script_cursor(self.layout.game_w / 2, self.layout.game_h / 2);
+            return;
+        }
         let v = self.layout.viewport;
         if let Some(w) = &self.window {
             let _ = w.set_cursor_position(PhysicalPosition::new(v.x + v.w / 2, v.y + v.h / 2));
@@ -662,6 +685,10 @@ impl System for PlatformSystem {
     fn warp_mouse_to(&mut self, game_x: i32, game_y: i32) {
         if let Some(t) = &mut self.touch {
             t.cursor = (game_x, game_y);
+            return;
+        }
+        if self.scripted {
+            self.set_script_cursor(game_x, game_y);
             return;
         }
         let (x, y) = self.layout.game_to_window(game_x, game_y);
@@ -832,14 +859,7 @@ impl<A: Application> Runner<A> {
 
     /// 把游標放到畫布座標 (x, y)，同時更新視窗座標，讓 `mouse_pos` 一致。
     fn script_set_cursor(&mut self, x: i32, y: i32) -> (i32, i32) {
-        let l = self.sys.layout;
-        let gx = x.clamp(0, (l.game_w - 1).max(0));
-        let gy = y.clamp(0, (l.game_h - 1).max(0));
-        let (wx, wy) = l.game_to_window(gx, gy);
-        self.sys.input.window_mouse = (wx as f64, wy as f64);
-        self.sys.input.cursor_x = gx;
-        self.sys.input.cursor_y = gy;
-        (gx, gy)
+        self.sys.set_script_cursor(x, y)
     }
 
     /// 腳本的觸控點按：同一時間按下、放開。
@@ -1135,6 +1155,11 @@ impl<A: Application> ApplicationHandler for Runner<A> {
         }
         if !self.initialized {
             self.initialized = true;
+            // 腳本模式的游標從畫布中央開始（C++ 對拍補丁 0004 相同）
+            if self.sys.scripted && self.touch.is_none() {
+                let (gw, gh) = (self.sys.layout.game_w, self.sys.layout.game_h);
+                self.sys.set_script_cursor(gw / 2, gh / 2);
+            }
             // 先開音訊裝置再 init，見模組說明的啟動順序
             if let Some(src) = self.app.audio() {
                 self.audio = audio::start(src);
@@ -1185,6 +1210,23 @@ impl<A: Application> ApplicationHandler for Runner<A> {
     }
 
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        // 腳本模式：輸入只來自腳本。Xvfb 的指標進入視窗、warp 產生的移動等真實事件不送進遊戲，畫面才不依賴執行環境
+        if self.sys.scripted
+            && matches!(
+                event,
+                WindowEvent::KeyboardInput { .. }
+                    | WindowEvent::ModifiersChanged(_)
+                    | WindowEvent::Ime(_)
+                    | WindowEvent::CursorMoved { .. }
+                    | WindowEvent::CursorEntered { .. }
+                    | WindowEvent::CursorLeft { .. }
+                    | WindowEvent::MouseInput { .. }
+                    | WindowEvent::MouseWheel { .. }
+                    | WindowEvent::Touch(_)
+            )
+        {
+            return;
+        }
         let layout = self.sys.layout;
         let mut evs = Vec::new();
         let sim = self.touch.as_ref().map(|t| t.sim.is_some());
@@ -1278,6 +1320,7 @@ impl<A: Application> ApplicationHandler for Runner<A> {
 
     fn device_event(&mut self, _el: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
         if self.touch.is_none()
+            && !self.sys.scripted
             && let DeviceEvent::MouseMotion { delta } = event
         {
             let layout = self.sys.layout;

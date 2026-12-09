@@ -1,0 +1,24 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：GameFont::drawText 畫完把 CJK 圖集的色彩調變還原成白色，與 Rust 版相同。只由 rust/oracle/build-cpp.sh
+套到 ~/syndicates/.rs-cache/<快取>/src，不改 C++ repo。
+
+C++ 版不還原，CJK 圖集與選單 SIZE_3、SIZE_4 及片頭字型共用，任務結束後結算標題與各選單的中文沿用最後一次戰場
+提示的顏色（docs/rust-remake/known-differences.md「戰場字型的 CJK 色調」）。Rust 版修正了這個顯示錯誤。對拍副本
+套上同樣的修法，任務結束後的選單畫面才能繼續逐像素比對（rust/oracle/gameplay-pixels.sh）。選單畫面在進戰場之前
+不受影響，menu-pixels.sh 的結果不變。
+
+--- a/engine/src/gfx/font.cpp
++++ b/engine/src/gfx/font.cpp
+@@ -507,6 +507,10 @@
+             continue;
+         }
+     } //end of while
++    // 對拍補丁：同 Rust 版，畫完把 CJK 圖集還原成不調色（known-differences「戰場字型的 CJK 色調」）
++    if (cjkSprites_ != nullptr) {
++        cjkSprites_->setColorModulation({255, 255, 255, 255});
++    }
+ }
+ 
+ }
+\ 檔案末沒有 newline 字元

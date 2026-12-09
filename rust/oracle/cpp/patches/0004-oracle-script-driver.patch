@@ -1,0 +1,487 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：戰場畫面對照（rust/oracle/gameplay-pixels.sh）的腳本驅動。只由 rust/oracle/build-cpp.sh 套到
+~/syndicates/.rs-cache/<快取>/src（git archive ORACLE_COMMIT 解開的副本，6f34330 與 hd/640x480 都適用），不改
+C++ repo。沒有設環境變數 FSR_SCRIPT 時行為與原版相同。
+
+- engine/src/base_app.cpp：BaseApp::run 讀 FSR_SCRIPT 的輸入腳本與 FSR_FIXED_DT（預設 20 毫秒），在第一個選單
+  顯示前啟用，游標從畫布中央開始。每幀先把虛擬時鐘加一幀，第 N 幀的指令在 handleTick 之前直接以 FS_Event 送進
+  MenuManager，dump 在該幀 updateScreen 存檔，exit 在該幀繪製後結束。格式與語意同 Rust 版
+  crates/fs-platform/src/runner.rs 的「輸入腳本格式」。text 在遊戲開啟文字輸入時每個字元送一個 kKeyCode_Text
+  按下事件（同 SDL_TEXTINPUT），否則略過；觸控指令略過。
+- engine/src/system/sdl/system_sdl.h、.cpp：腳本模式下 getTicks 回傳虛擬時鐘；pumpEvents 丟掉真實的滑鼠、鍵盤
+  與文字輸入事件；getMousePos、getKeyModState、isKeyModStatePressed 回傳腳本設定的游標、按鍵與修飾鍵（游標座標
+  先換成視窗座標再換回，同 Rust 版 mouse_pos）；warpMouseToCenter、warpMouseTo 改移腳本的游標；updateScreen
+  的游標畫在腳本設定的位置，dump 時以 SDL_RenderReadPixels 讀回遊戲貼圖（畫布加游標，縮放之前）存成 PPM。
+
+--- a/engine/src/base_app.cpp
++++ b/engine/src/base_app.cpp
+@@ -34,8 +34,235 @@
+ #include "mixer/sdlmixeraudio.h"
+ #endif // HAVE_SDL_MIXER
+ 
++// 對拍補丁：腳本驅動
++#include <algorithm>
++#include <cctype>
++#include <cstdio>
++#include <cstdlib>
++#include <fstream>
++#include <sstream>
++#include <string>
++#include <vector>
++
++#include "system/sdl/system_sdl.h"
++#include "utf8.h"
++
+ namespace fs_eng {
+ 
++namespace {
++
++// 對拍補丁：FSR_SCRIPT 指定的輸入腳本，格式與語意同 Rust 版 fs-platform/src/runner.rs 的「輸入腳本格式」：
++// 一行一個指令 `<幀號> <指令> [參數...]`，載入時依幀號穩定排序；第 N 幀的指令在該幀 handleTick 之前送出，
++// dump 與 exit 在該幀繪製之後。只實作戰場對照用得到的指令：move、down、up、click、keydown、keyup、key、
++// mods、quit、dump、exit。觸控指令略過。dump 存 PPM（檔名加 .ppm）。
++struct ScriptCmd {
++    int frame;
++    std::string cmd;
++    std::vector<std::string> args;
++    std::string rest;  // 指令名後面的原字串（text 用），同 Rust 只去掉一個分隔空白與行尾空白
++};
++
++int keyFromName(const std::string &n) {
++    static const std::pair<const char *, int> named[] = {
++        {"Unknown", kKeyCode_Unknown}, {"Escape", kKeyCode_Escape}, {"Backspace", kKeyCode_Backspace},
++        {"Space", kKeyCode_Space}, {"Return", kKeyCode_Return}, {"Up", kKeyCode_Up}, {"Down", kKeyCode_Down},
++        {"Right", kKeyCode_Right}, {"Left", kKeyCode_Left}, {"Insert", kKeyCode_Insert}, {"Home", kKeyCode_Home},
++        {"End", kKeyCode_End}, {"PageUp", kKeyCode_PageUp}, {"PageDown", kKeyCode_PageDown},
++        {"Delete", kKeyCode_Delete}, {"Plus", kKeyCode_Plus}, {"Minus", kKeyCode_Minus}, {"Ctrl", kKeyCode_Ctrl},
++        {"Tab", kKeyCode_Tab}};
++    for (const auto &[name, code] : named) {
++        if (n == name) return code;
++    }
++    if (n.size() == 1 && n[0] >= 'A' && n[0] <= 'Z') return kKeyCode_A + (n[0] - 'A');
++    if (n.size() == 4 && n.compare(0, 3, "Key") == 0 && n[3] >= '0' && n[3] <= '4') return kKeyCode_0 + (n[3] - '0');
++    if (n.size() >= 2 && n[0] == 'F') {
++        int f = std::atoi(n.c_str() + 1);
++        if (f >= 1 && f <= 12) return kKeyCode_F1 + (f - 1);
++    }
++    return -1;
++}
++
++uint8_t buttonFromName(const std::vector<std::string> &args) {
++    if (args.size() < 3 || args[2] == "left") return 1;
++    if (args[2] == "middle") return 2;
++    if (args[2] == "right") return 3;
++    std::fprintf(stderr, "oracle: 不認得的滑鼠鍵 %s\n", args[2].c_str());
++    std::exit(3);
++}
++
++class ScriptDriver {
++public:
++    ScriptDriver() {
++        const char *path = std::getenv("FSR_SCRIPT");
++        if (!path) return;
++        std::ifstream in(path);
++        if (!in) {
++            std::fprintf(stderr, "oracle: 讀不到腳本 %s\n", path);
++            std::exit(3);
++        }
++        std::string line;
++        while (std::getline(in, line)) {
++            std::istringstream ss(line);
++            std::string first;
++            if (!(ss >> first) || first[0] == '#') continue;
++            ScriptCmd c;
++            c.frame = std::atoi(first.c_str());
++            ss >> c.cmd;
++            std::getline(ss, c.rest);
++            if (!c.rest.empty() && std::isspace(static_cast<unsigned char>(c.rest.front()))) c.rest.erase(0, 1);
++            while (!c.rest.empty() && std::isspace(static_cast<unsigned char>(c.rest.back()))) c.rest.pop_back();
++            std::istringstream as(c.rest);
++            std::string a;
++            while (as >> a) c.args.push_back(a);
++            cmds_.push_back(c);
++        }
++        std::stable_sort(cmds_.begin(), cmds_.end(), [](const ScriptCmd &x, const ScriptCmd &y) { return x.frame < y.frame; });
++        const char *dt = std::getenv("FSR_FIXED_DT");
++        dt_ = dt ? static_cast<uint32_t>(std::atoi(dt)) : 20;
++        g_oracleScript.active = true;
++        std::printf("oracle: 腳本 %s，%zu 個指令，每幀 %u 毫秒\n", path, cmds_.size(), dt_);
++        std::fflush(stdout);
++    }
++
++    bool active() const { return g_oracleScript.active; }
++    uint32_t dt() const { return dt_; }
++
++    // 執行幀號不大於 frame 的指令。回傳是否要在本幀繪製後結束。
++    bool runFrame(int frame, MenuManager &menus, System *sys) {
++        bool exit = false;
++        while (next_ < cmds_.size() && cmds_[next_].frame <= frame) {
++            exit |= run(cmds_[next_++], menus, sys);
++        }
++        return exit;
++    }
++
++private:
++    void setCursor(System *sys, int x, int y) {
++        g_oracleScript.mouseX = std::clamp(x, 0, std::max(sys->getGameWidth() - 1, 0));
++        g_oracleScript.mouseY = std::clamp(y, 0, std::max(sys->getGameHeight() - 1, 0));
++    }
++
++    void mouse(const ScriptCmd &c, MenuManager &menus, System *sys, const std::string &what) {
++        if (c.args.size() < 2) {
++            std::fprintf(stderr, "oracle: %s 需要座標\n", what.c_str());
++            std::exit(3);
++        }
++        setCursor(sys, std::atoi(c.args[0].c_str()), std::atoi(c.args[1].c_str()));
++        FS_Event e;
++        const int mods = g_oracleScript.keyMods;
++        if (what == "move") {
++            e.motion.type = EVT_MSE_MOTION;
++            e.motion.state = g_oracleScript.buttons;
++            e.motion.x = g_oracleScript.mouseX;
++            e.motion.y = g_oracleScript.mouseY;
++            e.motion.keyMods = mods;
++        } else {
++            uint8_t b = buttonFromName(c.args);
++            if (what == "down") {
++                g_oracleScript.buttons |= 1u << (b - 1);
++            } else {
++                g_oracleScript.buttons &= ~(1u << (b - 1));
++            }
++            e.button.type = what == "down" ? EVT_MSE_DOWN : EVT_MSE_UP;
++            e.button.button = b;
++            e.button.x = g_oracleScript.mouseX;
++            e.button.y = g_oracleScript.mouseY;
++            e.button.keyMods = mods;
++        }
++        menus.handleEvent(e);
++    }
++
++    void key(const ScriptCmd &c, MenuManager &menus, bool down) {
++        int k = c.args.empty() ? -1 : keyFromName(c.args[0]);
++        if (k < 0) {
++            std::fprintf(stderr, "oracle: 不認得的按鍵 %s\n", c.args.empty() ? "" : c.args[0].c_str());
++            std::exit(3);
++        }
++        FS_Event e;
++        e.key.type = down ? EVT_KEY_DOWN : EVT_KEY_UP;
++        e.key.key.keyCode = static_cast<FS_KeyCode>(k);
++        e.key.key.codePoint = 0;
++        e.key.keyMods = g_oracleScript.keyMods;
++        menus.handleEvent(e);
++    }
++
++    // 對應 SDL_TEXTINPUT：每個字元一個 kKeyCode_Text 按下事件，略過控制字元（同 Rust runner）。
++    void text(const ScriptCmd &c, MenuManager &menus) {
++        if (c.rest.empty()) {
++            std::fprintf(stderr, "oracle: text 需要字串\n");
++            std::exit(3);
++        }
++        // 同 Rust 版：遊戲沒有開啟文字輸入（SDL_StartTextInput）時略過
++        if (!SDL_IsTextInputActive()) {
++            std::printf("oracle: 第 %d 幀的 text 略過：遊戲沒有開啟文字輸入\n", c.frame);
++            std::fflush(stdout);
++            return;
++        }
++        auto it = c.rest.begin();
++        while (it != c.rest.end()) {
++            const uint32_t cp = utf8::next(it, c.rest.end());
++            if (cp < 0x20 || (cp >= 0x7f && cp < 0xa0)) continue;
++            FS_Event e;
++            e.key.type = EVT_KEY_DOWN;
++            e.key.key.keyCode = kKeyCode_Text;
++            e.key.key.codePoint = cp;
++            e.key.keyMods = g_oracleScript.keyMods;
++            menus.handleEvent(e);
++        }
++    }
++
++    bool run(const ScriptCmd &c, MenuManager &menus, System *sys) {
++        if (c.cmd == "move" || c.cmd == "down" || c.cmd == "up") {
++            mouse(c, menus, sys, c.cmd);
++        } else if (c.cmd == "click") {
++            mouse(c, menus, sys, "move");
++            mouse(c, menus, sys, "down");
++            mouse(c, menus, sys, "up");
++        } else if (c.cmd == "keydown" || c.cmd == "keyup") {
++            key(c, menus, c.cmd == "keydown");
++        } else if (c.cmd == "key") {
++            key(c, menus, true);
++            key(c, menus, false);
++        } else if (c.cmd == "text") {
++            text(c, menus);
++        } else if (c.cmd == "mods") {
++            int m = KMD_NONE;
++            for (const std::string &a : c.args) {
++                if (a == "shift") m |= KMD_LSHIFT;
++                else if (a == "ctrl") m |= KMD_LCTRL;
++                else if (a == "alt") m |= KMD_LALT;
++                else {
++                    std::fprintf(stderr, "oracle: 不認得的修飾鍵 %s\n", a.c_str());
++                    std::exit(3);
++                }
++            }
++            g_oracleScript.keyMods = m;
++        } else if (c.cmd == "quit") {
++            FS_Event e;
++            e.quit.type = EVT_QUIT;
++            menus.handleEvent(e);
++        } else if (c.cmd == "dump") {
++            if (c.args.empty()) {
++                std::fprintf(stderr, "oracle: dump 需要檔名\n");
++                std::exit(3);
++            }
++            g_oracleScript.dumpPath = c.args[0] + ".ppm";
++        } else if (c.cmd == "exit") {
++            return true;
++        } else {
++            std::printf("oracle: 第 %d 幀的 %s 略過（C++ 端不支援）\n", c.frame, c.cmd.c_str());
++            std::fflush(stdout);
++        }
++        return false;
++    }
++
++    std::vector<ScriptCmd> cmds_;
++    size_t next_ = 0;
++    uint32_t dt_ = 20;
++};
++
++}  // namespace
++
+ CliParam::CliParam() {
+     disableSound_ = false;
+ }
+@@ -205,12 +432,22 @@
+     exit(1);
+ #endif
+ 
++    // 對拍補丁：FSR_SCRIPT 有設時，時間改用虛擬時鐘（每幀 FSR_FIXED_DT 毫秒），輸入只來自腳本。在第一個選單顯示前
++    // 啟用，游標從畫布中央開始（同 Rust 版 runner）
++    ScriptDriver script;
++    if (script.active()) {
++        g_oracleScript.mouseX = system_->getGameWidth() / 2;
++        g_oracleScript.mouseY = system_->getGameHeight() / 2;
++    }
++
+     // Let the concrete app decide what menu to start with
+     menus_.gotoMenu(getStartMenuId());
+ 
+     running_ = true;
++    int frames = 0;
+     uint32_t lasttick = system_->getTicks();
+     while (running_) {
++        if (script.active()) g_oracleScript.ticks += script.dt();
+         uint32_t curtick = system_->getTicks();
+         uint32_t diff_ticks = curtick - lasttick;
+         menus_.updtSinceMouseDown(diff_ticks);
+@@ -222,11 +459,21 @@
+         if (diff_ticks == 0) {
+             continue;
+         }
++        bool exitAfterFrame = script.active() && script.runFrame(frames + 1, menus_, system_.get());
++        if (!running_) {
++            break;
++        }
+         system_->clearScreen();
+         menus_.handleTick(diff_ticks);
+         menus_.renderMenu();
+         lasttick = curtick;
++        ++frames;
+         system_->updateScreen();
++        if (exitAfterFrame) {
++            std::printf("oracle: 腳本要求在第 %d 幀結束\n", frames);
++            std::fflush(stdout);
++            running_ = false;
++        }
+     }
+ 
+     return 0;
+--- a/engine/src/system/sdl/system_sdl.h
++++ b/engine/src/system/sdl/system_sdl.h
+@@ -26,11 +26,29 @@
+ 
+ #include <SDL.h>
+ 
++#include <string>
++
+ #include "fs-engine/system/system.h"
+ #include "fs-engine/io/keys.h"
+ 
+ namespace fs_eng {
+ 
++// 對拍補丁：腳本驅動（環境變數 FSR_SCRIPT）的共用狀態。BaseApp::run 依腳本設定，SystemSDL 在腳本模式下
++// 以這裡的值回答時間、滑鼠與修飾鍵的查詢，並在 updateScreen 存下畫布。語意同 Rust 版 fs-platform 的腳本驅動。
++struct OracleScript {
++    bool active = false;
++    // 虛擬時鐘：每幀加 FSR_FIXED_DT 毫秒
++    uint32_t ticks = 0;
++    // 游標的畫布座標與按住的滑鼠鍵（SDL_BUTTON 遮罩）
++    int mouseX = 0;
++    int mouseY = 0;
++    uint32_t buttons = 0;
++    int keyMods = 0;
++    // 非空時，本幀 updateScreen 畫完游標後把畫布存成 PPM 到這個路徑
++    std::string dumpPath;
++};
++extern OracleScript g_oracleScript;
++
+ /*! \brief Implementation of the System interface for SDL.
+  *
+  * This class implements the System interface based on the SDL2 library.
+@@ -106,11 +124,11 @@
+     void useTargetRedCursor() override;
+     void usePickupCursor() override;
+     int getKeyModState() override {
+-        return keyModState_;
++        return g_oracleScript.active ? g_oracleScript.keyMods : keyModState_;
+     }
+ 
+     bool isKeyModStatePressed(const int keyMod) override {
+-        return (keyModState_ & keyMod) != 0;
++        return (getKeyModState() & keyMod) != 0;
+     }
+ 
+     bool isKeyDown(fs_eng::FS_KeyCode key) const override;
+--- a/engine/src/system/sdl/system_sdl.cpp
++++ b/engine/src/system/sdl/system_sdl.cpp
+@@ -41,8 +41,14 @@
+ #include "fs-utils/log/log.h"
+ #include "fstexture_sdl.h"
+ 
++#include <cstdio>
++#include <vector>
++
+ namespace fs_eng {
+ 
++// 對拍補丁：腳本驅動的共用狀態，見 system_sdl.h
++OracleScript g_oracleScript;
++
+ SDL_Joystick *joy = NULL;
+ 
+ const int SystemSDL::kCursorWidth = 24;
+@@ -190,13 +196,35 @@
+     // Draw cursor into the game texture (in game coordinates)
+     if (cursor_visible_) {
+         SDL_Rect dst;
+-        dst.x = cursor_x_ - cursor_hs_x_;
+-        dst.y = cursor_y_ - cursor_hs_y_;
++        // 對拍補丁：腳本模式的游標位置由腳本設定
++        dst.x = (g_oracleScript.active ? g_oracleScript.mouseX : cursor_x_) - cursor_hs_x_;
++        dst.y = (g_oracleScript.active ? g_oracleScript.mouseY : cursor_y_) - cursor_hs_y_;
+         dst.w = dst.h = kCursorWidth;
+         SDL_RenderCopy(pRenderer_, pCursorTexture_, &cursor_rect_, &dst);
+         update_cursor_ = false;
+     }
+ 
++    // 對拍補丁：腳本的 dump，讀回遊戲貼圖（畫布加游標）存成 PPM
++    if (!g_oracleScript.dumpPath.empty()) {
++        std::vector<uint8_t> rgb(static_cast<size_t>(gameWidth_) * gameHeight_ * 3);
++        SDL_Rect all = {0, 0, gameWidth_, gameHeight_};
++        if (SDL_RenderReadPixels(pRenderer_, &all, SDL_PIXELFORMAT_RGB24, rgb.data(), gameWidth_ * 3) == 0) {
++            FILE *f = std::fopen(g_oracleScript.dumpPath.c_str(), "wb");
++            if (f) {
++                std::fprintf(f, "P6\n%d %d\n255\n", gameWidth_, gameHeight_);
++                std::fwrite(rgb.data(), 1, rgb.size(), f);
++                std::fclose(f);
++                std::printf("oracle: dump %s %dx%d\n", g_oracleScript.dumpPath.c_str(), gameWidth_, gameHeight_);
++            } else {
++                std::printf("oracle: cannot write %s\n", g_oracleScript.dumpPath.c_str());
++            }
++        } else {
++            std::printf("oracle: SDL_RenderReadPixels failed: %s\n", SDL_GetError());
++        }
++        std::fflush(stdout);
++        g_oracleScript.dumpPath.clear();
++    }
++
+     // Switch to the screen, clear to black (fills letterbox borders), then
+     // blit the game texture stretched to the 4:3 integer-scaled viewport
+     SDL_SetRenderTarget(pRenderer_, nullptr);
+@@ -388,12 +416,36 @@
+  * when a regular key is pressed. So that the application knows
+  * if multiple modifier keys are pressed at the same time (ie Ctrl/Shift)
+  */
++namespace {
++// 對拍補丁：腳本模式要丟掉的真實輸入事件
++bool oracleIsRealInput(Uint32 type) {
++    switch (type) {
++    case SDL_KEYDOWN:
++    case SDL_KEYUP:
++    case SDL_TEXTINPUT:
++    case SDL_TEXTEDITING:
++    case SDL_MOUSEMOTION:
++    case SDL_MOUSEBUTTONDOWN:
++    case SDL_MOUSEBUTTONUP:
++    case SDL_MOUSEWHEEL:
++        return true;
++    default:
++        return false;
++    }
++}
++}  // namespace
++
+ bool SystemSDL::pumpEvents(FS_Event &evtOut) {
+     SDL_Event evtIn;
+ 
+     evtOut.type = EVT_NONE;
+ 
+-    if (SDL_PollEvent(&evtIn)) {
++    bool polled = SDL_PollEvent(&evtIn) != 0;
++    // 對拍補丁：腳本模式的輸入只來自腳本，Xvfb 指標進入視窗、warp 產生的移動等真實的滑鼠與鍵盤事件丟掉（同 Rust 版 runner）
++    while (polled && g_oracleScript.active && oracleIsRealInput(evtIn.type)) {
++        polled = SDL_PollEvent(&evtIn) != 0;
++    }
++    if (polled) {
+         switch (evtIn.type) {
+         case SDL_QUIT:
+             evtOut.quit.type = EVT_QUIT;
+@@ -542,6 +594,8 @@
+ }
+ 
+ uint32_t SystemSDL::getTicks() {
++    // 對拍補丁：腳本模式用虛擬時鐘
++    if (g_oracleScript.active) return g_oracleScript.ticks;
+     return SDL_GetTicks();
+ }
+ 
+@@ -739,6 +793,13 @@
+  * \return See SDL_GetMouseState.
+  */
+ uint32_t SystemSDL::getMousePos(Point2D &point) {
++    // 對拍補丁：腳本模式的游標在畫布座標，先換成視窗座標再照原路換回，同 Rust 版的 mouse_pos
++    if (g_oracleScript.active) {
++        int wx = viewportRect_.w > 0 ? g_oracleScript.mouseX * viewportRect_.w / gameWidth_ + viewportRect_.x : g_oracleScript.mouseX;
++        int wy = viewportRect_.h > 0 ? g_oracleScript.mouseY * viewportRect_.h / gameHeight_ + viewportRect_.y : g_oracleScript.mouseY;
++        point = windowToGame(wx, wy);
++        return g_oracleScript.buttons;
++    }
+     int x, y;
+     uint32_t buttons = SDL_GetMouseState(&x, &y);
+     point = windowToGame(x, y);
+@@ -766,6 +827,12 @@
+ }
+ 
+ void SystemSDL::warpMouseToCenter() {
++    // 對拍補丁：腳本模式移動腳本的游標（同 Rust 版 warp_mouse_to_center）
++    if (g_oracleScript.active) {
++        g_oracleScript.mouseX = gameWidth_ / 2;
++        g_oracleScript.mouseY = gameHeight_ / 2;
++        return;
++    }
+     int cx = viewportRect_.x + viewportRect_.w / 2;
+     int cy = viewportRect_.y + viewportRect_.h / 2;
+     SDL_WarpMouseInWindow(pWindow_, cx, cy);
+@@ -784,6 +851,12 @@
+ }
+ 
+ void SystemSDL::warpMouseTo(int gameX, int gameY) {
++    // 對拍補丁：腳本模式移動腳本的游標，夾在畫布內（同 Rust 版 warp_mouse_to）
++    if (g_oracleScript.active) {
++        g_oracleScript.mouseX = std::clamp(gameX, 0, std::max(gameWidth_ - 1, 0));
++        g_oracleScript.mouseY = std::clamp(gameY, 0, std::max(gameHeight_ - 1, 0));
++        return;
++    }
+     if (viewportRect_.w == 0 || viewportRect_.h == 0) return;
+     int wx = gameX * viewportRect_.w / gameWidth_  + viewportRect_.x;
+     int wy = gameY * viewportRect_.h / gameHeight_ + viewportRect_.y;
