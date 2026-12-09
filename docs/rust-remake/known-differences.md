@@ -78,6 +78,11 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | 對火車車廂 `dynamic_cast<TrainHead*>` | 得到 null |
 | ObjEliminate | 不送任務目標事件 |
 | 第 49 關 38 個行人的 tz | 超出地圖高度（13 到 31），由 `setSurfaces` 改成 `mmax_z - 1` |
+| 地表 0x11 邊角 (x+1, y+1) | 標記上一層的點，推入待定義清單的卻是同一層的點 |
+| 地表 0x00／0x10 下一層不可走 | 直接 `continue`，該點停在 `m_fdDefReq`（原版共 174 點） |
+| `getShootableTile` | `bz-- > 0` 找到後多減一次：斜坡上的 `oz` 多半不依坡度；到最底層時 `surfaceAt(-1)` 得 Unknown 算實心，一定找得到 |
+| `checkIfBlockersInShootingLine` 的 `maxr` | 預設 -1，與 `checkBlockedByTile` 的 `assert(distanceMax >= 0)` 矛盾 |
+| `getPathLengthBetween` | 只檢查地圖格視線，不算路徑（C++ 的 TODO） |
 | 讀檔時間 | `setTime` 的參數由右至左求值，讀檔後時間回到 85 年 1 日 0 時（C++ 存檔對拍確認） |
 | 作弊碼 | `cheatAccelerateTime` 沒有作用；`cheatResurrectAgents`、`cheatOwnAllCountries` 是空的 |
 | `FliGameLost` | 分支走不到，工廠不建立 |
@@ -112,6 +117,10 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `LogoManager::draw` 顏色 ≥ 8、負值、無效編號 | 越界 | 不畫 |
 | 動畫表損壞、`fps` 為 0 | 無窮迴圈、除以 0 | 迴圈保護；記錄錯誤並回 `false` |
 | 文字壞 UTF-8 | `utf8::next` 不前進而無窮迴圈 | `&str` 必為合法 UTF-8 |
+| `setSurfaces` 配置失敗 | `new[]` 失敗回 false | 配置失敗中止程式，函式一律回 true |
+| `mdpoints_cp_` 初值 | 未初始化 | 填 0 |
+| 地表陣列越界（`checkBlockedByTile`、`isTileSolid`、`getWalkableClosestByZ`、越界的大門格與行人起點） | 未定義行為 | 讀成 0、當作不可走、略過並記錄錯誤；原版 50 關不會走到 |
+| `pTargetPosW` 為空又需要時 | 解參考 null | 寫入時略過，讀取時記錄錯誤回 32；C++ 的呼叫者都不會走到 |
 | `FontRange` 上限 255 | `uint8_t` 迴圈變數繞回 | 到 255 即停 |
 | sprite 圖集緩衝區初值 | 未初始化 | 預填 255（透明） |
 | 字型缺 `A` 的 sprite、CJK 圖集缺失 | 空指標取值 | 回 `InitializationFailed` 或略過還原 |
@@ -174,6 +183,10 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `precision` 沒有射擊時 | 除以 0 | 回 0 |
 | `Mmuu32::isIn_All`、`Mmuu32::rm` | 無窮迴圈、解參考 `end()`（都沒有呼叫路徑） | 回 true、走到尾端就停 |
 | 文字壞 UTF-8 | 無窮迴圈 | 不會 |
+| `setSurfaces` 配置失敗 | `new[]` 失敗回 false | 配置失敗中止程式，函式一律回 true |
+| `mdpoints_cp_` 初值 | 未初始化 | 填 0 |
+| 地表陣列越界（`checkBlockedByTile`、`isTileSolid`、`getWalkableClosestByZ`、越界的大門格與行人起點） | 未定義行為 | 讀成 0、當作不可走、略過並記錄錯誤；原版 50 關不會走到 |
+| `pTargetPosW` 為空又需要時 | 解參考 null | 寫入時略過，讀取時記錄錯誤回 32；C++ 的呼叫者都不會走到 |
 
 ## 中文簡報
 
