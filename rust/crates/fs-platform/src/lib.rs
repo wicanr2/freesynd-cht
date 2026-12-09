@@ -8,4 +8,4 @@ pub mod presenter;
 pub mod runner;
 pub mod viewport;
 
-pub use runner::{PlatformSystem, RunConfig, run, run_on};
+pub use runner::{PlatformSystem, RunConfig, run, run_on, system_language};

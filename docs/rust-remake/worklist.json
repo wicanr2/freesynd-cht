@@ -3,14 +3,6 @@
   "note": "verify 為真代表仍未完成。module 層由 C++ 檔案清單產生：Rust 產品碼出現「移植自 FreeSynd `<路徑>`」即視為已移植。",
   "layers": {"module":"C++ 模組尚未有對應的 Rust 移植","feature":"玩家會撞到的功能缺口","verification":"做了但還沒對 C++ 參考版驗過","platform":"平台建置與打包"},
   "items": [
-    {"id":"mod-engine-base_app","layer":"module","group":"engine-app","title":"移植 engine/src/base_app.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/base_app.cpp`"}},
-    {"id":"mod-engine-default_events","layer":"module","group":"engine-app","title":"移植 engine/include/fs-engine/events/default_events.h","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/include/fs-engine/events/default_events.h`"}},
-    {"id":"mod-engine-flimenu","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/flimenu.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/flimenu.cpp`"}},
-    {"id":"mod-engine-fliplayer","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/fliplayer.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/fliplayer.cpp`"}},
-    {"id":"mod-engine-logoutmenu","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/logoutmenu.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/logoutmenu.cpp`"}},
-    {"id":"mod-engine-menu","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/menu.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/menu.cpp`"}},
-    {"id":"mod-engine-menumanager","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/menumanager.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/menumanager.cpp`"}},
-    {"id":"mod-engine-widget","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/widget.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/widget.cpp`"}},
     {"id":"mod-game-agentselectorrenderer","layer":"module","group":"game","title":"移植 game/menus/agentselectorrenderer.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/menus/agentselectorrenderer.cpp`"}},
     {"id":"mod-game-app","layer":"module","group":"game","title":"移植 game/app.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/app.cpp`"}},
     {"id":"mod-game-briefmenu","layer":"module","group":"game","title":"移植 game/menus/briefmenu.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/menus/briefmenu.cpp`"}},
@@ -66,8 +58,8 @@
     {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（GitHub Actions，推送前先問使用者）","verify":{"kind":"manual"}},
     {"id":"plat-android","layer":"platform","group":"android","title":"Android APK（NDK 映像、GameActivity、Gradle）","verify":{"kind":"absent","paths":["rust/apps"],"pattern":"android_main"}},
     {"id":"ver-cjk-tint-leak","layer":"verification","group":"engine-gfx","title":"在 C++ 版確認 GameFont 畫 CJK 後色調外洩到選單字型是否玩家可見；可見就另開修正項並登記刻意差異","verify":{"kind":"manual","note":"見 known-differences「照搬的 C++ 行為」"}},
-    {"id":"ver-music-volume","layer":"verification","group":"engine-sound","title":"在 C++ 版確認音量鍵是否改變音樂音量；若會，Rust 改成 set_music_volume_applied(true) 並更新 known-differences","verify":{"kind":"manual"}}
-    ,{"id":"feat-weapon-instance","layer":"feature","group":"kernel-sim","title":"WeaponInstance 的地圖物件欄位與 fire、handleHit、draw、doUpdateState、playSound","acceptance":"weapon.rs 開頭的待補說明刪除，地上與身上的武器在 Mission::weapons arena 可射擊、撿拾、丟棄","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/weapon.rs"],"pattern":"由 kernel-sim 補上"}}
-    ,{"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}}
+    {"id":"ver-music-volume","layer":"verification","group":"engine-sound","title":"在 C++ 版確認音量鍵是否改變音樂音量；若會，Rust 改成 set_music_volume_applied(true) 並更新 known-differences","verify":{"kind":"manual"}},
+    {"id":"feat-weapon-instance","layer":"feature","group":"kernel-sim","title":"WeaponInstance 的地圖物件欄位與 fire、handleHit、draw、doUpdateState、playSound","acceptance":"weapon.rs 開頭的待補說明刪除，地上與身上的武器在 Mission::weapons arena 可射擊、撿拾、丟棄","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/weapon.rs"],"pattern":"由 kernel-sim 補上"}},
+    {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}}
   ]
 }

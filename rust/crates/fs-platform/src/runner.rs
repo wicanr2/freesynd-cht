@@ -97,7 +97,9 @@ impl PlatformSystem {
     }
 }
 
-fn lang_from_env() -> Lang {
+/// 系統語言。對應 C++ `SystemSDL::getLanguageFromSystem`；目前只讀 `LC_ALL`、`LC_MESSAGES`、`LANG`，
+/// Windows 與 macOS 沒有這些變數時回英文（C++ 經 `SDL_GetPreferredLocales` 讀系統偏好，見 known-differences）。
+pub fn system_language() -> Lang {
     let v = std::env::var("LC_ALL").or_else(|_| std::env::var("LC_MESSAGES")).or_else(|_| std::env::var("LANG"));
     let v = v.unwrap_or_default().to_ascii_lowercase();
     if v.starts_with("fr") {
@@ -206,7 +208,7 @@ impl System for PlatformSystem {
     }
 
     fn language_from_system(&self) -> Lang {
-        lang_from_env()
+        system_language()
     }
 
     fn request_quit(&mut self) {

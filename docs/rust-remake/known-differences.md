@@ -62,6 +62,13 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `createAgent(true)`、`reset(true)` | `onlyWomen ? true : ...` 讓性別旗標為真 |
 | `IPAStim` 建構後 | `effect` 為 0（先設 50 又被預設引數蓋掉） |
 | `calculateReloadingCost` | 剩餘彈藥超過容量時為負值 |
+| `MenuText` 寬度 | 只增不減，置中位置用較大的舊寬度計算 |
+| `TeamListBox` 行判定 | 內容起點上方 13 像素內也算第 0 行（有號整數除法向零截斷） |
+| 切換鈕快速鍵 | 會解析 `&`，但 `addToggleAction` 不登記快速鍵 |
+| `FliMenu` 播放中按 Esc | `handle_unmapped_key` 一律回真，不回上層 |
+| `doInitialize` 失敗 | 不顯示錯誤，主迴圈直接結束 |
+| HD 背景複製 | `copyFromBackground` 1:1 複製，背景卻是 640×400 拉伸到 480；`selectmenu` 在 HD 下以 `mapY` 座標複製，取到錯位的列 |
+| FLI 在 HD | 兩條 HD 分支都沒改 FLI，仍以 2 倍畫在左上 640×400，下方黑邊 |
 
 ## 音樂（fs-opl 與 libADLMIDI 的差異）
 
@@ -120,3 +127,18 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 讀檔時清除冷凍艙第 4 格以後 | `destroyAgentSlot(i)` 把冷凍艙索引當小隊索引，越界寫入 | 直接刪除冷凍艙第 `i` 格 |
 | 研究名稱在多位元組字元中間截斷 | 保留位元組 | 讀回時壞位元組以 U+FFFD 取代 |
 | `createAgent` 兩個 `rand()` 引數 | 求值順序未指定，GCC 由右至左 | 固定先抽性別再抽名字（與 GCC 版相同） |
+
+## 選單框架（fs-engine menus、base_app）
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| FLI 壞資料 | 指標越界讀寫；0 大小子區塊無窮迴圈；byte-run 讀過檔尾 | 越界讀成 0、越界寫捨棄；0 大小子區塊回 -1；資料讀完就停。合法資料 1528 格一致 |
+| FLI `offscreen_` 初值 | 未初始化 | 填 0；第一格都是整張畫面，結果不受影響 |
+| 全域錯誤訊息、`TextField::emptyLbl_`、`Widget::widgetCnt` | 全域或靜態 | 放在 `MenuResources` 或各選單；widget id 只在同一選單內唯一 |
+| `setTextFormated` | `vsprintf` 寫進 200 位元組暫存區，超過越界 | 不截斷；引數不足輸出空字串 |
+| widget 回呼選單 | widget 持有選單指標 | widget 由 `MenuBase` 持有、以 id 指稱；ListBox 只帶行號 |
+| `destroy` | 主程式在 `run` 後呼叫 | `Drop` 呼叫 |
+| 命令列解析 | CLI11 | 自寫，支援同樣的寫法 |
+| 讀設定的時機 | `initialize` 內 | 主程式開視窗前先讀，因為顯示設定檔要在開視窗前決定 |
+| `addImageOption` 的 sprite 不存在 | 空指標取值 | 寬高記為 0 |
+| 系統語言 | `SDL_GetPreferredLocales` | 只讀 `LC_ALL`、`LC_MESSAGES`、`LANG`；Windows、macOS 通常回英文。設定檔 `language` 非 0 時不受影響 |
