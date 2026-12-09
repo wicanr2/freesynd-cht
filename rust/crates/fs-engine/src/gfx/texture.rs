@@ -87,6 +87,17 @@ impl Texture {
         self.rgba.as_ref()
     }
 
+    /// 8 位元 surface 的索引像素（列優先，無填補）。尚未建立 surface 時為 `None`。
+    /// C++ 沒有對應函式；對拍與測試用來取得送進 `create8bitsSurfaceFromData` 的內容。
+    pub fn surface_pixels(&self) -> Option<&[u8]> {
+        self.surface.as_ref().map(|s| s.pixels.as_slice())
+    }
+
+    /// 8 位元 surface 的 color key 索引。尚未建立 surface 時為 `None`。
+    pub fn surface_color_key(&self) -> Option<u8> {
+        self.surface.as_ref().and_then(|s| s.color_key)
+    }
+
     /// 對應 `create8bitsSurfaceFromData`。調色盤初始為全黑，C++ 版同樣建立空調色盤。
     pub fn create_8bits_surface_from_data(&mut self, src: &[u8], width: i32, height: i32, color_key: u8) -> bool {
         let n = (width.max(0) * height.max(0)) as usize;
