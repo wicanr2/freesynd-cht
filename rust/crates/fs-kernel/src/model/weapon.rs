@@ -2,32 +2,36 @@
 //! 移植自 FreeSynd `kernel/include/fs-kernel/model/weapon.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //! 移植自 FreeSynd `kernel/src/model/weapon.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 已移植的部分：
-//!
 //! - [`Weapon`]：武器類別，資料來自 `ref/weapons.dat`，由 `WeaponManager` 建立並以 `Arc` 共用。
-//! - [`WeaponInstance`] 的任務外欄位與方法：武器類別、剩餘彈藥、`obj_id`、旗標、能量護盾耗彈。
-//!
-//! `WeaponInstance` 依 ADR 0002 補充是值型別。**地圖物件欄位（位置、動畫、尺寸、生命值、方向等）由 kernel-sim 補上**，
-//! `fire`、`handleHit`、`draw`、`doUpdateState`、`playSound` 這些依賴 `Mission` 的行為也由 kernel-sim 實作。
-//! C++ 的 `WeaponInstance(w, id, pMap, ammo)` 建構子另外做了：`health_ = start_health_ = 1`，
-//! 時限炸彈與火焰槍 `setSize(32, 32, 32)`，並登記地面動畫；這些屬於地圖物件欄位。
+//! - [`WeaponInstance`]：一把實際存在的武器。依 ADR 0002 補充是值型別，任務外放在 `Agent` 的庫存，
+//!   任務中放在 `Mission::weapons`。地圖物件欄位放在 [`MapObjectBase`] 與 [`ShootableData`]；
+//!   要動到任務的 `fire`、`handleHit`、`doUpdateState`、`playSound` 寫在本檔的 `impl Mission`。
 //!
 //! 與 C++ 的結構差異：
 //!
 //! - `Weapon::submittedToSearch_` 旗標（只有 `ResearchManager` 讀寫）改放 `WeaponManager`，
 //!   讓 `Weapon` 成為建立後不再變動的資料，可由 `Arc` 在 `WeaponManager` 與各個 `WeaponInstance` 間共用。
-//! - [`DamageType`]、[`SfxType`]、[`InGameSample`] 本來在 `damage.h`、`sfxobject.h`、`fs-engine/sound/sound.h`。
-//!   這三個檔還沒移植，暫時定義在本檔；移植時搬到各自的模組並在這裡改成 `use`。
+//! - `playSound` 與時限炸彈的滴答聲不直接播放，改成推入 `Mission::sounds`，由 game 層播放。
+//! - `fire` 與 `handleHit` 的 C++ 版從全域 `g_missionCtrl` 取得任務；Rust 版是 `impl Mission` 的方法。
 
 use std::sync::Arc;
 
 use fs_engine::app_context::AppContext;
+use fs_engine::common::Point2D;
+use fs_engine::gfx::animation_manager::AnimationManager;
+use fs_engine::gfx::animation_player::AnimationMode;
+use fs_engine::gfx::canvas::Canvas;
+use fs_engine::sound::sound::InGameSample;
 use fs_utils::io::config_file::ConfigFile;
 use fs_utils::misc::timer::Timer;
 use thiserror::Error;
 
+use super::damage::{DamageToInflict, DamageType};
 use super::id_counters::IdCounters;
-use super::ids::{ObjectNature, PedId};
+use super::ids::{ObjRef, ObjectNature, PedId, WeaponId};
+use super::map_object::{MapObject, MapObjectBase, ShootableData, ShootableMapObject};
+use super::mission::{Mission, SimEnv};
+use super::sfx_object::SfxType;
 
 /// 對應 C++ `Weapon::WeaponType`，數值相同（存檔與資料檔直接用這個數值）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -89,92 +93,6 @@ pub enum WeaponAnimIndex {
     LaserAnim = 7,
     GaussAnim = 8,
     ShotgunAnim = 9,
-}
-
-/// 對應 C++ `DamageType`（`damage.h`），位元遮罩，數值相同。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-#[repr(u32)]
-pub enum DamageType {
-    #[default]
-    None = 0x0000,
-    Bullet = 0x0001,
-    Laser = 0x0002,
-    Burn = 0x0004,
-    Explosion = 0x0008,
-    /// 車輛或門造成的碰撞。
-    Collision = 0x0010,
-    Persuasion = 0x0020,
-}
-
-impl DamageType {
-    /// 遮罩值，`WeaponManager::get_available_for_dmg_type` 等用來做位元比對。
-    pub const fn bits(self) -> u32 {
-        self as u32
-    }
-}
-
-/// 對應 C++ `SFXObject::SfxType`（`sfxobject.h`），數值相同。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-#[repr(i32)]
-pub enum SfxType {
-    #[default]
-    Unknown = 0,
-    BulletHit = 1,
-    FlamerFire = 2,
-    Smoke = 3,
-    FireLongSmoke = 4,
-    ExplosionFire = 5,
-    ExplosionBall = 6,
-    LargeFire = 7,
-    SelArrow = 8,
-    AgentFirst = 9,
-    AgentSecond = 10,
-    AgentThird = 11,
-    AgentFourth = 12,
-}
-
-/// 對應 C++ `fs_eng::InGameSample`（`fs-engine/sound/sound.h`）。數值是樣本向量的索引，不可更動順序。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-#[repr(i32)]
-pub enum InGameSample {
-    Shotgun = 0,
-    Pistol = 1,
-    Laser = 2,
-    Flame = 3,
-    FlamingDeath = 4,
-    GlassBreaking = 5,
-    Explosion = 6,
-    Uzi = 7,
-    LongRange = 8,
-    Minigun = 9,
-    Persuade = 10,
-    TrackingPong = 11,
-    SpeechSelected = 12,
-    GaussGun = 13,
-    SpeechMissionCompleted = 14,
-    SpeechMissionFailed = 15,
-    Door = 16,
-    TimeBomb = 17,
-    Door2 = 18,
-    PutdownWeapon = 19,
-    MenuUp = 20,
-    MenuChange = 21,
-    Fireworks = 22,
-    SpeechNo = 23,
-    /// 任務失敗畫面：燈撞上螢幕。
-    MonitorImpact = 24,
-    /// 任務失敗畫面：燈破裂。
-    GlassBreaking2 = 25,
-    Applause = 26,
-    ApplauseZoom = 27,
-    FireworksApplause = 28,
-    ExplosionBig = 29,
-    MenuAfterMission = 30,
-    FallingCommandShip = 31,
-    /// 任務失敗畫面：按下椅子上的按鈕。
-    PressButton = 32,
-    #[default]
-    NoSound = -1,
 }
 
 /// 對應 C++ `Weapon::ImpactAnims`：武器命中時播放的動畫。
@@ -372,7 +290,7 @@ fn type_traits(w_type: WeaponType) -> TypeTraits {
         ),
         WeaponType::LongRange => t(
             A::LongRangeAnim,
-            S::LongRange,
+            S::Longrange,
             D::Bullet,
             WSPT_LONG_RANGE,
             F::BulletHit,
@@ -412,7 +330,7 @@ fn type_traits(w_type: WeaponType) -> TypeTraits {
         ),
         WeaponType::GaussGun => t(
             A::GaussAnim,
-            S::GaussGun,
+            S::Gaussgun,
             D::Explosion,
             WSPT_GAUSS_GUN,
             F::ExplosionFire,
@@ -724,19 +642,22 @@ impl PartialEq for Weapon {
 
 /// 對應 C++ `WeaponInstance`：一把實際存在的武器。值型別，`Clone`。
 ///
-/// 任務外放在 `Agent` 的庫存；任務中放進 `Mission::weapons`（地圖物件欄位由 kernel-sim 補上）。
+/// 任務外放在 `Agent` 的庫存；任務中放進 `Mission::weapons`，地上的另外登記在 `Mission::weapons_on_ground`。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WeaponInstance {
     /// C++ 物件的 `id_`，來自 `IdCounters::weapon_id_cnt`。與 `Mission::weapons` 的索引不同，對拍比對的是這個值。
+    /// 與 `base.id` 相同。
     pub obj_id: u16,
+    /// 地圖物件欄位（位置、尺寸、方向、動畫、可繪製旗標）。放進庫存時設為不可繪製。
+    pub(crate) base: MapObjectBase,
+    /// 生命值，建構時兩者都是 1。時限炸彈爆炸後歸 0。
+    pub(crate) shootable: ShootableData,
     pub(crate) class: Arc<Weapon>,
     /// 持有者。庫存移除時清成 `None`。
     pub(crate) owner: Option<PedId>,
     pub(crate) ammo_remaining: i32,
     /// 時限炸彈、護盾要由事件啟動。
     pub(crate) activated: bool,
-    /// `MapObject::isDrawable_`：放進庫存時設為 false。
-    pub(crate) drawable: bool,
     /// 護盾耗彈用的累計時間。C++ 沒有初始化，Rust 取 0（`fire` 啟動護盾時也會歸零）。
     pub(crate) shield_time_used: i32,
     /// 時限炸彈的滴答聲，週期 `reloadTime()`。
@@ -745,6 +666,28 @@ pub struct WeaponInstance {
     pub(crate) bomb_explosion_timer: Timer,
     /// 火焰槍轉動落點方向的計時器（180 ms）。
     pub(crate) flamer_timer: Timer,
+    /// 放在地上時播放的動畫在動畫播放器內的編號。
+    on_ground_anim: u16,
+}
+
+impl MapObject for WeaponInstance {
+    fn base(&self) -> &MapObjectBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut MapObjectBase {
+        &mut self.base
+    }
+}
+
+impl ShootableMapObject for WeaponInstance {
+    fn shootable(&self) -> &ShootableData {
+        &self.shootable
+    }
+
+    fn shootable_mut(&mut self) -> &mut ShootableData {
+        &mut self.shootable
+    }
 }
 
 impl WeaponInstance {
@@ -758,7 +701,7 @@ impl WeaponInstance {
         WeaponInstance::new(Arc::clone(class), counters.next_weapon_id(), remaining_ammo)
     }
 
-    /// 對應 `WeaponInstance(w, id, pMap, remainingAmmo = -1)` 中不屬於地圖物件的部分。
+    /// 對應 `WeaponInstance(w, id, pMap, remainingAmmo = -1)`。
     pub fn new(class: Arc<Weapon>, obj_id: u16, remaining_ammo: i32) -> WeaponInstance {
         let ammo_remaining = if remaining_ammo == -1 {
             class.ammo_capacity()
@@ -768,17 +711,25 @@ impl WeaponInstance {
         // `Timer` 的最大值是 uint32_t；reloadTime() 是 int，C++ 隱含轉換
         let bomb_sound_timer = Timer::new(class.reload_time() as u32);
         let bomb_explosion_timer = Timer::new(class.time_for_shot());
+        let mut base = MapObjectBase::new(obj_id, ObjectNature::Weapon);
+        if class.get_type() == WeaponType::TimeBomb || class.get_type() == WeaponType::Flamer {
+            base.set_size(32, 32, 32);
+        }
+        // C++ 的 addAnimation 參數是 uint16_t，int 隱含截斷
+        let on_ground_anim = base.anim.add_animation_with(class.on_ground_animation_id() as u16, AnimationMode::Loop, 8, 0);
         WeaponInstance {
             obj_id,
+            base,
+            shootable: ShootableData { health: 1, start_health: 1 },
             class,
             owner: None,
             ammo_remaining,
             activated: false,
-            drawable: true,
             shield_time_used: 0,
             bomb_sound_timer,
             bomb_explosion_timer,
             flamer_timer: Timer::new(180),
+            on_ground_anim,
         }
     }
 
@@ -877,11 +828,26 @@ impl WeaponInstance {
     }
 
     pub fn is_drawable(&self) -> bool {
-        self.drawable
+        self.base.is_drawable()
     }
 
     pub fn set_drawable(&mut self, drawable: bool) {
-        self.drawable = drawable;
+        self.base.set_drawable(drawable);
+    }
+
+    /// 地上動畫在動畫播放器內的編號。
+    pub fn on_ground_animation(&self) -> u16 {
+        self.on_ground_anim
+    }
+
+    /// 對應 `playOnGroundAnimation()`。
+    pub fn play_on_ground_animation(&mut self, anim_mgr: &AnimationManager) {
+        self.base.play(anim_mgr, self.on_ground_anim);
+    }
+
+    /// 對應 `WeaponInstance::draw`。
+    pub fn draw(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, screen_pos: &Point2D) {
+        self.base.anim.draw(canvas, anim_mgr, &self.base.add_offs(screen_pos), 0);
     }
 
     /// 計算經過時間內護盾消耗的彈藥，回傳彈藥是否耗盡。
@@ -919,6 +885,131 @@ impl WeaponInstance {
             }
         }
         self.ammo_remaining == 0
+    }
+}
+
+impl Mission {
+    /// 對應 `WeaponInstance::animate`（`MapObject::animate`）：`doUpdateState` 後更新動畫。武器沒有覆寫 `handleAnimationEnded`。
+    pub(crate) fn weapon_animate(&mut self, wid: WeaponId, elapsed: u32, env: &mut SimEnv<'_>) {
+        self.weapon_do_update_state(wid, elapsed, env);
+        self.weapons[wid.index()].base.anim.handle_tick(elapsed);
+    }
+
+    /// 對應 `WeaponInstance::doUpdateState`：啟動中的時限炸彈發出滴答聲，倒數結束時引爆。
+    pub(crate) fn weapon_do_update_state(&mut self, wid: WeaponId, elapsed: u32, env: &mut SimEnv<'_>) {
+        let w = &mut self.weapons[wid.index()];
+        if w.is_instance_of(WeaponType::TimeBomb) && w.activated {
+            if w.bomb_sound_timer.update(elapsed) {
+                self.sounds.push(InGameSample::Timebomb);
+            }
+            if self.weapons[wid.index()].bomb_explosion_timer.update(elapsed) {
+                let mut dmg = DamageToInflict::default();
+                self.weapon_fire(wid, &mut dmg, elapsed, env);
+            }
+        }
+    }
+
+    /// 對應 `WeaponInstance::playSound`：推入武器的音效。
+    pub fn weapon_play_sound(&mut self, wid: WeaponId) {
+        let s = self.weapons[wid.index()].class.get_sound();
+        self.sounds.push(s);
+    }
+
+    /// 對應 `WeaponInstance::fire`：依武器類型產生射擊效果並扣彈藥。
+    ///
+    /// 射擊效果（高斯槍與火焰槍的投射物、爆炸、立即命中）屬 `shot.rs`。
+    /// C++ 的醫療包與護盾以 `d_owner`／`pOwner_` 解參考，為空時當機；Rust 版略過。
+    pub fn weapon_fire(&mut self, wid: WeaponId, dmg: &mut DamageToInflict, elapsed: u32, env: &mut SimEnv<'_>) {
+        let mut update_stats = true;
+        let wtype = self.weapons[wid.index()].class.get_type();
+        match wtype {
+            WeaponType::MediKit => {
+                if let Some(owner) = dmg.d_owner
+                    && let Some(s) = self.shootable_mut(owner)
+                {
+                    s.reset_health();
+                }
+                update_stats = false;
+            }
+            WeaponType::GaussGun => {
+                self.add_gauss_gun_shot(dmg, env);
+            }
+            WeaponType::Flamer => {
+                let a = &mut dmg.aimed_loc_w;
+                match self.weapons[wid.index()].base.direction() {
+                    0 => a.y += 160,
+                    1 => {
+                        a.x += 96;
+                        a.y += 96;
+                    }
+                    2 => a.x += 160,
+                    3 => {
+                        a.x += 96;
+                        a.y -= 96;
+                    }
+                    4 => a.y -= 160,
+                    5 => {
+                        a.x -= 96;
+                        a.y -= 96;
+                    }
+                    6 => a.x -= 160,
+                    7 => {
+                        a.x -= 96;
+                        a.y += 96;
+                    }
+                    _ => {}
+                }
+                self.add_flamer_shot(dmg, env);
+                let w = &mut self.weapons[wid.index()];
+                if w.flamer_timer.update(elapsed) {
+                    let d = (w.base.direction() + 1) % 8;
+                    w.base.set_direction(d);
+                }
+            }
+            WeaponType::TimeBomb => {
+                update_stats = false;
+                let w = &mut self.weapons[wid.index()];
+                w.set_drawable(false);
+                w.shootable.health = 0;
+                w.deactivate();
+                let (range, value) = (w.class.range_dmg() as f64, w.class.damage_per_shot());
+                self.create_explosion(env, ObjRef::Weapon(wid), range, value);
+            }
+            WeaponType::EnergyShield => {
+                let w = &mut self.weapons[wid.index()];
+                w.shield_time_used = 0;
+                if let Some(owner) = w.owner {
+                    self.peds[owner.index()].set_energy_activated(true);
+                }
+                return;
+            }
+            _ => {
+                self.inflict_instant_impact(dmg, env);
+            }
+        }
+        let w = &mut self.weapons[wid.index()];
+        let ammo_used = w.class.ammo_per_shot();
+        w.ammo_remaining -= ammo_used;
+        if w.ammo_remaining < 0 {
+            w.ammo_remaining = 0;
+        }
+        if update_stats
+            && let Some(owner) = w.owner
+            && self.peds[owner.index()].is_our_agent()
+        {
+            self.stats.incr_shots(1);
+        }
+    }
+
+    /// 對應 `WeaponInstance::handleHit`：時限炸彈被雷射、子彈或爆炸打中時引爆。
+    pub fn weapon_handle_hit(&mut self, wid: WeaponId, d: &mut DamageToInflict, env: &mut SimEnv<'_>) {
+        let w = &self.weapons[wid.index()];
+        if w.is_instance_of(WeaponType::TimeBomb)
+            && w.shootable.health > 0
+            && matches!(d.dtype, DamageType::Laser | DamageType::Bullet | DamageType::Explosion)
+        {
+            self.weapon_fire(wid, d, 0, env);
+        }
     }
 }
 

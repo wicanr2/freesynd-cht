@@ -84,3 +84,43 @@ pub(crate) fn save_bytes(
     let _ = std::fs::remove_file(&path);
     data
 }
+
+/// 合成的小地圖（4×3 格、2 層，不含原版資料），任務的單元測試用。
+pub(crate) fn tiny_map() -> super::map::Map {
+    let tm = fs_engine::gfx::tile_manager::TileManager::new();
+    let mut m = super::map::Map::new(&tm, 1);
+    let (mx, my, mz) = (4u32, 3u32, 2u32);
+    let mut data = Vec::new();
+    for v in [mx, my, mz] {
+        data.extend_from_slice(&v.to_le_bytes());
+    }
+    let n = mx * my;
+    let base = n * 4;
+    for i in 0..n {
+        data.extend_from_slice(&(base + i * mz).to_le_bytes());
+    }
+    for _ in 0..n {
+        // 最底層是地面（walkdata 由 tile 決定，空的 TileManager 全為 0）
+        data.extend_from_slice(&[1, 0]);
+    }
+    assert!(m.load_map(&data));
+    m
+}
+
+/// 以 [`tiny_map`] 建立的空任務，亂數種子固定。
+pub(crate) fn tiny_mission() -> super::mission::Mission {
+    let infos = super::level_data::MapInfos::parse(&[0u8; super::level_data::MapInfos::SIZE]);
+    super::mission::Mission::new(&infos, Arc::new(tiny_map()), fs_utils::misc::rng::GameRng::with_seed(1))
+}
+
+/// 合成的動畫表：每個動畫都只有一個影格（不含原版資料）。編號 0 到 `n - 1` 都可以播放。
+pub(crate) fn tiny_anim_mgr(n: u16) -> fs_engine::gfx::animation_manager::AnimationManager {
+    use fs_engine::gfx::animation_manager::{AnimationManager, GameSpriteFrame, GameSpriteFrameElement};
+    let mut am = AnimationManager::new();
+    am.add_frame_element(GameSpriteFrameElement::default());
+    am.add_frame(GameSpriteFrame { flags: 0x0100, ..GameSpriteFrame::default() });
+    for _ in 0..n {
+        am.add_frames_animation(0);
+    }
+    am
+}

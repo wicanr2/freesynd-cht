@@ -8,8 +8,9 @@
 //! | `weapon_id_cnt` | `WeaponInstance::weaponIdCnt`（`uint16_t`） | 0 |
 //! | `agent_cnt` | `Agent::agentCnt`（`int`） | 1 |
 //! | `research_cnt` | `Research::researchCnt`（`int`） | 1 |
+//! | `sfx_id_cnt` | `SFXObject::sfxIdCnt`（`uint16_t`） | 0 |
 //!
-//! kernel-sim 的物件（`SFXObject::sfxIdCnt` 等）需要計數器時，在這裡加欄位並補進 `Default`。
+//! 三個計數器在 C++ 都是行程內的靜態變數，跨任務不歸零；對拍時兩邊要從同一個值開始。
 
 /// 物件與項目 id 的計數器。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,6 +21,8 @@ pub struct IdCounters {
     pub agent_cnt: i32,
     /// 下一個 `Research` id。
     pub research_cnt: i32,
+    /// 下一個 `SfxObject` 的 id。`uint16_t`，繞回 0。
+    pub sfx_id_cnt: u16,
 }
 
 impl Default for IdCounters {
@@ -28,6 +31,7 @@ impl Default for IdCounters {
             weapon_id_cnt: 0,
             agent_cnt: 1,
             research_cnt: 1,
+            sfx_id_cnt: 0,
         }
     }
 }
@@ -55,6 +59,13 @@ impl IdCounters {
     pub fn next_research_id(&mut self) -> i32 {
         let id = self.research_cnt;
         self.research_cnt = self.research_cnt.wrapping_add(1);
+        id
+    }
+
+    /// 對應 `sfxIdCnt++`。
+    pub fn next_sfx_id(&mut self) -> u16 {
+        let id = self.sfx_id_cnt;
+        self.sfx_id_cnt = self.sfx_id_cnt.wrapping_add(1);
         id
     }
 }

@@ -39,7 +39,10 @@ pub enum ObjectNature {
 }
 
 /// 對應 C++ 的 `MapObject*`／`ShootableMapObject*`。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+///
+/// 排序（`Ord`）先比種類（`Ped` < `Vehicle` < `Static` < `Weapon`）再比 arena 索引，
+/// 給 C++ 以指標為鍵的 `std::map`／`std::set` 用；C++ 的順序取決於記憶體位址，見 `model/mod.rs` 說明。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ObjRef {
     Ped(PedId),
     Vehicle(VehicleId),
