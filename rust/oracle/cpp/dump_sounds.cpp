@@ -31,6 +31,7 @@ namespace {
 struct LoadedSample {
     uint32_t size;
     std::string hash;
+    int byte1e;  // 樣本第 0x1e 位元組（參考版對部分樣本會改寫這個取樣率位元組），-1 表示樣本不到 31 位元組
 };
 
 class CaptureSound : public fs_eng::Sound {
@@ -40,7 +41,7 @@ public:
     void stop(int) const override {}
     bool setVolume(int) override { return true; }
     bool loadSound(uint8_t *soundData, uint32_t size) override {
-        log_->push_back({size, sha256Hex(soundData, size)});
+        log_->push_back({size, sha256Hex(soundData, size), size > 0x1e ? int(soundData[0x1e]) : -1});
         return true;
     }
 
@@ -139,6 +140,12 @@ int dumpSounds(const std::string &outDir) {
         std::printf("sounds-%s: tab %zu 位元組、%d 筆、載入 %zu、略過 %zu、base=%zu；樣本總長 %llu，dat %zu 位元組%s\n",
                     name.c_str(), tabSize, entries, loaded, skipped.size(), base, (unsigned long long)total, datSize,
                     total > datSize ? "（樣本總長超過 dat，memcpy 會越界讀）" : "");
+        // 參考版以「向量內第 13、24、25 個樣本」為條件改寫第 0x1e 位元組（0x9c、0x9c、0x38），這個條件對遊戲與 intro 兩個向量都成立
+        for (size_t ord : {size_t(13), size_t(24), size_t(25)}) {
+            if (ord > base && ord <= base + loaded) {
+                std::printf("    向量內第 %zu 個樣本（編號 %zu）第 0x1e 位元組 = 0x%02x\n", ord, ord - 1, audio.log[before + (ord - 1 - base)].byte1e);
+            }
+        }
         base += loaded;
         if (!json.write(outDir + "/sounds-" + name + ".json")) return 1;
     }

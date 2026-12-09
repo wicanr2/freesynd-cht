@@ -25,6 +25,11 @@ int dumpLogos(const std::string &outDir) {
     const int n = lm.numLogos();
     const int lw = 32;
     const int perRow = 32;
+    if (ppmDir()) {  // 目視檢查：用灰階調色盤
+        fs_eng::Palette gray{};
+        for (int i = 0; i < 256; ++i) gray[size_t(i)] = {uint8_t(i), uint8_t(i), uint8_t(i), 0xFF};
+        writePpm("logos", atlas->width, atlas->height, atlas->pixels.data(), gray);
+    }
     JsonObject json;
     json.addInt("count", n);
     for (int i = 0; i < n; ++i) {

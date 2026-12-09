@@ -31,7 +31,6 @@ namespace {
 struct FliInfoTag {
     using type = fs_eng::FliHeader fs_eng::FliPlayer::*;
 };
-template struct Rob<FliInfoTag, &fs_eng::FliPlayer::fli_info_>;
 
 // 遊戲內會用到的 FLI（gamemenufactory.cpp 的 addFliDesc 與 getShowAnimation／getLeaveAnimation）。
 const char *const kFliFiles[] = {
@@ -45,16 +44,19 @@ const char *const kFliFiles[] = {
 };
 
 // 只為診斷：直接走一遍檔案的影格結構，數影格與子區塊種類，不參與雜湊。
-// 檔頭 12 位元組，之後每個影格是 0xF1FA 區塊，其 size 涵蓋整個影格。
+// 檔頭 12 位元組，之後是 0xF1FA 影格標頭（16 位元組）與各子區塊。
 struct WalkInfo {
     size_t fileSize = 0;
     uint32_t headerSize = 0;
     int frameChunks = 0;     // 走完得到的 0xF1FA 數量
+    uint32_t firstFrameSizeField = 0;  // 第一個 F1FA 標頭的 size 欄位
     bool exactEnd = false;   // 走到剛好等於檔案長度
     int chunkCount[32] = {};  // 子區塊類型（< 32）計數
     int otherChunks = 0;
     int zeroChunkFrames = 0;  // 子區塊數為 0 的影格
     int badNumChunks = 0;     // 影格標頭的 numChunks 與實際不符
+    int maxPalComp = 0;       // 類型 4（COLOR_256）區塊內調色盤分量的最大值（6 位元調色盤應 <= 63）
+    int partialPalChunks = 0; // 只更新部分色彩的類型 4 區塊數（FliPlayer::setPalette 的 else 分支）
 };
 
 WalkInfo walk(const uint8_t *d, size_t size) {
@@ -63,27 +65,48 @@ WalkInfo walk(const uint8_t *d, size_t size) {
     if (size < 12) return w;
     w.headerSize = fs_utl::READ_LE_UINT32(d);
     size_t pos = 12;
-    while (pos + 16 <= size) {
-        uint32_t fsz = fs_utl::READ_LE_UINT32(d + pos);
-        uint16_t ftype = fs_utl::READ_LE_UINT16(d + pos + 4);
-        if (ftype != 0xF1FA || fsz < 16) break;
-        uint16_t nchunks = fs_utl::READ_LE_UINT16(d + pos + 6);
-        w.frameChunks++;
-        size_t sub = pos + 16;
-        size_t end = pos + fsz;
-        int actual = 0;
-        while (sub + 6 <= end && sub + 6 <= size) {
-            uint32_t csz = fs_utl::READ_LE_UINT32(d + sub);
-            uint16_t ctype = fs_utl::READ_LE_UINT16(d + sub + 4);
-            if (ctype < 32) w.chunkCount[ctype]++; else w.otherChunks++;
-            actual++;
-            if (csz < 6) break;
-            sub += csz;
-        }
+    bool inFrame = false;
+    int actual = 0;
+    uint16_t nchunks = 0;
+    auto closeFrame = [&]() {
+        if (!inFrame) return;
         if (actual == 0) w.zeroChunkFrames++;
         if (actual != nchunks) w.badNumChunks++;
-        pos += fsz;
+    };
+    // 與 FliPlayer::decodeFrame 相同的走法：F1FA 只佔 16 位元組標頭，子區塊接在後面各自依 size 前進。
+    while (pos + 6 <= size) {
+        uint32_t csz = fs_utl::READ_LE_UINT32(d + pos);
+        uint16_t ctype = fs_utl::READ_LE_UINT16(d + pos + 4);
+        if (ctype == 0xF1FA) {
+            if (pos + 16 > size) break;
+            closeFrame();
+            inFrame = true;
+            actual = 0;
+            nchunks = fs_utl::READ_LE_UINT16(d + pos + 6);
+            if (w.frameChunks == 0) w.firstFrameSizeField = csz;
+            w.frameChunks++;
+            pos += 16;
+            continue;
+        }
+        if (ctype == 4 && pos + 8 <= size) {
+            uint16_t npk = fs_utl::READ_LE_UINT16(d + pos + 6);
+            if (pos + 10 <= size && fs_utl::READ_LE_UINT16(d + pos + 8) != 0) w.partialPalChunks++;
+            size_t p = pos + 8;
+            for (uint16_t k = 0; k < npk && p + 2 <= size; ++k) {
+                size_t n = d[p + 1] == 0 ? 256 : d[p + 1];
+                p += 2;
+                for (size_t i = 0; i < n * 3 && p + i < size; ++i) {
+                    if (d[p + i] > w.maxPalComp) w.maxPalComp = d[p + i];
+                }
+                p += n * 3;
+            }
+        }
+        if (ctype < 32) w.chunkCount[ctype]++; else w.otherChunks++;
+        actual++;
+        if (csz < 6) break;
+        pos += csz;
     }
+    closeFrame();
     w.exactEnd = (pos == size);
     return w;
 }
@@ -131,6 +154,9 @@ int dumpOne(const char *fname, const std::string &outDir) {
         if (idx != decoded) idxMismatch++;
         decoded++;
     }
+    if (decoded > 0 && hdr.width == 320 && hdr.height == 200) {
+        writePpm(std::string("fli-") + fname + "-last", hdr.width, hdr.height, tex->lastFramePixels.data(), tex->lastFramePalette);
+    }
     json.addInt("decoded", decoded);
     json.addString("end", end);
     for (int i = 0; i < decoded; ++i) json.addString(std::to_string(i), tex->frameHashes[size_t(i)]);
@@ -141,16 +167,21 @@ int dumpOne(const char *fname, const std::string &outDir) {
 
     std::printf("fli-%s: 檔頭 frames=%d %dx%d，decodeFrame 成功 %d 次（呼叫 %d 次，%s），首張調色盤色數=%d，編號不連續 %d\n",
                 base.c_str(), hdr.numFrames, hdr.width, hdr.height, decoded, calls, end, firstColors, idxMismatch);
-    std::printf("    結構：檔頭 size=%u 實際 %zu，0xF1FA 影格 %d，走到檔尾=%s，區塊 4:%d 7:%d 15:%d 其他類型:%d，零區塊影格 %d，numChunks 不符 %d\n",
-                wi.headerSize, wi.fileSize, wi.frameChunks, wi.exactEnd ? "是" : "否", wi.chunkCount[4], wi.chunkCount[7],
-                wi.chunkCount[15],
-                wi.otherChunks + wi.chunkCount[11] + wi.chunkCount[12] + wi.chunkCount[13] + wi.chunkCount[16] +
-                    wi.chunkCount[18],
-                wi.zeroChunkFrames, wi.badNumChunks);
+    int otherTypes = wi.otherChunks;
+    for (int t = 0; t < 32; ++t) {
+        if (t != 4 && t != 7 && t != 15) otherTypes += wi.chunkCount[t];
+    }
+    std::printf("    結構：檔頭 size=%u 實際 %zu，首個 F1FA 的 size 欄位=%u，F1FA 影格 %d，走到檔尾=%s，子區塊 4:%d 7:%d 15:%d 其他:%d，"
+                "零區塊影格 %d，numChunks 不符 %d，調色盤最大分量 %d，部分更新的調色盤區塊 %d\n",
+                wi.headerSize, wi.fileSize, wi.firstFrameSizeField, wi.frameChunks, wi.exactEnd ? "是" : "否",
+                wi.chunkCount[4], wi.chunkCount[7], wi.chunkCount[15], otherTypes, wi.zeroChunkFrames, wi.badNumChunks, wi.maxPalComp, wi.partialPalChunks);
     return json.write(path) ? 0 : 1;
 }
 
 }  // namespace
+
+// 明確具現化要在包含 Rob 樣板的 namespace 內，不能放進匿名 namespace
+template struct Rob<FliInfoTag, &fs_eng::FliPlayer::fli_info_>;
 
 int dumpFli(const std::string &outDir) {
     int rc = 0;

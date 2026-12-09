@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -78,6 +79,27 @@ inline std::string paletteHash(const fs_eng::Palette &pal) {
 }
 
 // ---------------------------------------------------------------------------
+// 目視檢查用：環境變數 ORACLE_PPM_DIR 有設時，把解出的畫面以 PPM 寫到該資料夾。
+// 只在本機偵錯時用，輸出含原版圖像，不可放進 repo。
+// ---------------------------------------------------------------------------
+inline const char *ppmDir() { return std::getenv("ORACLE_PPM_DIR"); }
+
+inline void writePpm(const std::string &name, int w, int h, const uint8_t *idx, const fs_eng::Palette &pal) {
+    const char *dir = ppmDir();
+    if (!dir) return;
+    std::string path = std::string(dir) + "/" + name + ".ppm";
+    FILE *fp = std::fopen(path.c_str(), "wb");
+    if (!fp) return;
+    std::fprintf(fp, "P6\n%d %d\n255\n", w, h);
+    for (int i = 0; i < w * h; ++i) {
+        const auto &c = pal[idx[i]];
+        uint8_t rgb[3] = {c.r, c.g, c.b};
+        std::fwrite(rgb, 1, 3, fp);
+    }
+    std::fclose(fp);
+}
+
+// ---------------------------------------------------------------------------
 // 擷取用的 FSTexture：記下 8 位元表面、調色盤、串流影格。
 // ---------------------------------------------------------------------------
 struct TexState {
@@ -96,6 +118,9 @@ struct TexState {
     int streamW = 0;
     int streamH = 0;
     std::vector<std::string> frameHashes;
+    // 最後一次更新的畫面，只給 ORACLE_PPM_DIR 目視檢查用
+    std::vector<uint8_t> lastFramePixels;
+    fs_eng::Palette lastFramePalette{};
 };
 
 class CaptureTexture : public fs_eng::FSTexture {
@@ -113,6 +138,8 @@ public:
         auto rgba = paletteRgba(colorPalette);
         s.update(rgba.data(), rgba.size());
         st_->frameHashes.push_back(s.finalHex());
+        st_->lastFramePixels.assign(pixels, pixels + size_t(st_->streamW) * size_t(st_->streamH));
+        st_->lastFramePalette = colorPalette;
         return true;
     }
     void createRenderTargetTexture(int, int) override {}

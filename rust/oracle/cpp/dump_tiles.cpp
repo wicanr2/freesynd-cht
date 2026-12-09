@@ -28,11 +28,15 @@ int dumpTiles(const std::string &outDir) {
         return 1;
     }
 
+    if (ppmDir() && tm.setPalette(1)) {  // 目視檢查：套用 hpal01
+        writePpm("tiles", atlas->width, atlas->height, atlas->pixels.data(), tm.getPalette());
+    }
     JsonObject json;
     json.addInt("count", fs_eng::TileManager::kNumOfTiles);
     std::string notAlpha;
     int typeHist[fs_eng::Tile::kNbTypes] = {};
     int allTransparent = 0;
+    int notAlphaDiffers = 0;  // Tile::notTransparent() 與「真的有非透明像素」不一致的 tile 數
     for (int id = 0; id < fs_eng::TileManager::kNumOfTiles; ++id) {
         fs_eng::Tile *t = tm.getTile(static_cast<uint8_t>(id));
         const int col = id % fs_eng::TileManager::kNumOfTilesPerRow;
@@ -45,13 +49,15 @@ int dumpTiles(const std::string &outDir) {
             for (int x = 0; x < tw; ++x) anyOpaque = anyOpaque || p[x] != 255;
         }
         if (!anyOpaque) allTransparent++;
+        if (anyOpaque != t->notTransparent()) notAlphaDiffers++;
         typeHist[int(t->type())]++;
         json.addString(std::to_string(id), std::to_string(int(t->type())) + ":" + s.finalHex());
         notAlpha.push_back(t->notTransparent() ? '1' : '0');
     }
     json.addString("not_alpha", notAlpha);
 
-    std::printf("tiles: %d 個 tile，全透明 %d；類型數量：", fs_eng::TileManager::kNumOfTiles, allTransparent);
+    std::printf("tiles: %d 個 tile，全透明 %d，notTransparent() 與實際不一致 %d；類型數量：", fs_eng::TileManager::kNumOfTiles,
+                allTransparent, notAlphaDiffers);
     for (int i = 0; i < fs_eng::Tile::kNbTypes; ++i) std::printf("%d:%d ", i, typeHist[i]);
     std::printf("\n");
     return json.write(outDir + "/tiles.json") ? 0 : 1;

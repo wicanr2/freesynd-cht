@@ -1,0 +1,71 @@
+    mselect.pal 解壓後 768 位元組，前 768 位元組最大值 63
+    hpal01.dat 解壓後 768 位元組，前 768 位元組最大值 63
+    hpal02.dat 解壓後 768 位元組，前 768 位元組最大值 63
+    hpal03.dat 解壓後 768 位元組，前 768 位元組最大值 63
+    hpal04.dat 解壓後 768 位元組，前 768 位元組最大值 63
+    hpal05.dat 解壓後 768 位元組，前 768 位元組最大值 63
+palettes: 6 項
+sprites-mspr-0: 1180 個 sprite，零尺寸 2，超出 atlas 0，atlas 與直接解碼不同 0，offset 超出 dat 0
+    寬或高為 0 的 sprite： 0(0x0) 83(0x0)
+sprites-mfnt-0: 205 個 sprite，零尺寸 1，超出 atlas 0，atlas 與直接解碼不同 0，offset 超出 dat 0
+    寬或高為 0 的 sprite： 0(0x0)
+sprites-hspr-0: 1802 個 sprite，零尺寸 3，超出 atlas 0，atlas 與直接解碼不同 0，offset 超出 dat 0
+    寬或高為 0 的 sprite： 0(0x0) 1521(0x0) 1682(0x0)
+tiles: 256 個 tile，全透明 5，notTransparent() 與實際不一致 0；類型數量：0:3 1:7 2:5 3:5 4:7 5:92 6:2 7:1 8:2 9:1 10:12 11:9 12:28 13:67 14:3 15:11 16:1 
+animations: HELE-0.ANI 內 sprite 欄位不是 6 的倍數的筆數 = 0
+animations: anims=1970 frames=8948 elements=10486 最大 sprite 編號=1801 checkLoadIsOk=通過
+logos: 40 個，貼圖 1024x64
+fli-intro: 檔頭 frames=997 320x200，decodeFrame 成功 997 次（呼叫 997 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 3611522，首個 F1FA 的 size 欄位=2412，F1FA 影格 998，走到檔尾=是，子區塊 4:16 7:922 15:1 其他:0，零區塊影格 75，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 15
+fli-mtitle: 檔頭 frames=15 320x200，decodeFrame 成功 15 次（呼叫 15 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 79964，首個 F1FA 的 size 欄位=19132，F1FA 影格 16，走到檔尾=是，子區塊 4:1 7:15 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mscrenup: 檔頭 frames=36 320x200，decodeFrame 成功 36 次（呼叫 36 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 141968，首個 F1FA 的 size 欄位=33838，F1FA 影格 37，走到檔尾=是，子區塊 4:1 7:36 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mgamewin: 檔頭 frames=84 320x200，decodeFrame 成功 84 次（呼叫 84 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 359220，首個 F1FA 的 size 欄位=56384，F1FA 影格 85，走到檔尾=是，子區塊 4:1 7:84 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mendlose: 檔頭 frames=136 320x200，decodeFrame 成功 136 次（呼叫 136 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 603564，首個 F1FA 的 size 欄位=68284，F1FA 影格 137，走到檔尾=是，子區塊 4:3 7:112 15:1 其他:0，零區塊影格 23，numChunks 不符 1，調色盤最大分量 63，部分更新的調色盤區塊 2
+fli-mlosegam: 檔頭 frames=65 320x200，decodeFrame 成功 65 次（呼叫 65 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 142426，首個 F1FA 的 size 欄位=36882，F1FA 影格 66，走到檔尾=是，子區塊 4:1 7:65 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-moption: 檔頭 frames=11 320x200，decodeFrame 成功 11 次（呼叫 11 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 53158，首個 F1FA 的 size 欄位=32972，F1FA 影格 12，走到檔尾=是，子區塊 4:1 7:10 15:1 其他:0，零區塊影格 1，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mbrief: 檔頭 frames=15 320x200，decodeFrame 成功 15 次（呼叫 15 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 140606，首個 F1FA 的 size 欄位=33380，F1FA 影格 16，走到檔尾=是，子區塊 4:1 7:14 15:1 其他:0，零區塊影格 1，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mconfup: 檔頭 frames=9 320x200，decodeFrame 成功 9 次（呼叫 9 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 83822，首個 F1FA 的 size 欄位=34364，F1FA 影格 10，走到檔尾=是，子區塊 4:1 7:9 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mdebrief: 檔頭 frames=19 320x200，decodeFrame 成功 19 次（呼叫 19 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 46526，首個 F1FA 的 size 欄位=32968，F1FA 影格 20，走到檔尾=是，子區塊 4:1 7:10 15:1 其他:0，零區塊影格 9，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mresrch: 檔頭 frames=20 320x200，decodeFrame 成功 20 次（呼叫 20 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 167044，首個 F1FA 的 size 欄位=32976，F1FA 影格 21，走到檔尾=是，子區塊 4:1 7:20 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mselect: 檔頭 frames=23 320x200，decodeFrame 成功 23 次（呼叫 23 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 164860，首個 F1FA 的 size 欄位=33344，F1FA 影格 24，走到檔尾=是，子區塊 4:1 7:21 15:1 其他:0，零區塊影格 2，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mlosa: 檔頭 frames=15 320x200，decodeFrame 成功 15 次（呼叫 15 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 87484，首個 F1FA 的 size 欄位=32972，F1FA 影格 16，走到檔尾=是，子區塊 4:1 7:13 15:1 其他:0，零區塊影格 2，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mmap: 檔頭 frames=28 320x200，decodeFrame 成功 28 次（呼叫 28 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 155430，首個 F1FA 的 size 欄位=32976，F1FA 影格 29，走到檔尾=是，子區塊 4:1 7:28 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-moptout: 檔頭 frames=6 320x200，decodeFrame 成功 6 次（呼叫 6 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 49728，首個 F1FA 的 size 欄位=32738，F1FA 影格 7，走到檔尾=是，子區塊 4:1 7:6 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mbrieout: 檔頭 frames=6 320x200，decodeFrame 成功 6 次（呼叫 6 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 71986，首個 F1FA 的 size 欄位=26646，F1FA 影格 7，走到檔尾=是，子區塊 4:1 7:6 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mconfout: 檔頭 frames=9 320x200，decodeFrame 成功 9 次（呼叫 9 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 36608，首個 F1FA 的 size 欄位=33022，F1FA 影格 10，走到檔尾=是，子區塊 4:1 7:8 15:1 其他:0，零區塊影格 1，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mdeout: 檔頭 frames=6 320x200，decodeFrame 成功 6 次（呼叫 6 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 34454，首個 F1FA 的 size 欄位=32808，F1FA 影格 7，走到檔尾=是，子區塊 4:1 7:4 15:1 其他:0，零區塊影格 2，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mresout: 檔頭 frames=10 320x200，decodeFrame 成功 10 次（呼叫 10 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 84726，首個 F1FA 的 size 欄位=34306，F1FA 影格 11，走到檔尾=是，子區塊 4:1 7:10 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mselout: 檔頭 frames=6 320x200，decodeFrame 成功 6 次（呼叫 6 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 78184，首個 F1FA 的 size 欄位=31156，F1FA 影格 7，走到檔尾=是，子區塊 4:1 7:6 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mlosaout: 檔頭 frames=6 320x200，decodeFrame 成功 6 次（呼叫 6 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 69084，首個 F1FA 的 size 欄位=31398，F1FA 影格 7，走到檔尾=是，子區塊 4:1 7:6 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+fli-mmapout: 檔頭 frames=6 320x200，decodeFrame 成功 6 次（呼叫 6 次，exhausted），首張調色盤色數=256，編號不連續 0
+    結構：檔頭 size=12 實際 89706，首個 F1FA 的 size 欄位=44060，F1FA 影格 7，走到檔尾=是，子區塊 4:1 7:6 15:1 其他:0，零區塊影格 0，numChunks 不符 0，調色盤最大分量 63，部分更新的調色盤區塊 0
+sounds-sound-0: tab 928 位元組、28 筆、載入 20、略過 8、base=0；樣本總長 205088，dat 205088 位元組
+    向量內第 13 個樣本（編號 12）第 0x1e 位元組 = 0x9c
+sounds-sound-1: tab 448 位元組、13 筆、載入 13、略過 0、base=20；樣本總長 443792，dat 443792 位元組
+    向量內第 24 個樣本（編號 23）第 0x1e 位元組 = 0x9c
+    向量內第 25 個樣本（編號 24）第 0x1e 位元組 = 0x38
+sounds-isnds-0: tab 608 位元組、18 筆、載入 18、略過 0、base=0；樣本總長 359136，dat 359136 位元組
+    向量內第 13 個樣本（編號 12）第 0x1e 位元組 = 0x9c
+sounds-isnds-1: tab 576 位元組、17 筆、載入 16、略過 1、base=18；樣本總長 257440，dat 257440 位元組
+    向量內第 24 個樣本（編號 23）第 0x1e 位元組 = 0x9c
+    向量內第 25 個樣本（編號 24）第 0x1e 位元組 = 0x38

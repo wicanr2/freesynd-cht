@@ -49,10 +49,16 @@ int dumpOne(const SpriteSet &set, const std::string &outDir) {
     if (!tab || !dat) return 1;
 
     const int count = mgr.spriteCount();
+    if (ppmDir()) {  // 目視檢查：用灰階調色盤
+        fs_eng::Palette gray{};
+        for (int i = 0; i < 256; ++i) gray[size_t(i)] = {uint8_t(i), uint8_t(i), uint8_t(i), 0xFF};
+        writePpm(std::string("sprites-") + set.name, int(set.atlasWidth), int(set.atlasWidth), atlas->pixels.data(), gray);
+    }
     JsonObject json;
     json.addInt("count", count);
 
     int zeroSize = 0, atlasMismatch = 0, offAtlas = 0, overDat = 0;
+    std::string zeroList;
     for (int i = 0; i < count; ++i) {
         fs_eng::Sprite *sp = mgr.sprite(i);
         const uint8_t *e = tab.get() + size_t(i) * fs_eng::Sprite::kTabEntrySize;
@@ -65,6 +71,7 @@ int dumpOne(const SpriteSet &set, const std::string &outDir) {
             // 參考版 loadSprite 對零尺寸回傳 nullptr，沒有像素。雜湊取空輸入。
             hash = sha256Hex(nullptr, 0);
             zeroSize++;
+            zeroList += " " + std::to_string(i) + "(" + std::to_string(w) + "x" + std::to_string(h) + ")";
         } else {
             if (size_t(entry.spriteOffset) >= datSize) overDat++;
             fs_eng::Sprite direct(entry);
@@ -96,6 +103,7 @@ int dumpOne(const SpriteSet &set, const std::string &outDir) {
 
     std::printf("sprites-%s: %d 個 sprite，零尺寸 %d，超出 atlas %d，atlas 與直接解碼不同 %d，offset 超出 dat %d\n", set.name,
                 count, zeroSize, offAtlas, atlasMismatch, overDat);
+    if (!zeroList.empty()) std::printf("    寬或高為 0 的 sprite：%s\n", zeroList.c_str());
     return json.write(outDir + "/sprites-" + set.name + ".json") ? 0 : 1;
 }
 
