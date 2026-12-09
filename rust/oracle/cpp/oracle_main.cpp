@@ -3,8 +3,9 @@
 // oracle_dump：C++ 參考版（FreeSynd commit 6f34330）解碼結果與 kernel 狀態的雜湊傾印工具。
 //
 // 用法：oracle_dump <原版資料夾> <輸出資料夾> [子命令...]
-//   子命令：palettes sprites tiles animations logos fli sounds kernel-missions kernel-surfaces kernel-ticks all（預設 all）
-//   kernel-missions、kernel-surfaces、kernel-ticks 的統計寫到 <輸出資料夾>/kernel.log；執行期間參考版程式庫印到 stdout 的訊息
+//   子命令：palettes sprites tiles animations logos fli sounds kernel-missions kernel-surfaces kernel-ticks kernel-ticks-all
+//           kernel-scenarios all（預設 all）
+//   kernel 子命令的統計寫到 <輸出資料夾>/kernel.log；執行期間參考版程式庫印到 stdout 的訊息
 //   轉到 kernel-lib.log，stdout（dump.log）只留解碼子命令的統計。
 //
 // 環境變數：
@@ -38,6 +39,16 @@ void operator delete(void *p) noexcept { std::free(p); }
 void operator delete[](void *p) noexcept { std::free(p); }
 void operator delete(void *p, std::size_t) noexcept { std::free(p); }
 void operator delete[](void *p, std::size_t) noexcept { std::free(p); }
+// nothrow 版也要取代（std::stable_sort 的暫存緩衝區用它）。只取代一半時，ASan 版的 nothrow new 走 ASan 自己的配置器，
+// 再由上面的 delete 以 free 釋放，回報 alloc-dealloc-mismatch。一般版的預設 nothrow new 本來就呼叫上面的 operator new。
+void *operator new(std::size_t n, const std::nothrow_t &) noexcept {
+    void *p = std::malloc(n ? n : 1);
+    if (p) std::memset(p, g_fill, n);
+    return p;
+}
+void *operator new[](std::size_t n, const std::nothrow_t &t) noexcept { return operator new(n, t); }
+void operator delete(void *p, const std::nothrow_t &) noexcept { std::free(p); }
+void operator delete[](void *p, const std::nothrow_t &) noexcept { std::free(p); }
 
 namespace oracle {
 
@@ -70,7 +81,7 @@ int main(int argc, char **argv) {
     if (argc < 3) {
         std::fprintf(stderr,
                      "用法：%s <原版資料夾> <輸出資料夾> "
-                     "[palettes|sprites|tiles|animations|logos|fli|sounds|kernel-missions|kernel-surfaces|kernel-ticks|all]...\n",
+                     "[palettes|sprites|tiles|animations|logos|fli|sounds|kernel-missions|kernel-surfaces|kernel-ticks|kernel-ticks-all|kernel-scenarios|all]...\n",
                      argv[0]);
         return 2;
     }
@@ -109,7 +120,8 @@ int main(int argc, char **argv) {
         if (want("logos")) rc |= oracle::dumpLogos(outDir);
         if (want("fli")) rc |= oracle::dumpFli(outDir);
         if (want("sounds")) rc |= oracle::dumpSounds(outDir);
-        if (want("kernel-missions") || want("kernel-surfaces") || want("kernel-ticks")) {
+        if (want("kernel-missions") || want("kernel-surfaces") || want("kernel-ticks") || want("kernel-ticks-all") ||
+            want("kernel-scenarios")) {
             FILE *klog = std::fopen((outDir + "/kernel.log").c_str(), "wb");
             if (!klog) {
                 std::fprintf(stderr, "無法寫入 %s/kernel.log\n", outDir.c_str());
@@ -118,6 +130,8 @@ int main(int argc, char **argv) {
             if (want("kernel-missions")) rc |= oracle::dumpKernelMissions(dataDir, outDir, klog);
             if (want("kernel-surfaces")) rc |= oracle::dumpKernelSurfaces(dataDir, outDir, klog);
             if (want("kernel-ticks")) rc |= oracle::dumpKernelTicks(dataDir, outDir, klog);
+            if (want("kernel-ticks-all")) rc |= oracle::dumpKernelTicksAll(dataDir, outDir, klog);
+            if (want("kernel-scenarios")) rc |= oracle::dumpKernelScenarios(dataDir, outDir, klog);
             std::fclose(klog);
         }
     } catch (const std::exception &e) {

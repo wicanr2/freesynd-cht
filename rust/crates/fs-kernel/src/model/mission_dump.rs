@@ -8,12 +8,14 @@
 //! - 行人、車輛、靜態物件以容器索引（與 C++ `peds_`、`vehicles_`、`statics_` 相同）參照；武器以 `id_`（`obj_id`）參照，
 //!   因為 C++ 的武器沒有共同容器。
 //! - 動作與任務目標以 C++ 類別名稱去掉 `Action`／`Obj` 字首字尾表示，例如 `WalkAction` 寫成 `Walk`。
+//!   `HitAction` 的子類別寫成 `Hit(<子類別去掉 HitAction>)`，例如 `RecoilHitAction` 寫成 `Hit(Recoil)`。
 //!
 //! 每段的行數與 SHA-256 即為對拍值；段落內容本身含任務資料，只在測試中產生，不寫進 repo。
+//! 逐 tick 軌跡（`rust/oracle/README.md` 的 `kernel-ticks`）取樣同一份摘要的 `peds`、`vehicles`、`statics`、`weapons`。
 
 use std::fmt::Write as _;
 
-use crate::ia::actions::{ActionId, ActionSource, MovementActionKind, WaitType};
+use crate::ia::actions::{ActionId, ActionSource, HitKind, MovementActionKind, WaitType};
 use crate::ia::behaviour::BehaviourComponentKind;
 
 use super::game_mod::ModType;
@@ -89,7 +91,19 @@ impl Mission {
                 WaitType::Time => "Wait(time)".to_string(),
                 WaitType::Weapon => "Wait(weapon)".to_string(),
             },
-            other => format!("{other:?}"),
+            MovementActionKind::Follow { target, .. } => format!("Follow(P{})", target.index()),
+            MovementActionKind::FollowToShoot { target, .. } => format!("FollowToShoot(P{})", target.index()),
+            MovementActionKind::PutdownWeapon { weapon_idx } => format!("PutdownWeapon({weapon_idx})"),
+            MovementActionKind::PickupWeapon { weapon } => format!("PickupWeapon(W{})", self.weapon_obj_id(*weapon)),
+            MovementActionKind::WaitBeforeShooting { target, .. } => format!("WaitBeforeShooting(P{})", target.index()),
+            MovementActionKind::FireWeapon { target, .. } => format!("FireWeapon(P{})", target.index()),
+            MovementActionKind::Hit { hit_kind, .. } => match hit_kind {
+                HitKind::FallDead => "Hit(FallDead)".to_string(),
+                HitKind::Recoil => "Hit(Recoil)".to_string(),
+                HitKind::Laser => "Hit(Laser)".to_string(),
+                HitKind::WalkBurn { .. } => "Hit(WalkBurn)".to_string(),
+                HitKind::Persuaded => "Hit(Persuaded)".to_string(),
+            },
         };
         format!("{k}{src}")
     }

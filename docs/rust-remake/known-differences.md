@@ -201,8 +201,8 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 |---|---|---|
 | 以指標為鍵的集合（hostiles、friends、persuaded） | `std::set<T*>`，走訪順序依記憶體位址 | 以 `ObjRef`／`PedId` 為鍵的 `BTreeSet`／`BTreeMap`，走訪順序固定 |
 | 亂數 | 全域 `rand()` 與 `thread_local` mt19937 | 每個 `Mission` 持有一個 `GameRng` |
-| 事件與音效 | 發生處直接送出或播放 | 排入 `mission.events`、`mission.sounds`，由 game 層處理 |
-| AnimWindow 0x24 的消失動畫 | 編號 1975、1976 超出 HSTA 的 1970 個動畫，讀到索引表外；結果依記憶體內容而定（初值 0 時 `anim=4`，0xAA 時當機），對拍工具固定為讀到 0 | 記錄錯誤、不播放（第 32、34 關） |
+| 事件與音效 | 發生處直接送出或播放 | 排入 `mission.events`、`mission.sounds`，由 game 層處理。ShootingWeaponSelected（`addArmedPed` 與對其他行人廣播 WeaponOut、WeaponCleared）與 AgentDied（全隊陣亡時 `endWithStatus(Failed)`）帶來的 kernel 狀態變更，C++ 在 `GameplayMenu` 的監聽，Rust 在 kernel 內；對拍工具 `dump_kernel.cpp` 的 `GameplayListeners` 照抄 C++ 這兩段 |
+| AnimWindow 0x24 的消失動畫 | 編號 1975、1976 超出 HSTA 的 1970 個動畫，讀到索引表外；結果依記憶體內容而定（初值 0 時 `anim=4`，0xAA 時當機），對拍補丁 `0002-oracle-animwindow-0x24.patch` 讓參考版也不播放 | 記錄錯誤、不播放（第 32、34 關） |
 | `load_level_data` 短檔 | `memcpy` 越界讀 | 補零 |
 | 索引越界（pindx、vindx、scenario） | 越界讀 | 當作找不到 |
 | 沒有車頭的 TrainBody、對非汽車 `setDriver`、MediKit／EnergyShield 的 null | 解參考 null | 記錄錯誤後略過 |

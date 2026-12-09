@@ -7,7 +7,7 @@
 #   預設做法：用兩種 ORACLE_FILL（0x00、0xAA）各跑一次，輸出完全相同才寫入 expected/。
 #            不同代表雜湊依賴參考版未初始化的記憶體，會列出哪些檔不同並以 3 結束，不更新 expected/。
 #   --asan   改用 build-asan/ 的 AddressSanitizer 版，遇到錯誤繼續執行（halt_on_error=0），在 stderr 回報全部越界讀取，不更新 expected/。
-#   子命令   palettes sprites tiles animations logos fli sounds kernel-missions kernel-surfaces kernel-ticks all，預設 all。
+#   子命令   palettes sprites tiles animations logos fli sounds kernel-missions kernel-surfaces kernel-ticks kernel-ticks-all kernel-scenarios all，預設 all。
 #            指定部分子命令時不清空 expected/，只覆蓋產生的 json；dump.log 只在跑了解碼子命令時更新，
 #            kernel.log 只在跑了 kernel 子命令時更新。
 #
@@ -17,7 +17,7 @@
 #   BUILD_IMAGE    執行映像，預設 freesynd-build:latest
 #   FSR_CPUS / FSR_MEM / FSR_TIMEOUT  預設 2 / 8g / 1800 秒
 #
-# 容器 --network none，只掛原版資料（唯讀）、建置快取、本目錄三處。
+# 容器 --network none，掛原版資料、建置快取、本目錄（讀 kernel-scenarios.txt）三處唯讀，另掛輸出資料夾。
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -53,7 +53,7 @@ run_once() {
     local out=$CACHE/$sub
     rm -rf "${out:?}"
     mkdir -p "$out"
-    for d in "$SYND_DATA" "$CACHE" "$out"; do test -d "$d" || { echo "掛載來源不存在：$d" >&2; exit 2; }; done
+    for d in "$SYND_DATA" "$CACHE" "$out" "$HERE"; do test -d "$d" || { echo "掛載來源不存在：$d" >&2; exit 2; }; done
     timeout "$TMO" docker run --rm \
         -u "$(id -u):$(id -g)" \
         --memory "$MEM" --cpus "$CPUS" --pids-limit 2048 \
@@ -63,6 +63,7 @@ run_once() {
         -e ASAN_OPTIONS=detect_leaks=0:abort_on_error=0:halt_on_error=0 \
         -v "$SYND_DATA":/synd-data:ro \
         -v "$CACHE":/cache:ro \
+        -v "$HERE":/oracle:ro \
         -v "$out":/out \
         -w /out \
         "$IMAGE" \
@@ -111,7 +112,7 @@ want() {  # want <子命令>：這次有沒有跑
 DECODERS=0
 for c in palettes sprites tiles animations logos fli sounds; do want "$c" && DECODERS=1; done
 KERNEL=0
-for c in kernel-missions kernel-surfaces kernel-ticks; do want "$c" && KERNEL=1; done
+for c in kernel-missions kernel-surfaces kernel-ticks kernel-ticks-all kernel-scenarios; do want "$c" && KERNEL=1; done
 if [[ $ALL == 1 ]]; then
     rm -f "$HERE"/expected/*.json "$HERE"/expected/dump.log "$HERE"/expected/kernel.log
 fi

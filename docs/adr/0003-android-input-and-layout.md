@@ -18,3 +18,12 @@
 ## 待真機驗證
 
 android-activity 0.6.1 與 winit 0.30.13 的組合、返回手勢與邊緣保護、`Focused(false)` 是否送出。列在 Android 分期第 1 期。
+
+## 補充（2026-12-10，第 1 期動工前）
+
+| 問題 | 決定 | 理由 |
+|---|---|---|
+| 膠合層語言 | Java，不用 Kotlin | 9.9 節的橋接只有幾個方法與兩個 Activity。Java 不需要 Kotlin Gradle 外掛與 Kotlin 標準函式庫，少一組要與 AGP 對齊的版本 |
+| 工具鏈版本 | AGP 9.5.3、Gradle 9.9.3、NDK r29（29.0.14206865）、compileSdk 與 targetSdk 36、GameActivity 4.4.0、JDK 17 | 2026-12-10 查 Google Maven 與 SDK repository 的最新穩定版；GameActivity 照 android-activity 0.6.1 README 指定 |
+| 原生庫對齊 | `.so` 的 LOAD 區段對齊 16 KB | Android 15 起支援 16 KB 分頁的裝置要求；打包腳本驗收 |
+| 中文簡報 | 不在匯入時產生 txt | `MissionManager::load_briefing` 找不到中文 txt 時，以原版 `MISSnn.DAT` 加內嵌的雜湊對照表直接組出，與 `tools/apply_public.py` 輸出相同 |

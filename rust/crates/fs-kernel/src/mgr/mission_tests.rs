@@ -47,13 +47,13 @@ use crate::model::test_support::test_ctx_en;
 use crate::model::vehicle::VehicleKind;
 use crate::model::weapon::WeaponType;
 
-struct Data {
-    ctx: AppContext,
-    tiles: TileManager,
-    anim: AnimationManager,
+pub(super) struct Data {
+    pub(super) ctx: AppContext,
+    pub(super) tiles: TileManager,
+    pub(super) anim: AnimationManager,
 }
 
-fn setup() -> Option<Data> {
+pub(super) fn setup() -> Option<Data> {
     let dir = fs_utils::testdata::synd_data_dir()?;
     let mut ctx = test_ctx_en();
     ctx.paths.set_original_data_folder(&dir.display().to_string());
@@ -262,18 +262,14 @@ fn load_all_fifty_missions() {
     assert_eq!(listing_hash, EXPECTED_LISTING_SHA256, "欄位摘要清單與基準不符（KNOWN_DIFFS 有變時一併更新）");
 }
 
-/// 允許與 C++ 不同的項目與原因。兩項都以兩邊的摘要文字逐行比對確認過，只差原因所述的欄位。
-const KNOWN_DIFFS: &[(&str, &str)] = &[
-    (
-        "mission32.statics",
-        "AnimWindow 0x24 的消失動畫編號 1975、1976 超出 1970 個動畫：C++ 照樣 play（anim=4，lastFrame 讀索引表外），\
-         Rust 記錄錯誤、不播放（anim=0）；見 known-differences「kernel 任務模擬」",
-    ),
-    ("mission34.statics", "同 mission32.statics：AnimWindow 0x24 一個，只差 anim（C++ 4、Rust 0）"),
-];
+/// 允許與 C++ 不同的項目與原因（鍵、原因）。新增項目前先以兩邊的摘要文字逐行比對，確認只差原因所述的欄位。
+///
+/// 第 32、34 關 AnimWindow 0x24 的消失動畫超出動畫表，由對拍補丁 `rust/oracle/cpp/patches/0002-oracle-animwindow-0x24.patch`
+/// 讓 C++ 與 Rust 一樣不播放，不列為差異。
+const KNOWN_DIFFS: &[(&str, &str)] = &[];
 
 /// 350 行 `missionNN.<類別> <行數>:<SHA-256>`（關卡優先、類別依 `CATEGORIES`）串接後的雜湊。
-/// 等於 `kernel-missions.json` 的值把 [`KNOWN_DIFFS`] 兩項換成 Rust 值後的清單雜湊。
+/// [`KNOWN_DIFFS`] 為空時等於 `kernel-missions.json` 各值組成的清單雜湊。
 const EXPECTED_LISTING_SHA256: &str = "a552a1a468b25e188de1006e36344367e0dd9912387cf888fdaee3d5ce129227";
 
 /// 第一段（`create_mission`、不含地表）的 `EXPECTED_LISTING_SHA256`。地表前的欄位摘要應與它相同。
@@ -467,7 +463,7 @@ fn compare_with_oracle(name: &str, actual: &[(String, String)], known: &[(&str, 
 ///
 /// 檔案由 C++ 端 `oracle_dump` 的 `JsonObject` 寫出：一個鍵一行，值為字串或整數。只解析這種平坦格式，
 /// 不另加 JSON 相依。
-fn oracle_json(name: &str) -> Option<BTreeMap<String, String>> {
+pub(super) fn oracle_json(name: &str) -> Option<BTreeMap<String, String>> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(d) = std::env::var_os("FSR_ORACLE_EXPECTED") {
         dirs.push(PathBuf::from(d));

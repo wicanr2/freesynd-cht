@@ -30,3 +30,5 @@ pub mod weapon_manager;
 mod mission_tests;
 #[cfg(test)]
 mod scenario_tests;
+#[cfg(test)]
+mod tick_tests;
