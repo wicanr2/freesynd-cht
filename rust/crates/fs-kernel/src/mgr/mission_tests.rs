@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 以原版資料載入全部 50 關（`create_mission`，不含地表）。沒有原版資料（`FSR_SYND_DATA`）時略過。
+//! 以原版資料載入全部 50 關（`MissionManager::load_mission`，含地表，調色盤 1）。沒有原版資料（`FSR_SYND_DATA`）時略過。
 //!
 //! 每關的設定照「新遊戲後直接進任務」：`IdCounters` 從預設值開始，依序 `WeaponManager::reset`、`ModManager::reset`、
 //! `AgentManager::reset(false)`，任務亂數 `GameRng::with_seed(關卡編號)`，語言英文、聰明 AI 照預設設定檔。
@@ -10,11 +10,10 @@
 //! - 交叉參照一致：乘客與車輛、武器與持有者、小隊與我方幹員、非我方行人的目前動作是預設動作鏈的開頭。
 //! - 地圖尺寸與地圖檔標頭一致。
 //! - 每關每個類別的欄位摘要（`mission_dump`）的行數與 SHA-256，即 `rust/oracle/README.md` 的 `kernel-missions` 格式。
-//!   目前比對的是 Rust 版自己的基準，C++ 參考值要由主線的對拍工具產生。
-//!
-//! 對拍格式的取樣點是 C++ `loadMission` 回傳後，含 `setSurfaces`。地表在 kernel-sim 第二段才移植，本測試目前在
-//! `create_mission` 之後取樣，與 C++ 的差別只有第 49 關 38 個行人的 z（`setSurfaces` 會改成 `mmax_z - 1`）。
-//! 第二段完成後改走 `MissionManager::load_mission`，基準值中只有 `mission49.peds` 會變。
+//!   取樣點同 C++ `loadMission` 回傳後（含 `setSurfaces` 對行人 z 的修正）。目前比對的是 Rust 版自己的基準，C++ 參考值要由
+//!   主線的對拍工具產生。
+//! - 地表（`surfaces_of_all_fifty_missions`）：`create_mission` 後再 `set_surfaces`，確認只有第 49 關 38 個行人的 z 改變、
+//!   其餘欄位摘要不變（地表前的摘要仍等於第一段的基準），並以 `kernel-surfaces` 格式記下 `mtsurfaces`、`mdpoints` 的直方圖與雜湊。
 
 use std::fmt::Write as _;
 
@@ -65,7 +64,8 @@ struct Loaded {
     counters: IdCounters,
 }
 
-fn load(d: &Data, mm: &mut MissionManager, n: i32) -> Loaded {
+/// 載入第 `n` 關。`with_surfaces` 為真時走 `load_mission`（含地表、調色盤 1），否則只 `create_mission`。
+fn load(d: &mut Data, mm: &mut MissionManager, n: i32, with_surfaces: bool) -> Loaded {
     let mut counters = IdCounters::default();
     let mut wm = WeaponManager::new();
     wm.reset(&d.ctx);
@@ -76,7 +76,13 @@ fn load(d: &Data, mm: &mut MissionManager, n: i32) -> Loaded {
     let level = MissionManager::load_level_data(n, &d.ctx).expect("load_level_data");
     let mission = {
         let mut env = LoadEnv { ctx: &d.ctx, anim_mgr: &d.anim, weapon_mgr: &wm, mod_mgr: &modm, agent_mgr: &mut am, counters: &mut counters };
-        mm.create_mission(&level, &d.tiles, GameRng::with_seed(n as u32), &mut env).unwrap_or_else(|| panic!("mission {n}"))
+        let rng = GameRng::with_seed(n as u32);
+        let m = if with_surfaces {
+            mm.load_mission(n, 1, &mut d.tiles, rng, &mut env).map(|m| m.clone())
+        } else {
+            mm.create_mission(&level, &d.tiles, rng, &mut env)
+        };
+        m.unwrap_or_else(|| panic!("mission {n}"))
     };
     // 我方幹員的武器已移進任務
     for slot in 0..4 {
@@ -164,7 +170,7 @@ fn check_invariants(n: i32, l: &Loaded) {
 
 #[test]
 fn load_all_fifty_missions() {
-    let Some(d) = setup() else {
+    let Some(mut d) = setup() else {
         eprintln!("略過：沒有原版資料（FSR_SYND_DATA）");
         return;
     };
@@ -175,14 +181,14 @@ fn load_all_fifty_missions() {
     let mut table = String::new();
     let mut totals = [0usize; 7];
     for n in 1..=50 {
-        let mut l = load(&d, &mut mm, n);
+        let mut l = load(&mut d, &mut mm, n, true);
         check_invariants(n, &l);
         let m = &l.mission;
         let in_vehicle = m.peds().iter().filter(|p| p.is_in_vehicle()).count();
-        // C++ `setSurfaces` 把 z 超出地圖或已死的行人改到 `mmax_z - 1`。Rust 的取樣點在 `set_surfaces` 之前，
-        // 只有第 49 關有這種行人（38 人，tz 13 到 31，全部活著）。
-        let off_map = m.peds().iter().filter(|p| p.base.tile_z() >= m.mmax_z || p.base.tile_z() < 0 || p.shootable.is_dead()).count();
-        assert_eq!(off_map, if n == 49 { 38 } else { 0 }, "mission {n} peds off map");
+        // `set_surfaces` 已把 z 超出地圖或已死的行人改到 `mmax_z - 1`（只有第 49 關有，38 人）
+        let off_map = m.peds().iter().filter(|p| p.base.tile_z() >= m.mmax_z || p.base.tile_z() < 0).count();
+        assert_eq!(off_map, 0, "mission {n} peds off map");
+        assert_eq!(m.mtsurfaces.len(), (m.mmax_x * m.mmax_y * m.mmax_z) as usize);
         let carried = m.peds().iter().map(|p| p.num_weapons()).sum::<usize>();
         let counts = [m.num_peds(), m.num_vehicles(), m.num_statics(), m.num_weapons_on_ground(), carried, m.objectives().len(), in_vehicle];
         for (t, c) in totals.iter_mut().zip(counts) {
@@ -247,5 +253,116 @@ fn load_all_fifty_missions() {
 /// - `EXPECTED_LISTING_SHA256`：350 行 `missionNN.<類別> <行數>:<SHA-256>`（關卡優先、類別依 `CATEGORIES`）串接後的雜湊。
 /// - `EXPECTED_TABLE_SHA256`：每關計數表（測試以 `eprintln!` 輸出的 50 行）的雜湊。
 const EXPECTED_LINES: [usize; CATEGORIES.len()] = [50, 6725, 194, 5242, 2076, 400, 100];
-const EXPECTED_LISTING_SHA256: &str = "e2a3d93b87a07327695b1db6de93fca1bd6ece8927155b08ab5de24964991e31";
+const EXPECTED_LISTING_SHA256: &str = "a552a1a468b25e188de1006e36344367e0dd9912387cf888fdaee3d5ce129227";
 const EXPECTED_TABLE_SHA256: &str = "e0a4b135e7e47918950763c46aa69be67127cd0880131a3da69db8ee9ae4c299";
+
+/// 第一段（`create_mission`、不含地表）的 `EXPECTED_LISTING_SHA256`。地表前的欄位摘要應與它相同。
+const EXPECTED_LISTING_SHA256_BEFORE_SURFACES: &str = "e2a3d93b87a07327695b1db6de93fca1bd6ece8927155b08ab5de24964991e31";
+
+#[test]
+fn surfaces_of_all_fifty_missions() {
+    let Some(mut d) = setup() else {
+        eprintln!("略過：沒有原版資料（FSR_SYND_DATA）");
+        return;
+    };
+    let mut mm = MissionManager::new();
+    // 地表前的欄位摘要（格式同 `kernel-missions`）
+    let mut before_listing = String::new();
+    let mut after_listing = String::new();
+    // 對拍檔 `kernel-surfaces.json` 的內容，每行 `missionNN.mtsurfaces <直方圖>:<SHA-256>`、`missionNN.mdpoints <直方圖>:<SHA-256>`
+    let mut listing = String::new();
+    let mut table = String::new();
+    let mut surface_counts = [0usize; 256];
+    let mut node_counts = [0usize; 256];
+    let mut walkable_total = 0usize;
+    for n in 1..=50 {
+        let mut l = load(&mut d, &mut mm, n, false);
+        let m = &mut l.mission;
+        let before: Vec<String> = CATEGORIES.iter().map(|c| m.dump_category(c)).collect();
+        for (c, dump) in CATEGORIES.iter().zip(&before) {
+            let _ = writeln!(before_listing, "mission{n:02}.{c} {}:{}", dump.lines().count(), sha256_hex(dump.as_bytes()));
+        }
+        // 行人起點都在地圖的 x、y 範圍內
+        for p in m.peds() {
+            let (x, y) = (p.base.tile_x(), p.base.tile_y());
+            assert!((0..m.mmax_x).contains(&x) && (0..m.mmax_y).contains(&y), "mission {n} ped {} at ({x}, {y})", p.id());
+        }
+        let tz_before: Vec<i32> = m.peds().iter().map(|p| p.base.tile_z()).collect();
+
+        assert!(m.set_surfaces());
+
+        // 只有 z 超出地圖的行人被改到最上層
+        let mut moved = 0;
+        for (p, z) in m.peds().iter().zip(&tz_before) {
+            if p.base.tile_z() != *z {
+                moved += 1;
+                assert!(*z >= m.mmax_z || *z < 0);
+                assert_eq!(p.base.tile_z(), m.mmax_z - 1);
+            }
+        }
+        assert_eq!(moved, if n == 49 { 38 } else { 0 }, "mission {n} peds moved");
+        for (c, dump) in CATEGORIES.iter().zip(&before) {
+            let after = m.dump_category(c);
+            let _ = writeln!(after_listing, "mission{n:02}.{c} {}:{}", after.lines().count(), sha256_hex(after.as_bytes()));
+            if n == 49 && *c == "peds" {
+                assert_ne!(after, *dump);
+                assert_eq!(after.lines().count(), dump.lines().count());
+            } else {
+                assert_eq!(after, *dump, "mission {n} {c} changed by set_surfaces");
+            }
+        }
+
+        let total = (m.mmax_x * m.mmax_y * m.mmax_z) as usize;
+        assert_eq!((m.mtsurfaces.len(), m.mdpoints.len(), m.mdpoints_cp.len()), (total, total, total));
+        // 每個沒被移動的行人所在的點都已定義（第一次遇到時當作起點）
+        for (p, z) in m.peds().iter().zip(&tz_before) {
+            if p.base.tile_z() == *z {
+                let i = p.base.tile_x() + p.base.tile_y() * m.mmax_x + z * m.mmax_m_xy;
+                assert_ne!(m.mdpoints[i as usize].bf_node_desc, 0, "mission {n} ped {} start undefined", p.id());
+            }
+        }
+        let s = m.dump_surfaces();
+        walkable_total += s.walkable;
+        for &v in &m.mtsurfaces {
+            surface_counts[v as usize] += 1;
+        }
+        for p in &m.mdpoints {
+            node_counts[p.bf_node_desc as usize] += 1;
+        }
+        let _ = writeln!(listing, "mission{n:02}.mtsurfaces {}:{}", s.surface_hist, sha256_hex(&m.mtsurfaces));
+        let _ = writeln!(listing, "mission{n:02}.mdpoints {}:{}", s.node_hist, sha256_hex(&s.node_bytes));
+        let _ = writeln!(table, "{n:02} {}x{}x{} walkable={} nodes={}", m.mmax_x, m.mmax_y, m.mmax_z, s.walkable, s.node_hist);
+    }
+    let hist = |c: &[usize; 256]| -> String {
+        c.iter().enumerate().filter(|(_, n)| **n > 0).map(|(v, n)| format!("{v:02x}={n}")).collect::<Vec<_>>().join(",")
+    };
+    let surface_totals = hist(&surface_counts);
+    let node_totals = hist(&node_counts);
+    let listing_hash = sha256_hex(listing.as_bytes());
+    eprintln!("{table}");
+    eprintln!("walkable total = {walkable_total}");
+    eprintln!("mtsurfaces totals = {surface_totals}");
+    eprintln!("mdpoints totals = {node_totals}");
+    eprintln!("surfaces listing sha256={listing_hash}");
+    if listing_hash != EXPECTED_SURFACES_LISTING_SHA256 {
+        eprintln!("{listing}");
+    }
+    assert_eq!(sha256_hex(before_listing.as_bytes()), EXPECTED_LISTING_SHA256_BEFORE_SURFACES, "地表前的欄位摘要與第一段基準不符");
+    // create_mission 加 set_surfaces 的結果與 load_mission 相同
+    assert_eq!(sha256_hex(after_listing.as_bytes()), EXPECTED_LISTING_SHA256, "地表後的欄位摘要與 load_mission 的基準不符");
+    assert_eq!(walkable_total, EXPECTED_WALKABLE_TOTAL, "可走點數合計與基準不符");
+    assert_eq!(surface_totals, EXPECTED_SURFACE_TOTALS, "walkdata 值的合計與基準不符");
+    assert_eq!(node_totals, EXPECTED_NODE_TOTALS, "bfNodeDesc 值的合計與基準不符");
+    assert_eq!(listing_hash, EXPECTED_SURFACES_LISTING_SHA256, "地表摘要與基準不符");
+}
+
+/// 地表的 Rust 基準值，C++ 參考值產生後改為與 `oracle/expected/kernel-surfaces.json` 逐項比對。
+///
+/// - `EXPECTED_WALKABLE_TOTAL`：50 關 `bf_node_desc & m_fdWalkable` 的點數合計。
+/// - `EXPECTED_SURFACE_TOTALS`、`EXPECTED_NODE_TOTALS`：50 關 `mtsurfaces`、`bf_node_desc` 各值的個數合計（`<值>=<個數>`）。
+/// - `EXPECTED_SURFACES_LISTING_SHA256`：100 行 `missionNN.mtsurfaces …`、`missionNN.mdpoints …`（關卡優先）串接後的雜湊。
+const EXPECTED_WALKABLE_TOTAL: usize = 415707;
+const EXPECTED_SURFACE_TOTALS: &str =
+    "00=6603012,01=10095,02=8539,03=8639,04=11956,05=786356,06=18165,07=17021,08=28474,09=16609,0a=146413,0b=9156,0c=51310,0d=240570,0e=5207,0f=25421,10=128,11=113,12=16";
+const EXPECTED_NODE_TOTALS: &str = "00=7561209,08=49655,20=10110,40=174,48=366052";
+const EXPECTED_SURFACES_LISTING_SHA256: &str = "37597e47d29d8ec0590b3e2a2fb9da5a67d36a164060c46803db45be880b7729";

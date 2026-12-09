@@ -33,7 +33,7 @@
 //! | `objectivedesc.h`、`objectivedesc.cpp` | [`objective_desc`] |
 //! | `missionbriefing.h`、`missionbriefing.cpp` | [`mission_briefing`] |
 //! | `mission.h`、`mission.cpp` 到 `isStairs` | [`mission`] |
-//! | `mission.cpp` 的 `setSurfaces` 到檔尾 | [`mission_surfaces`]（第二段，目前是空殼） |
+//! | `mission.cpp` 的 `setSurfaces` 到檔尾 | [`mission_surfaces`] |
 //! | `ped.h`、`ped.cpp` 的資料部分 | [`ped`] |
 //! | `weaponholder.h`、`weaponholder.cpp` 的行人部分 | [`ped_weapons`] |
 //! | `pedactions.cpp` | [`ped_actions`]（載入用的鏈結操作；其餘第二段） |
