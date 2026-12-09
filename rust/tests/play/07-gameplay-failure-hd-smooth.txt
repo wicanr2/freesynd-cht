@@ -1,0 +1,66 @@
+# 07-gameplay-failure.txt 的 hd-smooth 版：rust/docker/play.sh --profile hd-smooth 07-gameplay-failure-hd-smooth.txt <輸出目錄>
+# hd-smooth 的戰場畫布照 C++ hd/1024x768（視窗模式倍率 2）是 1024 × 768 的一半，512 × 384，視野比 640 × 480 小。
+# 視野置中的原點會換回格子座標再轉螢幕座標（GameplayMenu::origin_centered_on），對齊格子，所以兩種畫布的位移不是
+# 單純的 (64, 48)。以兩邊 015-centered 截圖做子影像搜尋，量得同一景物在 512 × 384 畫布上位移 (−64, −64)；
+# 置中之後到任務結束前的地圖區指令（x ≥ 128）都照此平移。面板與選單的座標不變。結算數字與 hd-crisp 相同。
+# 戰場試玩（失敗）：IPA → 放下與撿起手槍 → 說服器說服目標 → 左右鍵同按邊走邊射 → Ctrl+D 全員自殺
+# → 任務失敗 → 失敗動畫 → 結算。座標慣例同 06-gameplay-success.txt。
+10 key Space
+110 key F2
+220 click 80 430
+340 click 80 430
+412 click 530 196
+420 dump /out/run7s/001-select-pick.png
+425 click 560 397
+435 dump /out/run7s/002-select-bought.png
+450 click 80 430
+600 key Key2
+620 key Key0
+640 click 8 287
+1100 click 0 335
+1940 click 0 335
+2350 click 0 335
+2790 key Key1
+2793 key Key1
+2800 dump /out/run7s/015-centered.png
+# 第 1 名幹員的腎上腺素條（左緣 4、上緣 48、寬 56）
+2810 click 45 53
+2815 dump /out/run7s/020-ipa.png
+# 右鍵點武器格：隊長把手槍放在腳下
+2820 click 15 220 right
+2880 dump /out/run7s/021-putdown.png
+2890 move 320 178
+2900 dump /out/run7s/022-hover-weapon.png
+2905 click 320 178
+2960 dump /out/run7s/023-pickup.png
+2970 click 15 220
+2975 dump /out/run7s/024-persuadatron-selected.png
+# 說服器射程 100（不到半格）：左鍵點目標跟上去，靠近後自動說服
+2978 move 403 208
+2979 dump /out/run7s/025-persuadatron-hover-target.png
+2980 click 403 208
+3100 dump /out/run7s/026-persuade-hit.png
+3260 dump /out/run7s/027-persuaded.png
+3270 click 47 220
+3280 down 386 266 right
+3281 down 386 266 left
+3300 dump /out/run7s/028-move-shoot.png
+3320 up 386 266 left
+3321 up 386 266 right
+3360 dump /out/run7s/029-after-move-shoot.png
+3370 key Key0
+3375 mods ctrl
+3376 key D
+3377 mods
+3380 dump /out/run7s/030-suicide.png
+3420 dump /out/run7s/031-suicide2.png
+3500 dump /out/run7s/032-failed.png
+3520 key Space
+3560 dump /out/run7s/040-failed-fli.png
+4300 dump /out/run7s/041-failed-fli2.png
+4600 dump /out/run7s/042-failed-fli3.png
+4900 dump /out/run7s/043-debrief.png
+5200 dump /out/run7s/044-debrief2.png
+5210 click 560 430
+5320 dump /out/run7s/050-main.png
+5325 exit

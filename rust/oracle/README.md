@@ -9,7 +9,7 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 
 | 路徑 | 內容 |
 |---|---|
-| `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 解開原始碼、套 `cpp/patches/`，建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/`。`--game` 另建遊戲本體 `build/game/freesynd` |
+| `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 解開原始碼、套 `cpp/patches/`，建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/`。`--game` 另建遊戲本體 `build/game/freesynd`。`ORACLE_COMMIT`、`ORACLE_CACHE` 可改建其他 commit（HD 分支） |
 | `cpp/*.cpp`、`cpp/*.h` | dump 工具 `oracle_dump`，連結參考版的 `fs_utils`、`fs_engine`、`fs_kernel`。kernel 的對拍在 `dump_kernel.cpp` |
 | `cpp/patches/*.patch` | 只套在 `.rs-cache` 原始碼副本的對拍補丁。目前三個：亂數種子可由環境變數指定（kernel 與遊戲層）、AnimWindow 0x24 不播放超出動畫表的動畫（見「kernel-ticks」的「對拍補丁」） |
 | `cpp/CMakeLists.txt`、`cpp/oracle_include.cmake` | 以 `CMAKE_PROJECT_FreeSynd_INCLUDE` 掛進參考版的頂層專案，除上列補丁外不修改參考版原始碼 |
@@ -21,7 +21,7 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 | `expected/*.json` | 雜湊 |
 | `expected/dump.log` | 解碼子命令的 stdout：數量、零尺寸 sprite 清單、FLI 檔案結構統計。只有數字，不含資料 |
 | `expected/kernel.log` | kernel 子命令的統計：每關的地圖編號、尺寸與物件數，軌跡結束時的任務狀態與物件數。只有數字 |
-| `expected/menu-pixels.txt` | 選單畫面對照的結果：每個畫面的 AE。只有數字 |
+| `expected/menu-pixels.txt`、`expected/menu-pixels-hd-crisp.txt` | 選單畫面對照的結果（classic、hd-crisp）：每個畫面的 AE。只有數字 |
 
 原版檔案 RNC 解壓後的雜湊另見 `../crates/fs-utils/tests/fixtures/rnc_oracle_sha256.txt`。
 
@@ -287,7 +287,20 @@ Rust 版以 `rust/docker/play.sh --profile classic` 跑 `menu-pixels.txt`，C++ 
 
 這組畫面同時是字型繪製的對拍：選單的西文字型（`FontSize::Size1` 到 `Size4`，反白與一般）、CJK 12 與 16 像素字形、數字與金額字型都在其中，逐像素相同。
 
-輸出目錄的 `rs/`、`cpp/`、`diff/` 是原版畫面，不進 repo。HD 設定檔對應 C++ 的另外兩個分支，不在這份參考版內，不在本對照範圍。
+### HD（hd-crisp）
+
+```
+ORACLE_COMMIT=3370af7 ORACLE_CACHE=~/syndicates/.rs-cache/cpp-oracle-hd480 rust/oracle/build-cpp.sh --game
+MP_PROFILE=hd-crisp rust/oracle/menu-pixels.sh <repo 外的輸出目錄>
+```
+
+C++ 參考版改用 `hd/640x480` 分支（commit 3370af7，同樣套 0001 到 0003 補丁），Rust 以 `--profile hd-crisp` 跑同一份 `menu-pixels.txt`。情境檔的座標仍是 640 × 400 版面，`click`、`move` 的 y 由腳本依 `map_y` 換成 y × 480 ÷ 400（取整）。視窗同為 1280 × 960，640 × 480 畫布縱橫都放大 2 倍，截圖以 `-sample 640x480!` 縮回；時鐘遮罩的下緣同樣經 `map_y`，為 28。
+
+`hd/1024x768` 分支與 `hd/640x480` 只差 `system_sdl.cpp`：視窗 1024 × 768、選單不限整數倍縮放、遊戲材質線性取樣，兩者的 `kScreenHeight` 都是 480，畫布內容相同。所以 Rust 的 hd-smooth 在畫布層由這組涵蓋，視窗縮放的換算由 `fs-platform` 的 `viewport` 單元測試涵蓋。
+
+結果在 `expected/menu-pixels-hd-crisp.txt`：與 classic 相同，單張畫面遮掉時鐘後 AE 為 0，連拍的每張 C++ 截圖都與某一張 Rust 截圖完全相同，選取框 16 個相位出現 14 個。
+
+輸出目錄的 `rs/`、`cpp/`、`diff/` 是原版畫面，不進 repo。
 
 ## 參考版行為備註
 

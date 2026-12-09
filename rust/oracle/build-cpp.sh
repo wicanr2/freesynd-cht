@@ -10,6 +10,7 @@
 #
 # 環境變數：
 #   CPP_REPO       C++ repo，預設 <syndicates>/freesynd。只讀，只用 git archive 取原始碼。
+#   ORACLE_COMMIT  要建的 commit，預設 6f34330。HD 分支的畫面對照用 hd/640x480（另設 ORACLE_CACHE，見 menu-pixels.sh）
 #   ORACLE_CACHE   建置根目錄，預設 <syndicates>/.rs-cache/cpp-oracle
 #   BUILD_IMAGE    建置映像，預設 freesynd-build:latest（沿用既有映像，不新建）
 #   CONAN_REFRESH  設 1 強制重跑 conan install（需要網路）
@@ -25,7 +26,7 @@
 # 網路：只有 conan install（下載 cli11、crcpp、utfcpp 三個純標頭套件）開 bridge，其餘一律 --network none。
 set -euo pipefail
 
-COMMIT=6f34330
+COMMIT=${ORACLE_COMMIT:-6f34330}
 HERE=$(cd "$(dirname "$0")" && pwd)
 # 主 repo 的上一層。worktree 內執行時以 git common dir 找回主 repo（與 rust/docker/cargo.sh 相同）。
 MAIN=$(dirname "$(cd "$HERE" && cd "$(git rev-parse --git-common-dir)" && pwd)")

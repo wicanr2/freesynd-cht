@@ -1,0 +1,76 @@
+# 06-gameplay-success.txt 的 hd-smooth 版：rust/docker/play.sh --profile hd-smooth 06-gameplay-success-hd-smooth.txt <輸出目錄>
+# hd-smooth 的戰場畫布照 C++ hd/1024x768（視窗模式倍率 2）是 1024 × 768 的一半，512 × 384，視野比 640 × 480 小。
+# 視野置中的原點會換回格子座標再轉螢幕座標（GameplayMenu::origin_centered_on），對齊格子，所以兩種畫布的位移不是
+# 單純的 (64, 48)。以兩邊 015-centered 截圖做子影像搜尋，量得同一景物在 512 × 384 畫布上位移 (−64, −64)；
+# 置中之後到任務結束前的地圖區指令（x ≥ 128）都照此平移。面板與選單的座標不變。結算數字與 hd-crisp 相同。
+# 戰場試玩（成功）：買說服器 → 選幹員 → 小地圖行軍 → 上下車 → 手槍瞄準目標 → 射殺暗殺目標
+# → 任務完成 → 成功動畫 → 結算 → 地圖 → 主選單存檔 → 重新開始 → 讀檔 → 地圖。
+# 座標是 HD（640 × 480）畫布。戰場在 Classic 也是 640 × 480（原生比例），戰場內座標兩種設定檔相同；
+# 選單的 y 依 map_y 換回 400 高，只有隊伍選擇的裝備清單例外：列距不隨 map_y 放大，第 5 列（說服器）HD 在 196、Classic 在 173。幀號依 --dt 20、--seed 1：戰場在第 564 幀出現，暗殺目標約第 3250 幀上車離開。
+10 key Space
+110 key F2
+220 click 80 430
+340 click 80 430
+412 click 530 196
+420 dump /out/run6s/001-select-pick.png
+425 click 560 397
+435 dump /out/run6s/002-select-bought.png
+450 click 80 430
+590 dump /out/run6s/010-start.png
+600 key Key2
+610 dump /out/run6s/011-agent2.png
+620 key Key0
+630 dump /out/run6s/012-all.png
+# 小地圖以隊長為中心：點左緣往西走 8 格，四段到汽車旁
+640 click 8 287
+760 dump /out/run6s/013-mm-walk.png
+1100 click 0 335
+1940 click 0 335
+2350 click 0 335
+2780 dump /out/run6s/014-arrived.png
+# 連按兩次 1：畫面移到第 1 名幹員
+2790 key Key1
+2793 key Key1
+2800 dump /out/run6s/015-centered.png
+2810 key Key0
+# 先離開汽車所在的格子（同一格時走路動作直接失敗，C++ 相同）
+2815 click 236 266
+2900 dump /out/run6s/020-near-vehicle.png
+2905 move 311 186
+2910 dump /out/run6s/021-hover-vehicle.png
+2915 click 311 186
+3040 dump /out/run6s/022-in-vehicle.png
+3050 click 311 186
+3120 dump /out/run6s/023-left-vehicle.png
+3122 click 15 220
+3126 move 350 192
+3128 dump /out/run6s/024-pistol-target-cursor.png
+3130 click 349 192 right
+3136 dump /out/run6s/025-shot1.png
+3140 move 346 190
+3141 click 346 190 right
+3150 click 344 189 right
+3160 click 341 188 right
+3175 dump /out/run6s/026-after-shots.png
+3260 dump /out/run6s/027-completed.png
+3270 key Space
+3290 dump /out/run6s/030-success-fli.png
+3400 dump /out/run6s/031-success-fli2.png
+3800 dump /out/run6s/033-debrief.png
+3810 click 80 430
+3920 dump /out/run6s/040-map-after-success.png
+4160 click 560 430
+4270 key F3
+4380 click 300 140
+4390 text 結算後
+4400 dump /out/run6s/042-save-typed.png
+4410 click 220 430
+4520 dump /out/run6s/043-main-after-save.png
+4530 key F4
+4640 key F3
+4750 click 300 140
+4760 click 110 430
+4870 dump /out/run6s/044-main-after-load.png
+4880 key F2
+4990 dump /out/run6s/045-map-after-load.png
+4995 exit

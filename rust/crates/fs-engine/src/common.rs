@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! 移植自 FreeSynd `engine/include/fs-engine/enginecommon.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! C++ 版的 `kScreenHeight` 是編譯期常數：base 與 `hd/1024x768` 分支為 400，`hd/640x480` 為 480。
+//! C++ 版的 `kScreenHeight` 是編譯期常數：base 分支為 400，`hd/640x480` 與 `hd/1024x768` 都是 480（兩者只差視窗大小與縮放取樣）。
 //! Rust 版改成啟動時設定一次的 [`DisplayProfile`]，取代三條分支。
 
 use std::sync::OnceLock;
