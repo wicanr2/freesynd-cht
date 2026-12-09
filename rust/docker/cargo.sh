@@ -57,7 +57,10 @@ else
     CMD=(cargo "$@")
 fi
 if [[ $XVFB == 1 ]]; then
-    CMD=(xvfb-run -a -s "-screen 0 1280x960x24" "${CMD[@]}")
+    # xvfb-run 在本映像內等不到 Xvfb 的 SIGUSR1 就緒訊號而卡住，改成自行背景啟動並等 socket 出現。
+    CMD=(sh -c 'Xvfb :77 -screen 0 1280x960x24 -nolisten tcp >/dev/null 2>&1 &
+        for i in $(seq 100); do [ -e /tmp/.X11-unix/X77 ] && break; sleep 0.1; done
+        DISPLAY=:77 exec "$@"' sh "${CMD[@]}")
 fi
 
 exec timeout -s KILL "${FSR_TIMEOUT:-3600}" docker run --rm \

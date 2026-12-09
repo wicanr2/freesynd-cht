@@ -1,0 +1,13 @@
+# 接受任務：載入畫面（略過任務載入）→ 戰場占位 → Esc → 結算占位 → 主選單
+10 key Space
+110 key F2
+220 click 80 430
+340 click 80 430
+450 click 80 430
+470 dump /out/run4/010-loading.png
+700 dump /out/run4/020-gameplay-placeholder.png
+710 key Escape
+820 dump /out/run4/030-debrief-placeholder.png
+830 click 560 430
+940 dump /out/run4/040-main.png
+950 exit

@@ -1,0 +1,43 @@
+# 第三段：隊伍裝備的互動 → 主選單 → 儲存 → 重新開始 → 載入
+10 key Space
+110 key F2
+220 click 80 430
+340 click 80 430
+450 click 560 140
+460 click 560 397
+470 click 560 337
+480 click 380 385
+490 dump /out/run3/010-select-owned-weapon.png
+500 click 560 397
+510 dump /out/run3/020-select-sold.png
+520 click 80 329
+530 dump /out/run3/030-select-team-list.png
+540 click 80 363
+550 dump /out/run3/040-select-mods-list.png
+560 click 560 140
+570 dump /out/run3/050-select-mod-info.png
+580 click 560 397
+590 dump /out/run3/060-select-mod-bought.png
+600 click 110 100
+610 dump /out/run3/070-select-agent2.png
+620 click 560 430
+730 key F3
+840 dump /out/run3/080-loadsave.png
+850 click 300 140
+860 text 第一個存檔
+870 dump /out/run3/090-loadsave-typed.png
+880 click 220 430
+990 dump /out/run3/100-main-after-save.png
+1000 key F4
+1110 dump /out/run3/105-main-after-reset.png
+1120 key F3
+1230 click 300 140
+1240 dump /out/run3/110-loadsave-select.png
+1250 click 110 430
+1360 dump /out/run3/120-main-after-load.png
+1370 key F2
+1480 dump /out/run3/130-map-after-load.png
+1490 click 80 430
+1600 click 80 430
+1710 dump /out/run3/140-select-after-load.png
+1720 exit

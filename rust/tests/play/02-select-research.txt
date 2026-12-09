@@ -1,0 +1,27 @@
+# 第二段：主選單 → 地圖 → 簡報（占位）→ 隊伍裝備 → 研究
+10 key Space
+110 key F2
+220 click 80 430
+330 dump /out/run2/010-brief-placeholder.png
+340 click 80 430
+450 dump /out/run2/020-select.png
+460 click 560 140
+470 dump /out/run2/030-select-weapon-info.png
+480 click 560 397
+490 dump /out/run2/040-select-bought.png
+500 click 400 330
+510 dump /out/run2/050-select-inventory-click.png
+520 click 80 268
+530 dump /out/run2/060-select-team.png
+540 click 80 330
+550 dump /out/run2/070-select-mods.png
+560 click 80 295
+670 dump /out/run2/080-research.png
+680 click 80 108
+690 dump /out/run2/090-research-field.png
+700 click 80 204
+710 dump /out/run2/100-research-started.png
+1500 dump /out/run2/110-research-progress.png
+1510 click 80 430
+1620 dump /out/run2/120-select-again.png
+1630 exit

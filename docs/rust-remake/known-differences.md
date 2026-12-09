@@ -78,6 +78,13 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | 對火車車廂 `dynamic_cast<TrainHead*>` | 得到 null |
 | ObjEliminate | 不送任務目標事件 |
 | 第 49 關 38 個行人的 tz | 超出地圖高度（13 到 31），由 `setSurfaces` 改成 `mmax_z - 1` |
+| 讀檔時間 | `setTime` 的參數由右至左求值，讀檔後時間回到 85 年 1 日 0 時（C++ 存檔對拍確認） |
+| 作弊碼 | `cheatAccelerateTime` 沒有作用；`cheatResurrectAgents`、`cheatOwnAllCountries` 是空的 |
+| `FliGameLost` | 分支走不到，工廠不建立 |
+| 公司設定改名面板 | AI 切換鈕仍顯示 |
+| 地圖、研究在 HD | 沒有 `mapY`，地區與進度圖畫在 400 高的座標上（HD 分支也沒改這兩檔） |
+| 隊伍裝備 | 離開時分頁重設但切換鈕沒選回「裝備」；右鍵切換出任務後不更新「接受」鈕；拖曳放回原隊員時武器移到裝備欄最後 |
+| 存檔名稱 | 16 位元組處截斷，可能切斷 UTF-8；1.2 版以前的財團顏色取最後一個符合者 |
 
 ## 音樂（fs-opl 與 libADLMIDI 的差異）
 
@@ -173,3 +180,15 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 項目 | 極道梟雄 C++ 版 | Rust remake |
 |---|---|---|
 | 繁體中文簡報來源 | 讀 FreeSynd 資料夾的 `lang/chinese-tw/missNN.txt`，由玩家先跑 `tools/apply_public.py` 產生 | 有 txt 就照讀；沒有時由原版 `MISSnn.DAT` 加編譯時內嵌的 `translations_public/missNN.json` 在記憶體中產生，內容與 `apply_public.py` 逐位元組相同（50 關已對拍） |
+
+## 遊戲層（fs-game 第一段）
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| 音訊初始化 | `initialize` 內開 SDL_mixer | 平台層在初始化前開 cpal，再呼叫 `on_audio_device`；沒有裝置時靜音執行 |
+| 研究完成事件 | 各選單的監聽回呼 | 只有研究畫面在 tick 處理，地圖與隊伍裝備直接清掉。C++ 的監聽在選單沒顯示時本來就沒有作用 |
+| 清單框內容 | 監聽模型自動更新 | 顯示前、時間推進後、動作後重設模型 |
+| ModManager | 建構時載入 | `initialize` 時重建，因為需要語言檔 |
+| 地區貼圖緩衝區、彈藥容量 0、沒有 logo、地區顏色找不到 | 未初始化讀取、除以 0、越界 | 補零、不畫彈藥條、右箭頭不做事、用黑色 |
+| 日誌 | `game.log` | `game.log` 另轉一份到 stderr |
+| 自動化 | 無 | `FSR_SCRIPT`（輸入腳本）、`FSR_FIXED_DT`、`FSR_SEED`、`FSR_SYND_DATA` 與 `FSR_DATA_DIR`（設了就不讀 `freesynd.ini`）、`FSR_PROFILE`（蓋過 `user.conf`） |
