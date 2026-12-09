@@ -122,11 +122,11 @@ winit 0.30.12 在 Android 的行為：
 
 ### 3.2 結論
 
-玩家可以用系統中文輸入法命名，但不能靠 winit 的 IME 事件。做法是由 Kotlin 端開一個 Android 原生的輸入對話框，組字與選字都在對話框內完成，引擎只收到最後的字串。細節見第 7 節。
+玩家可以用系統中文輸入法命名，但不能靠 winit 的 IME 事件。做法是由 Java 端開一個 Android 原生的輸入對話框，組字與選字都在對話框內完成，引擎只收到最後的字串。細節見第 7 節。
 
 連帶的技術選擇：
 
-- 後端用 GameActivity。它繼承 `AppCompatActivity`，可以直接疊 Android 原生元件。專案需要 Gradle 與一個繼承 `GameActivity` 的 Kotlin 類別，這個類別同時承擔檔案選擇、安全區回報與震動。
+- 後端用 GameActivity。它繼承 `AppCompatActivity`，可以直接疊 Android 原生元件。專案需要 Gradle 與一個繼承 `GameActivity` 的 Java 類別，這個類別同時承擔檔案選擇、安全區回報與震動。
 - android-activity 用 0.6.1，GameActivity AAR 用 4.4.0。
 - 不採用「在畫布內即時顯示組字」。技術上可以在 GameActivity 後端每幀輪詢 `AndroidApp::text_input_state()` 繞過 winit，但 android-activity 原始碼註明底層呼叫不是執行緒安全，行為未查證。列為未決問題。
 - 若日後被迫改回 NativeActivity：軟鍵盤只能送出有鍵碼對應的字元，中文無法輸入。替代方案是預設名稱清單，或仍以 JNI 開原生對話框，後者需要自備 Java 類別。
@@ -190,7 +190,7 @@ winit 0.30.12 在 Android 的行為：
 
 ### 4.4 安全區
 
-- 視窗設為沉浸模式並延伸到瀏海區。瀏海 inset 由 Kotlin 端的視窗 inset 監聽器取得，經 JNI 傳給 Rust。winit 0.30 不轉送 inset 事件，不能依賴它。
+- 視窗設為沉浸模式並延伸到瀏海區。瀏海 inset 由 Java 端的視窗 inset 監聽器取得，經 JNI 傳給 Rust。winit 0.30 不轉送 inset 事件，不能依賴它。
 - 畫布與所有元件都放在扣掉瀏海 inset 之後的矩形內。
 - 起點在螢幕左右邊緣 16 dp 內的觸控不進翻譯層，留給系統手勢。沉浸模式下系統返回手勢的實際行為未查證，第 5 期真機確認。
 - inset 相關的 Android API 名稱未在本次重新查證，第 1 期實作時對照官方文件。
@@ -301,8 +301,8 @@ IPA 面板與武器面板的畫面內容，取自畫布對應區域的即時影�
 
 1. 引擎的文字欄位取得焦點。快照的 `text_capture` 帶出目前文字與長度上限。
 2. 覆蓋層顯示輸入鈕。公司設定的命名子面板進入時自動執行下一步，載入與儲存畫面要玩家按「命名」才執行。
-3. Rust 經 JNI 呼叫 Kotlin 的 `promptText`。Kotlin 顯示 `AlertDialog`，內含單行 `EditText`，帶入目前文字，以長度過濾器限制字元數。
-4. 玩家用系統輸入法輸入並按確定。Kotlin 經 `nativeOnTextPromptResult` 回傳字串，取消則回傳空值。
+3. Rust 經 JNI 呼叫 Java 的 `promptText`。Java 端顯示 `AlertDialog`，內含單行 `EditText`，帶入目前文字，以長度過濾器限制字元數。
+4. 玩家用系統輸入法輸入並按確定。Java 端經 `nativeOnTextPromptResult` 回傳字串，取消則回傳空值。
 5. 覆蓋層過濾掉字型沒有的字。有字被過濾時，以 Android Toast 顯示「有 N 個字無法顯示，已略過」。
 6. 覆蓋層送出：End、Backspace 重複舊字數次、每個字一個文字事件。
 7. 玩家在畫布上看到結果，再按確定或儲存。覆蓋層不代按。
@@ -647,22 +647,23 @@ dp       = px / dp_scale
 
 進入 Panel、SystemMenu、TextPrompt、Suspended，以及快照的畫面代號改變時，都呼叫 `force_reset`。
 
-### 9.9 Kotlin 橋接
+### 9.9 Java 橋接
 
 `MainActivity` 繼承 `GameActivity`。Rust 以 `AndroidApp::vm_as_ptr()` 與 `activity_as_ptr()` 取得 JNI 入口。
 
 | 方向 | 簽名 | 用途 |
 |---|---|---|
-| Rust 呼叫 Kotlin | `promptText(requestId: Int, title: String, initial: String, maxChars: Int)` | 開輸入對話框 |
-| Rust 呼叫 Kotlin | `haptic(kind: Int)` | 震動，用 `View.performHapticFeedback`，不需權限 |
-| Rust 呼叫 Kotlin | `reimportData()` | 回到匯入畫面 |
-| Kotlin 呼叫 Rust | `nativeOnTextPromptResult(requestId: Int, text: String?)` | 對話框結果 |
-| Kotlin 呼叫 Rust | `nativeOnInsets(left: Int, top: Int, right: Int, bottom: Int)` | 安全區，單位實體像素 |
-| Kotlin 呼叫 Rust | `nativeOnBackPressed()` | Android 返回 |
+| Rust 呼叫 Java | `void promptText(int requestId, String title, String initial, int maxChars)` | 開輸入對話框 |
+| Rust 呼叫 Java | `void haptic(int kind)` | 震動，用 `View.performHapticFeedback`，不需權限 |
+| Rust 呼叫 Java | `void toast(int dropped)` | 輸入結果有字被字集濾掉時，提示濾掉幾個字 |
+| Rust 呼叫 Java | `void reimportData()` | 回到匯入畫面 |
+| Java 呼叫 Rust | `native void nativeOnTextPromptResult(int requestId, String text)`（取消時 `text` 為 null） | 對話框結果 |
+| Java 呼叫 Rust | `native void nativeOnInsets(int left, int top, int right, int bottom)` | 安全區，單位實體像素 |
+| Java 呼叫 Rust | `native void nativeOnBackPressed()` | Android 返回 |
 
-匯入流程在獨立的 `ImportActivity` 內完成，不經過 Rust。它把檔案複製到 `import_tmp/` 之後，檢核與改名可以用 Kotlin 寫，也可以呼叫 Rust 的同一套檢核函式，第 1 期決定。
+匯入流程在獨立的 `ImportActivity` 內完成，不經過 Rust。`DataImporter` 依 APK 內的 `ref/original_data.crc` 把檔案複製到 `import_tmp/`，檔名轉小寫，同時算 CRC32，全部相符才搬進 `synd-data/` 並寫入完成標記。
 
-Kotlin 呼叫 Rust 的回呼在 Java 主執行緒，Rust 端只把結果放進佇列，由遊戲迴圈取出後呼叫翻譯層。
+Java 呼叫 Rust 的回呼在主執行緒，Rust 端只把結果放進佇列，由遊戲迴圈取出後呼叫翻譯層。
 
 ## 10. 分期
 
@@ -685,7 +686,7 @@ Kotlin 呼叫 Rust 的回呼在 Java 主執行緒，Rust 端只把結果放進�
 | 2 | 戰場是否維持固定畫布 | C++ 版戰場會把視野擴張到整個視窗（`system_sdl.cpp` `calculateGameViewport`）。本設計依前提採固定畫布，手機兩側黑邊用來放控制列。若改擴張視野，停靠模式不成立，全部改浮動 | 維持固定畫布 |
 | 3 | 玩家命名可用的字 | 字集外的字會被丟棄 | 字集擴到常用國字，或名稱改用執行時向量字型繪製。需評估字型檔大小 |
 | 4 | 名稱欄位長度以位元組計 | 超過 5 個中文字的公司名稱在存檔時被截斷 | Rust 版存檔的名稱欄位改為變長，或上限改成以位元組計並在輸入時就限制 |
-| 5 | 接受 Gradle 與 Kotlin 膠合層 | GameActivity、檔案選擇、輸入對話框都需要 | 接受。另需決定 minSdk |
+| 5 | 接受 Gradle 與 Java 膠合層 | GameActivity、檔案選擇、輸入對話框都需要 | 接受。另需決定 minSdk |
 | 6 | 任務中途的進度保護 | 背景被回收時任務遺失 | 本期不做。引擎沒有任務快照，屬於引擎功能 |
 | 7 | 清單精選是否夠用 | 行距 13 dp 的清單靠滑動選行，實際手感未知 | 第 4 期真機測。不夠用時改成覆蓋層自繪大清單，快照需加清單文字 |
 | 8 | 畫布內即時組字 | 目前用對話框，畫面會被遮住 | 不做。若要做，先驗證輪詢 `text_input_state()` 的執行緒安全 |

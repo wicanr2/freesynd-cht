@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 由打包腳本傳入：Rust 編出的 .so（lib/<abi>/libfreesynd.so）與 APK 內的資料（rust/assets 加版本戳記）。
+def fsJniLibs = providers.gradleProperty('fsJniLibs').getOrNull()
+def fsAssets = providers.gradleProperty('fsAssets').getOrNull()
+if (fsJniLibs == null || fsAssets == null) {
+    throw new GradleException('缺少 -PfsJniLibs 或 -PfsAssets，請用 rust/packaging/android-apk.sh 建置')
+}
+
+android {
+    namespace = 'io.github.wicanr2.freesyndcht'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+    // 只用來剝除 .so 的除錯符號；原生程式碼由 cargo 編譯，不經 AGP。
+    ndkVersion = '29.0.14206865'
+
+    defaultConfig {
+        applicationId = 'io.github.wicanr2.freesyndcht'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = providers.gradleProperty('fsVersionCode').getOrElse('1').toInteger()
+        versionName = providers.gradleProperty('fsVersionName').getOrElse('0.1.0')
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            jniLibs.directories.add(fsJniLibs)
+            assets.directories.add(fsAssets)
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // .so 不壓縮、以頁對齊存放，直接從 APK 映射（16 KB 頁面裝置需要）
+            useLegacyPackaging = false
+        }
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+// kotlin-stdlib 1.8 起已含 jdk7、jdk8 擴充。appcompat 間接帶入的 androidx.lifecycle 2.6 與
+// kotlinx-coroutines-core-jvm 1.6.4 的 POM 仍列 kotlin-stdlib-jdk8（後者指定 1.6.21），
+// 與 kotlin-stdlib 1.8.22 的類別重複，checkDebugDuplicateClasses 會失敗，所以排除
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    // 不開 prefab：android-activity 自帶 GameActivity 的 C++ 膠合層
+    implementation 'androidx.games:games-activity:4.4.0'
+}

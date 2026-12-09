@@ -22,6 +22,17 @@
 //!
 //! 幀號從 1 起算，第 N 幀指第 N 次呼叫 [`Application::on_frame`]。
 //!
+//! # 觸控模式
+//!
+//! Android（[`run_android`]）與桌面的 `FSR_TOUCH_SIM=1` 走觸控模式，細節見 [`crate::touch`]：
+//!
+//! - 輸入經 `fs_touch::TouchTranslator` 換成引擎事件；畫布擺放改用 [`crate::touch::touch_layout`]；
+//!   覆蓋層由 [`crate::touch_overlay`] 畫成視窗大小的影像疊在畫布上；不畫遊戲游標。
+//! - 桌面模擬：滑鼠左鍵模擬單指觸控（代號 0），Esc 模擬 Android 返回鍵，其餘按鍵照常。視窗大小、dp 比例、
+//!   瀏海 inset 由 `FSR_TOUCH_SIM_SIZE`、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS` 指定，見
+//!   [`crate::touch::TouchSimConfig::from_env`]。`run_on` 沒有快照來源，用 [`crate::touch::fallback_snapshot`]；桌面主程式改呼叫 [`run_touch_sim`] 並給 game 層的快照。
+//! - `FSR_FIXED_DT` 有設定時，翻譯層的時間是累計的幀時間，腳本的觸控序列可重現。
+//!
 //! # 輸入腳本格式
 //!
 //! 純文字 UTF-8，一行一個指令：`<幀號> <指令> [參數...]`。空行與 `#` 開頭的行略過。
@@ -46,6 +57,18 @@
 //! | `dump 檔名` | 本幀繪製後把畫布（含游標）存成 PNG |
 //! | `exit` | 本幀繪製後結束程式 |
 //!
+//! 以下只在觸控模式有效，否則記錄警告並略過。座標是視窗實體像素（浮點），`ID` 是指標代號，預設 0：
+//!
+//! | 指令 | 動作 |
+//! |---|---|
+//! | `tdown X Y [ID]`、`tmove X Y [ID]`、`tup X Y [ID]` | 一筆觸控事件（按下、移動、放開）交給翻譯層 |
+//! | `tap X Y` | 同一幀 `tdown`、`tup` |
+//! | `ctap X Y` | 在畫布邏輯座標 (X, Y) 的像素中心 `tap` |
+//! | `wtap 名稱` | 在覆蓋層元件中心 `tap`。名稱：`System`、`Back`、`Input`、`SelectAll`、`Ipa`、`Pause`、`Weapons`、`Queue`、`Fire`、`Continue`、`Agent1` 到 `Agent4`、`Shortcut0` 起的快捷鈕 |
+//! | `back` | Android 返回鍵 |
+//! | `prompt 字串`、`prompt-cancel` | 回答最新一筆輸入對話框（確定或取消） |
+//! | `wdump 檔名` | 本幀繪製後存視窗截圖：畫布縮放到呈現矩形，再疊上覆蓋層 |
+//!
 //! 範例：
 //!
 //! ```text
@@ -67,16 +90,23 @@ use fs_engine::app::Application;
 use fs_engine::common::{DisplayProfile, Lang, Point2D};
 use fs_engine::io::keys::{Key, KeyCode, key_mod, mouse_button};
 use fs_engine::system::{CursorKind, Event, System};
+use fs_touch::{Insets, TouchEvent, TouchPhase, WidgetKind};
 use winit::application::ApplicationHandler;
-use winit::dpi::{LogicalSize, PhysicalPosition};
-use winit::event::{DeviceEvent, DeviceId, WindowEvent};
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{Key as WKey, NamedKey};
 use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
 use crate::audio::{self, AudioOut};
 use crate::cursor::Cursors;
 use crate::input::InputState;
 use crate::presenter::Presenter;
+use crate::touch::{
+    self, LogHost, Pending, SnapshotCtx, TouchRt, TouchSetup, TouchSimConfig, TouchSnapshotSource, fallback_snapshot,
+    sim_data_dir,
+};
+use crate::touch_overlay::{OverlayFont, OverlayPainter, composite, save_rgba_png};
 use crate::viewport::{self, Layout};
 
 /// 執行設定。
@@ -191,10 +221,25 @@ pub fn key_code_from_name(name: &str) -> Option<KeyCode> {
 /// 一個腳本指令。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScriptCommand {
-    Move { x: i32, y: i32 },
-    Down { x: i32, y: i32, button: u8 },
-    Up { x: i32, y: i32, button: u8 },
-    Click { x: i32, y: i32, button: u8 },
+    Move {
+        x: i32,
+        y: i32,
+    },
+    Down {
+        x: i32,
+        y: i32,
+        button: u8,
+    },
+    Up {
+        x: i32,
+        y: i32,
+        button: u8,
+    },
+    Click {
+        x: i32,
+        y: i32,
+        button: u8,
+    },
     KeyDown(KeyCode),
     KeyUp(KeyCode),
     Key(KeyCode),
@@ -203,6 +248,54 @@ pub enum ScriptCommand {
     Quit,
     Dump(PathBuf),
     Exit,
+    /// 觸控模式：一筆觸控事件，座標是視窗實體像素。
+    Touch {
+        phase: TouchPhase,
+        x: i32,
+        y: i32,
+        id: u64,
+    },
+    /// 觸控模式：同一幀按下又放開。
+    Tap {
+        x: i32,
+        y: i32,
+    },
+    /// 觸控模式：在畫布邏輯座標的像素中心點一下。
+    CanvasTap {
+        x: i32,
+        y: i32,
+    },
+    /// 觸控模式：點覆蓋層元件的中心。
+    WidgetTap(WidgetKind),
+    /// 觸控模式：Android 返回鍵。
+    Back,
+    /// 觸控模式：回答最新一筆輸入對話框，`None` 為取消。
+    Prompt(Option<String>),
+    /// 觸控模式：存視窗截圖。
+    WindowDump(PathBuf),
+}
+
+/// `wtap` 的元件名稱。
+pub fn widget_from_name(name: &str) -> Option<WidgetKind> {
+    let k = match name {
+        "System" => WidgetKind::System,
+        "Back" => WidgetKind::Back,
+        "Input" => WidgetKind::Input,
+        "SelectAll" => WidgetKind::SelectAll,
+        "Ipa" => WidgetKind::Ipa,
+        "Pause" => WidgetKind::Pause,
+        "Weapons" => WidgetKind::Weapons,
+        "Queue" => WidgetKind::Queue,
+        "Fire" => WidgetKind::Fire,
+        "Continue" => WidgetKind::Continue,
+        _ => {
+            if let Some(n) = name.strip_prefix("Agent").and_then(|d| d.parse::<u8>().ok()) {
+                return (1..=4).contains(&n).then_some(WidgetKind::Agent(n - 1));
+            }
+            return name.strip_prefix("Shortcut").and_then(|d| d.parse::<u16>().ok()).map(WidgetKind::Shortcut);
+        }
+    };
+    Some(k)
 }
 
 /// 輸入腳本：依幀號排序的指令。格式見模組說明。
@@ -289,6 +382,47 @@ impl InputScript {
                     ScriptCommand::Dump(PathBuf::from(args_s.trim()))
                 }
                 "exit" => ScriptCommand::Exit,
+                "tdown" | "tmove" | "tup" => {
+                    let (x, y) = xy(&args)?;
+                    let id = match args.get(2) {
+                        None => 0,
+                        Some(s) => s.parse::<u64>().map_err(|_| err(format!("指標代號 `{s}` 不是非負整數")))?,
+                    };
+                    let phase = match cmd {
+                        "tdown" => TouchPhase::Started,
+                        "tmove" => TouchPhase::Moved,
+                        _ => TouchPhase::Ended,
+                    };
+                    ScriptCommand::Touch { phase, x, y, id }
+                }
+                "tap" => {
+                    let (x, y) = xy(&args)?;
+                    ScriptCommand::Tap { x, y }
+                }
+                "ctap" => {
+                    let (x, y) = xy(&args)?;
+                    ScriptCommand::CanvasTap { x, y }
+                }
+                "wtap" => {
+                    let name = args.first().ok_or_else(|| err("`wtap` 需要元件名稱".into()))?;
+                    ScriptCommand::WidgetTap(
+                        widget_from_name(name).ok_or_else(|| err(format!("不認得的元件 `{name}`")))?,
+                    )
+                }
+                "back" => ScriptCommand::Back,
+                "prompt" => {
+                    if args_s.is_empty() {
+                        return Err(err("`prompt` 需要字串；取消用 `prompt-cancel`".into()));
+                    }
+                    ScriptCommand::Prompt(Some(args_s.to_string()))
+                }
+                "prompt-cancel" => ScriptCommand::Prompt(None),
+                "wdump" => {
+                    if args_s.is_empty() {
+                        return Err(err("`wdump` 需要檔名".into()));
+                    }
+                    ScriptCommand::WindowDump(PathBuf::from(args_s.trim()))
+                }
                 o => return Err(err(format!("不認得的指令 `{o}`"))),
             };
             steps.push((frame, c));
@@ -336,6 +470,19 @@ pub struct PlatformSystem {
     pub cursor_visible: bool,
     quit: bool,
     win_size: (i32, i32),
+    /// 觸控模式的狀態；桌面滑鼠鍵盤模式為 `None`。
+    touch: Option<TouchSys>,
+}
+
+/// 觸控模式下 `PlatformSystem` 回報給引擎的狀態。修飾鍵、游標與按鍵遮罩來自翻譯層，在每筆事件交給引擎前更新。
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct TouchSys {
+    insets: Insets,
+    /// 實體像素 / dp。
+    dp_scale: f32,
+    mods: i32,
+    cursor: (i32, i32),
+    buttons: u32,
 }
 
 impl PlatformSystem {
@@ -354,18 +501,34 @@ impl PlatformSystem {
             cursor_visible: false,
             quit: false,
             win_size: (w as i32, h as i32),
+            touch: None,
         }
     }
 
     fn relayout(&mut self) {
-        self.layout = viewport::calculate(
-            self.win_size.0,
-            self.win_size.1,
-            self.profile,
-            self.native,
-            self.scale_factor,
-            self.fullscreen,
-        );
+        self.layout = match &self.touch {
+            Some(t) => touch::touch_layout(
+                (self.win_size.0.max(1) as u32, self.win_size.1.max(1) as u32),
+                t.insets,
+                t.dp_scale,
+                self.profile,
+                self.native,
+                self.scale_factor,
+            ),
+            None => viewport::calculate(
+                self.win_size.0,
+                self.win_size.1,
+                self.profile,
+                self.native,
+                self.scale_factor,
+                self.fullscreen,
+            ),
+        };
+    }
+
+    /// 是否在觸控模式（Android 或 `FSR_TOUCH_SIM`）。
+    pub fn is_touch(&self) -> bool {
+        self.touch.is_some()
     }
 }
 
@@ -423,6 +586,9 @@ impl System for PlatformSystem {
     }
 
     fn mouse_pos(&self) -> (Point2D, u32) {
+        if let Some(t) = &self.touch {
+            return (Point2D::new(t.cursor.0, t.cursor.1), t.buttons);
+        }
         let (x, y) = self.layout.window_to_game(self.input.window_mouse.0 as i32, self.input.window_mouse.1 as i32);
         (Point2D::new(x, y), self.input.buttons)
     }
@@ -440,6 +606,10 @@ impl System for PlatformSystem {
     }
 
     fn warp_mouse_to_center(&mut self) {
+        if let Some(t) = &mut self.touch {
+            t.cursor = (self.layout.game_w / 2, self.layout.game_h / 2);
+            return;
+        }
         let v = self.layout.viewport;
         if let Some(w) = &self.window {
             let _ = w.set_cursor_position(PhysicalPosition::new(v.x + v.w / 2, v.y + v.h / 2));
@@ -448,6 +618,9 @@ impl System for PlatformSystem {
 
     fn set_relative_mouse_mode(&mut self, enabled: bool) {
         self.input.relative = enabled;
+        if self.touch.is_some() {
+            return;
+        }
         if let Some(w) = &self.window {
             if enabled {
                 if w.set_cursor_grab(CursorGrabMode::Locked).is_err() {
@@ -460,6 +633,10 @@ impl System for PlatformSystem {
     }
 
     fn warp_mouse_to(&mut self, game_x: i32, game_y: i32) {
+        if let Some(t) = &mut self.touch {
+            t.cursor = (game_x, game_y);
+            return;
+        }
         let (x, y) = self.layout.game_to_window(game_x, game_y);
         if let Some(w) = &self.window {
             let _ = w.set_cursor_position(PhysicalPosition::new(x, y));
@@ -471,7 +648,7 @@ impl System for PlatformSystem {
     }
 
     fn key_mod_state(&self) -> i32 {
-        self.input.key_mods
+        self.input.key_mods | self.touch.map_or(0, |t| t.mods)
     }
 
     fn is_key_down(&self, key: KeyCode) -> bool {
@@ -480,14 +657,19 @@ impl System for PlatformSystem {
 
     fn start_receive_text(&mut self) {
         self.input.text_enabled = true;
-        if let Some(w) = &self.window {
+        // 觸控模式用輸入對話框，不叫出系統輸入法
+        if self.touch.is_none()
+            && let Some(w) = &self.window
+        {
             w.set_ime_allowed(true);
         }
     }
 
     fn stop_receive_text(&mut self) {
         self.input.text_enabled = false;
-        if let Some(w) = &self.window {
+        if self.touch.is_none()
+            && let Some(w) = &self.window
+        {
             w.set_ime_allowed(false);
         }
     }
@@ -501,6 +683,20 @@ impl System for PlatformSystem {
     }
 }
 
+/// 觸控模式的 runner 狀態。
+struct TouchState<A> {
+    rt: TouchRt<A>,
+    painter: OverlayPainter,
+    /// 桌面模擬的設定；Android 為 `None`。
+    sim: Option<TouchSimConfig>,
+    /// `FSR_FIXED_DT` 有設定時的翻譯層時間：每繪製一幀加一次幀時間。
+    vclock: u64,
+    /// 視窗已銷毀（收到 `Suspended`），等 `Resumed`。
+    suspended: bool,
+    /// 覆蓋層影像有變動，下次呈現時要重新上傳。
+    dirty: bool,
+}
+
 struct Runner<A: Application> {
     app: A,
     cfg: RunConfig,
@@ -509,11 +705,22 @@ struct Runner<A: Application> {
     presenter: Option<Presenter>,
     cursors: Option<Cursors>,
     audio: Option<AudioOut>,
-    pending: Vec<Event>,
+    pending: Vec<Pending>,
+    touch: Option<TouchState<A>>,
     last_tick: u32,
     initialized: bool,
     frames: u64,
     error: Option<String>,
+}
+
+/// winit 的觸控階段換成翻譯層的。
+fn touch_phase(p: winit::event::TouchPhase) -> TouchPhase {
+    match p {
+        winit::event::TouchPhase::Started => TouchPhase::Started,
+        winit::event::TouchPhase::Moved => TouchPhase::Moved,
+        winit::event::TouchPhase::Ended => TouchPhase::Ended,
+        winit::event::TouchPhase::Cancelled => TouchPhase::Cancelled,
+    }
 }
 
 impl<A: Application> Runner<A> {
@@ -521,6 +728,79 @@ impl<A: Application> Runner<A> {
         self.sys.show_error(&msg);
         self.error = Some(msg);
         el.exit();
+    }
+
+    /// 翻譯層的目前時間，毫秒。
+    fn touch_now(&self) -> u64 {
+        match (&self.touch, self.cfg.fixed_frame_ms) {
+            (Some(t), Some(_)) => t.vclock,
+            _ => self.sys.ticks() as u64,
+        }
+    }
+
+    /// 把一筆事件交給 App。觸控事件先把換算當時的修飾鍵、游標、按鍵遮罩、相對位移寫進 `PlatformSystem`。
+    fn deliver(&mut self, p: Pending) {
+        if let (Some(m), Some(t)) = (p.touch, self.sys.touch.as_mut()) {
+            t.mods = m.key_mods;
+            t.buttons = m.buttons;
+            if let Some(c) = m.cursor {
+                t.cursor = c;
+            }
+            self.sys.input.last_rel = m.rel;
+        }
+        self.app.on_event(&mut self.sys, p.ev);
+    }
+
+    fn deliver_all(&mut self, q: Vec<Pending>) {
+        for p in q {
+            self.deliver(p);
+        }
+    }
+
+    /// 呼叫翻譯層，產生的事件留到下一幀開頭送出。
+    fn touch_queue(&mut self, f: impl FnOnce(&mut TouchRt<A>, u64, &mut Vec<Pending>)) {
+        let now = self.touch_now();
+        if let Some(t) = &mut self.touch {
+            f(&mut t.rt, now, &mut self.pending);
+        }
+    }
+
+    /// 呼叫翻譯層，產生的事件立即送出（腳本指令、切背景）。
+    fn touch_now_deliver(&mut self, f: impl FnOnce(&mut TouchRt<A>, u64, &mut Vec<Pending>)) {
+        let now = self.touch_now();
+        let mut q = Vec::new();
+        if let Some(t) = &mut self.touch {
+            f(&mut t.rt, now, &mut q);
+        }
+        self.deliver_all(q);
+    }
+
+    /// 視窗大小、inset 或密度改變後，同步翻譯層與畫面配置。
+    fn touch_geometry(&mut self, window: (u32, u32), insets: Insets, dp_scale: f32) {
+        if let Some(t) = &mut self.touch {
+            t.rt.set_geometry(window, insets, dp_scale);
+            t.dirty = true;
+        }
+        if let Some(s) = &mut self.sys.touch {
+            s.insets = insets;
+            s.dp_scale = dp_scale;
+        }
+        self.sys.relayout();
+    }
+
+    /// 向 app 取新快照。
+    fn touch_refresh(&mut self) {
+        let ctx = SnapshotCtx {
+            canvas: (
+                self.sys.layout.game_w.clamp(1, u16::MAX as i32) as u16,
+                self.sys.layout.game_h.clamp(1, u16::MAX as i32) as u16,
+            ),
+            native: self.sys.native,
+            text_input: self.sys.input.text_enabled,
+        };
+        if let Some(t) = &mut self.touch {
+            t.rt.refresh(&self.app, &ctx);
+        }
     }
 
     /// 把游標放到畫布座標 (x, y)，同時更新視窗座標，讓 `mouse_pos` 一致。
@@ -535,9 +815,31 @@ impl<A: Application> Runner<A> {
         (gx, gy)
     }
 
-    /// 執行一個腳本指令：輸入類立即送給 App，`dump` 與 `exit` 留到本幀繪製後。
+    /// 腳本的觸控點按：同一時間按下、放開。
+    fn script_tap(&mut self, x: f64, y: f64) {
+        self.touch_now_deliver(|rt, now, q| {
+            rt.on_touch(TouchEvent { id: 0, phase: TouchPhase::Started, x, y }, now, q);
+            rt.on_touch(TouchEvent { id: 0, phase: TouchPhase::Ended, x, y }, now, q);
+        });
+    }
+
+    /// 執行一個腳本指令：輸入類立即送給 App，`dump`、`wdump` 與 `exit` 留到本幀繪製後。
     fn run_script_command(&mut self, c: ScriptCommand, post: &mut Vec<ScriptCommand>) {
         let mods = self.sys.input.key_mods;
+        let touch_only = matches!(
+            c,
+            ScriptCommand::Touch { .. }
+                | ScriptCommand::Tap { .. }
+                | ScriptCommand::CanvasTap { .. }
+                | ScriptCommand::WidgetTap(_)
+                | ScriptCommand::Back
+                | ScriptCommand::Prompt(_)
+                | ScriptCommand::WindowDump(_)
+        );
+        if touch_only && self.touch.is_none() {
+            log::warn!(target: "Runner", "腳本第 {} 幀的 {c:?} 被略過：不在觸控模式（FSR_TOUCH_SIM=1）", self.frames + 1);
+            return;
+        }
         match c {
             ScriptCommand::Move { x, y } => {
                 let (x, y) = self.script_set_cursor(x, y);
@@ -580,7 +882,34 @@ impl<A: Application> Runner<A> {
             }
             ScriptCommand::Mods(m) => self.sys.input.key_mods = m,
             ScriptCommand::Quit => self.app.on_event(&mut self.sys, Event::Quit),
-            ScriptCommand::Dump(_) | ScriptCommand::Exit => post.push(c),
+            ScriptCommand::Touch { phase, x, y, id } => {
+                let ev = TouchEvent { id, phase, x: x as f64, y: y as f64 };
+                self.touch_now_deliver(|rt, now, q| rt.on_touch(ev, now, q));
+            }
+            ScriptCommand::Tap { x, y } => self.script_tap(x as f64, y as f64),
+            ScriptCommand::CanvasTap { x, y } => {
+                if let Some(t) = &self.touch {
+                    let (px, py) = t.rt.translator.viewport().pixel_center_px((x, y));
+                    self.script_tap(px, py);
+                }
+            }
+            ScriptCommand::WidgetTap(kind) => {
+                let at =
+                    self.touch.as_ref().and_then(|t| t.rt.translator.overlay().widget(kind)).map(|w| w.rect.center());
+                match at {
+                    Some((x, y)) => self.script_tap(x, y),
+                    None => log::warn!(target: "Runner", "腳本第 {} 幀：覆蓋層目前沒有元件 {kind:?}", self.frames + 1),
+                }
+            }
+            ScriptCommand::Back => self.touch_now_deliver(|rt, now, q| rt.on_back(now, q)),
+            ScriptCommand::Prompt(text) => {
+                let mut answered = true;
+                self.touch_now_deliver(|rt, _, q| answered = rt.answer_prompt(text, q));
+                if !answered {
+                    log::warn!(target: "Runner", "腳本第 {} 幀的 prompt 被略過：沒有待答的輸入對話框", self.frames + 1);
+                }
+            }
+            ScriptCommand::Dump(_) | ScriptCommand::WindowDump(_) | ScriptCommand::Exit => post.push(c),
         }
     }
 
@@ -590,11 +919,20 @@ impl<A: Application> Runner<A> {
             Some(ms) => ms,
             None => now.wrapping_sub(self.last_tick),
         };
+        // 觸控：先收 Java 端的事件，再讓翻譯層處理到期的計時（長按、按住重複、節流中的移動）
+        let tnow = self.touch_now();
+        let mut relayout = false;
+        if let Some(t) = &mut self.touch {
+            relayout = t.rt.poll_host(tnow, &mut self.pending);
+            t.rt.tick(tnow, &mut self.pending);
+        }
+        if relayout && let Some(t) = &self.touch {
+            let (w, i, d) = (t.rt.window, t.rt.insets, t.rt.dp_scale);
+            self.touch_geometry(w, i, d);
+        }
         self.app.on_mouse_down_timer(&mut self.sys, diff);
         let events = std::mem::take(&mut self.pending);
-        for ev in events {
-            self.app.on_event(&mut self.sys, ev);
-        }
+        self.deliver_all(events);
         // 腳本：只在本幀會繪製時取出第 frames + 1 幀的指令，避免 diff 為 0 的空轉吃掉指令
         let mut post = Vec::new();
         if diff != 0
@@ -622,11 +960,23 @@ impl<A: Application> Runner<A> {
         self.app.on_frame(&mut self.sys, diff);
         self.last_tick = now;
         self.frames += 1;
-        if self.sys.cursor_visible
+        if self.touch.is_none()
+            && self.sys.cursor_visible
             && let Some(cur) = &self.cursors
         {
             let (x, y) = (self.sys.input.cursor_x, self.sys.input.cursor_y);
             cur.draw(self.app.canvas_mut(), self.sys.cursor, x, y);
+        }
+        if self.touch.is_some() {
+            self.touch_refresh();
+            if let Some(t) = &mut self.touch {
+                t.vclock += diff as u64;
+                t.rt.flush_requests();
+                let canvas = self.app.canvas_mut();
+                if t.painter.update(t.rt.translator.overlay(), t.rt.translator.viewport(), canvas) {
+                    t.dirty = true;
+                }
+            }
         }
         if let Some((n, path)) = &self.cfg.dump_canvas
             && *n == self.frames
@@ -643,13 +993,33 @@ impl<A: Application> Runner<A> {
                     Ok(()) => log::info!(target: "Runner", "第 {} 幀畫布已存到 {}", self.frames, path.display()),
                     Err(e) => log::error!(target: "Runner", "存畫布 {} 失敗：{e}", path.display()),
                 },
+                ScriptCommand::WindowDump(path) => {
+                    if let Some(t) = &self.touch {
+                        let win = t.rt.window;
+                        let rect = self.sys.layout.viewport;
+                        let canvas = self.app.canvas_mut();
+                        let shot = composite(win, canvas, rect, Some(&t.painter.image));
+                        match save_rgba_png(&path, win.0.max(1), win.1.max(1), &shot) {
+                            Ok(()) => {
+                                log::info!(target: "Runner", "第 {} 幀視窗截圖已存到 {}", self.frames, path.display())
+                            }
+                            Err(e) => log::error!(target: "Runner", "存視窗截圖 {} 失敗：{e}", path.display()),
+                        }
+                    }
+                }
                 ScriptCommand::Exit => exit = true,
                 _ => {}
             }
         }
         if let Some(p) = &mut self.presenter {
             let vp = self.sys.layout.viewport;
-            p.present(self.app.canvas_mut(), vp);
+            match &mut self.touch {
+                Some(t) => {
+                    p.present_with_overlay(self.app.canvas_mut(), vp, Some((&t.painter.image, t.dirty)));
+                    t.dirty = false;
+                }
+                None => p.present(self.app.canvas_mut(), vp),
+            }
         }
         if exit {
             log::info!(target: "Runner", "腳本要求在第 {} 幀結束", self.frames);
@@ -667,18 +1037,22 @@ impl<A: Application> ApplicationHandler for Runner<A> {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.sys.window.is_none() {
             let (w, h) = viewport::default_window_size(self.cfg.profile);
-            let mut attrs = Window::default_attributes()
-                .with_title(self.cfg.title.clone())
-                .with_inner_size(LogicalSize::new(w, h))
-                .with_resizable(false);
-            if self.cfg.fullscreen {
-                attrs = attrs.with_fullscreen(Some(Fullscreen::Borderless(None)));
+            let mut attrs = Window::default_attributes().with_title(self.cfg.title.clone()).with_resizable(false);
+            match self.touch.as_ref().and_then(|t| t.sim) {
+                // 觸控模擬：視窗大小即模擬的手機畫面（實體像素），不全螢幕
+                Some(sim) => attrs = attrs.with_inner_size(PhysicalSize::new(sim.size.0, sim.size.1)),
+                None => {
+                    attrs = attrs.with_inner_size(LogicalSize::new(w, h));
+                    if self.cfg.fullscreen {
+                        attrs = attrs.with_fullscreen(Some(Fullscreen::Borderless(None)));
+                    }
+                }
             }
             let window = match el.create_window(attrs) {
                 Ok(w) => Arc::new(w),
                 Err(e) => return self.fail(el, format!("無法建立視窗：{e}")),
             };
-            if self.cursors.is_some() {
+            if self.cursors.is_some() && self.touch.is_none() {
                 window.set_cursor_visible(false);
             }
             self.sys.window = Some(window);
@@ -686,16 +1060,37 @@ impl<A: Application> ApplicationHandler for Runner<A> {
         let window = self.sys.window.clone().expect("window");
         let size = window.inner_size();
         self.sys.win_size = (size.width as i32, size.height as i32);
-        self.sys.relayout();
+        match &self.touch {
+            Some(t) => {
+                let (insets, dp) = match t.sim {
+                    Some(sim) if !self.initialized => (sim.insets, sim.dp_scale),
+                    Some(sim) => (t.rt.insets, sim.dp_scale),
+                    None => (t.rt.insets, window.scale_factor() as f32),
+                };
+                log::info!(target: "Runner", "觸控模式：視窗 {}x{}，{dp} px/dp，inset {insets:?}", size.width, size.height);
+                self.touch_geometry((size.width.max(1), size.height.max(1)), insets, dp);
+            }
+            None => self.sys.relayout(),
+        }
         if self.instance.is_none() {
             let desc = wgpu::InstanceDescriptor::new_with_display_handle_from_env(Box::new(el.owned_display_handle()));
             self.instance = Some(wgpu::Instance::new(desc));
         }
+        let inst = self.instance.as_ref().expect("instance");
+        if let Some(p) = &mut self.presenter
+            && !p.has_surface()
+            && let Err(e) = p.resume(inst, window.clone())
+        {
+            log::warn!(target: "Runner", "無法沿用繪圖裝置，重新建立：{e}");
+            self.presenter = None;
+        }
         if self.presenter.is_none() {
-            let inst = self.instance.as_ref().expect("instance");
             match Presenter::new(inst, window.clone(), self.cfg.profile.smooth()) {
                 Ok(p) => self.presenter = Some(p),
                 Err(e) => return self.fail(el, format!("無法初始化繪圖：{e}")),
+            }
+            if let Some(t) = &mut self.touch {
+                t.dirty = true;
             }
         }
         if !self.initialized {
@@ -706,15 +1101,44 @@ impl<A: Application> ApplicationHandler for Runner<A> {
             }
             self.app.on_audio_device(self.audio.is_some());
             if let Err(e) = self.app.init(&mut self.sys) {
+                if let Some(t) = &mut self.touch {
+                    t.rt.init_failed(&e.0);
+                }
                 return self.fail(el, e.0);
             }
             self.last_tick = self.sys.ticks();
+            self.touch_refresh();
+        } else if self.touch.as_ref().is_some_and(|t| t.suspended) {
+            if let Some(t) = &mut self.touch {
+                t.suspended = false;
+                t.dirty = true;
+            }
+            self.touch_now_deliver(|rt, now, q| rt.on_resume(now, q));
+            if let Some(a) = &self.audio {
+                a.resume();
+            }
         }
         el.set_control_flow(ControlFlow::Poll);
         window.request_redraw();
     }
 
     fn suspended(&mut self, _el: &ActiveEventLoop) {
+        if self.touch.is_some() {
+            // 設計文件 8.3 節：強制歸零（戰場未暫停時送 P）、通知 app、暫停音訊、丟棄 surface。
+            // 回前景時在 resumed 以同一個 device 重建 surface。
+            self.touch_now_deliver(|rt, now, q| rt.on_suspend(now, q));
+            if let Some(t) = &mut self.touch {
+                t.suspended = true;
+            }
+            self.app.on_suspend(&mut self.sys);
+            if let Some(a) = &self.audio {
+                a.pause();
+            }
+            if let Some(p) = &mut self.presenter {
+                p.suspend();
+            }
+            return;
+        }
         self.app.on_suspend(&mut self.sys);
         // Android 切背景時 surface 失效，回來時在 resumed 重建。
         self.presenter = None;
@@ -722,28 +1146,84 @@ impl<A: Application> ApplicationHandler for Runner<A> {
 
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         let layout = self.sys.layout;
+        let mut evs = Vec::new();
+        let sim = self.touch.as_ref().map(|t| t.sim.is_some());
         match event {
-            WindowEvent::CloseRequested => self.pending.push(Event::Quit),
+            WindowEvent::CloseRequested => evs.push(Event::Quit),
             WindowEvent::Resized(size) => {
                 self.sys.win_size = (size.width as i32, size.height as i32);
-                self.sys.relayout();
+                match &self.touch {
+                    Some(t) => {
+                        let (i, d) = (t.rt.insets, t.rt.dp_scale);
+                        self.touch_geometry((size.width.max(1), size.height.max(1)), i, d);
+                    }
+                    None => self.sys.relayout(),
+                }
                 if let Some(p) = &mut self.presenter {
                     p.resize(size.width, size.height);
                 }
             }
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } if sim == Some(false) => {
+                if let Some(t) = &self.touch {
+                    let (w, i) = (t.rt.window, t.rt.insets);
+                    self.touch_geometry(w, i, scale_factor as f32);
+                }
+            }
+            WindowEvent::Touch(t) if sim.is_some() => {
+                let ev = TouchEvent { id: t.id, phase: touch_phase(t.phase), x: t.location.x, y: t.location.y };
+                self.touch_queue(|rt, now, q| rt.on_touch(ev, now, q));
+            }
             WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => {
-                self.sys.input.on_keyboard(&event, &mut self.pending);
+                let back = match (&event.logical_key, sim) {
+                    // 桌面模擬：Esc 當 Android 返回鍵
+                    (WKey::Named(NamedKey::Escape), Some(true)) => true,
+                    // Android：Java 端已攔截返回鍵（nativeOnBackPressed），這裡是保險
+                    (WKey::Named(NamedKey::BrowserBack | NamedKey::GoBack), Some(false)) => true,
+                    _ => false,
+                };
+                if back {
+                    if event.state == ElementState::Pressed && !event.repeat {
+                        self.touch_queue(|rt, now, q| rt.on_back(now, q));
+                    }
+                } else {
+                    self.sys.input.on_keyboard(&event, &mut evs);
+                }
             }
-            WindowEvent::Ime(ime) => self.sys.input.on_ime(&ime, &mut self.pending),
-            WindowEvent::CursorMoved { position, .. } => {
-                self.sys.input.on_cursor_moved(position.x, position.y, &layout, &mut self.pending);
-            }
-            WindowEvent::MouseInput { state, button, .. } => {
-                self.sys.input.on_mouse_button(state, button, &layout, &mut self.pending);
-            }
+            WindowEvent::Ime(ime) => self.sys.input.on_ime(&ime, &mut evs),
+            WindowEvent::CursorMoved { position, .. } => match sim {
+                None => self.sys.input.on_cursor_moved(position.x, position.y, &layout, &mut evs),
+                Some(true) => {
+                    // 桌面模擬：左鍵按住時的滑鼠移動是單指拖曳
+                    self.sys.input.window_mouse = (position.x, position.y);
+                    if self.touch.as_ref().is_some_and(|t| t.rt.mouse_down) {
+                        let ev = TouchEvent { id: 0, phase: TouchPhase::Moved, x: position.x, y: position.y };
+                        self.touch_queue(|rt, now, q| rt.on_touch(ev, now, q));
+                    }
+                }
+                Some(false) => {}
+            },
+            WindowEvent::MouseInput { state, button, .. } => match sim {
+                None => self.sys.input.on_mouse_button(state, button, &layout, &mut evs),
+                Some(true) if button == MouseButton::Left => {
+                    let (x, y) = self.sys.input.window_mouse;
+                    let down = state == ElementState::Pressed;
+                    let phase = if down { TouchPhase::Started } else { TouchPhase::Ended };
+                    let was_down = self.touch.as_ref().is_some_and(|t| t.rt.mouse_down);
+                    if down != was_down {
+                        if let Some(t) = &mut self.touch {
+                            t.rt.mouse_down = down;
+                        }
+                        self.touch_queue(|rt, now, q| rt.on_touch(TouchEvent { id: 0, phase, x, y }, now, q));
+                    }
+                }
+                Some(_) => {}
+            },
             WindowEvent::Focused(false) => {
                 // 失去焦點時修飾鍵的放開事件可能收不到，清掉以免卡住（C++ 版無此處理，登記為 Rust 自有）。
                 self.sys.input.key_mods = 0;
+                if self.initialized {
+                    self.touch_queue(|rt, now, q| rt.on_focus_lost(now, q));
+                }
             }
             WindowEvent::RedrawRequested => {
                 self.frame(el);
@@ -753,18 +1233,37 @@ impl<A: Application> ApplicationHandler for Runner<A> {
             }
             _ => {}
         }
+        self.pending.extend(evs.into_iter().map(Pending::plain));
     }
 
     fn device_event(&mut self, _el: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
-        if let DeviceEvent::MouseMotion { delta } = event {
+        if self.touch.is_none()
+            && let DeviceEvent::MouseMotion { delta } = event
+        {
             let layout = self.sys.layout;
-            self.sys.input.on_raw_motion(delta.0, delta.1, &layout, &mut self.pending);
+            let mut evs = Vec::new();
+            self.sys.input.on_raw_motion(delta.0, delta.1, &layout, &mut evs);
+            self.pending.extend(evs.into_iter().map(Pending::plain));
         }
     }
 }
 
-/// 在既有的事件迴圈上執行（Android 由 `android_main` 建立帶 AndroidApp 的迴圈後呼叫）。
-pub fn run_on<A: Application>(event_loop: EventLoop<()>, app: A, cfg: RunConfig) -> Result<(), String> {
+/// 觸控模式的啟動參數。
+struct TouchStart<A> {
+    setup: TouchSetup<A>,
+    sim: Option<TouchSimConfig>,
+}
+
+fn run_inner<A: Application>(
+    event_loop: EventLoop<()>,
+    app: A,
+    mut cfg: RunConfig,
+    touch: Option<TouchStart<A>>,
+) -> Result<(), String> {
+    if touch.is_some() {
+        // 觸控模式不畫遊戲游標
+        cfg.cursor_png = None;
+    }
     let cursors = match &cfg.cursor_png {
         Some(bytes) => match Cursors::from_png(bytes) {
             Ok(c) => Some(c),
@@ -775,7 +1274,29 @@ pub fn run_on<A: Application>(event_loop: EventLoop<()>, app: A, cfg: RunConfig)
         },
         None => None,
     };
-    let sys = PlatformSystem::new(&cfg);
+    let mut sys = PlatformSystem::new(&cfg);
+    let touch = touch.map(|TouchStart { setup, sim }| {
+        let font = OverlayFont::from_bytes(setup.font16.as_deref(), setup.font12.as_deref());
+        if font.is_none() {
+            log::warn!(target: "Touch", "沒有可用的覆蓋層字型，元件不顯示標籤");
+        }
+        let charset = font.as_ref().map(|f| f.charset());
+        sys.touch = Some(TouchSys {
+            insets: sim.map(|s| s.insets).unwrap_or_default(),
+            dp_scale: sim.map_or(1.0, |s| s.dp_scale),
+            mods: 0,
+            cursor: (0, 0),
+            buttons: 0,
+        });
+        TouchState {
+            rt: TouchRt::new(setup.source, setup.host, setup.settings, charset),
+            painter: OverlayPainter::new(font),
+            sim,
+            vclock: 0,
+            suspended: false,
+            dirty: true,
+        }
+    });
     let mut runner = Runner {
         app,
         cfg,
@@ -785,6 +1306,7 @@ pub fn run_on<A: Application>(event_loop: EventLoop<()>, app: A, cfg: RunConfig)
         cursors,
         audio: None,
         pending: Vec::new(),
+        touch,
         last_tick: 0,
         initialized: false,
         frames: 0,
@@ -795,6 +1317,52 @@ pub fn run_on<A: Application>(event_loop: EventLoop<()>, app: A, cfg: RunConfig)
         Some(e) => Err(e),
         None => Ok(()),
     }
+}
+
+/// 桌面觸控模擬的設定：`FSR_TOUCH_SIM=1` 時回傳，快照用 [`fallback_snapshot`]，字型讀 [`sim_data_dir`]。
+fn sim_touch<A: Application>() -> Result<Option<TouchStart<A>>, String> {
+    let Some(sim) = TouchSimConfig::from_env()? else { return Ok(None) };
+    let source = Box::new(|_: &A, ctx: &SnapshotCtx| fallback_snapshot(ctx));
+    let setup = TouchSetup::new(source, Box::new(LogHost), &sim_data_dir());
+    log::info!(target: "Runner", "觸控模擬：{sim:?}");
+    Ok(Some(TouchStart { setup, sim: Some(sim) }))
+}
+
+/// 桌面觸控模擬，快照由呼叫端提供，例如桌面主程式給的 `fs_game::touch::touch_snapshot_for`（與 Android 版相同）。
+///
+/// 模擬參數照 `FSR_TOUCH_SIM_SIZE`、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS` 讀取；沒有設 `FSR_TOUCH_SIM`
+/// 也一律模擬，參數取 [`TouchSimConfig::default`]。平台服務只寫日誌（[`LogHost`]），輸入對話框用腳本的
+/// `prompt` 指令回答。
+pub fn run_touch_sim<A: Application>(
+    app: A,
+    cfg: RunConfig,
+    source: Box<dyn TouchSnapshotSource<A>>,
+) -> Result<(), String> {
+    let sim = TouchSimConfig::from_env()?.unwrap_or_default();
+    let setup = TouchSetup::new(source, Box::new(LogHost), &sim_data_dir());
+    log::info!(target: "Runner", "觸控模擬（呼叫端快照）：{sim:?}");
+    let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
+    run_inner(event_loop, app, cfg, Some(TouchStart { setup, sim: Some(sim) }))
+}
+
+/// 在既有的事件迴圈上執行。`FSR_TOUCH_SIM=1` 時走觸控模擬，見模組說明。
+pub fn run_on<A: Application>(event_loop: EventLoop<()>, app: A, cfg: RunConfig) -> Result<(), String> {
+    let touch = sim_touch::<A>()?;
+    run_inner(event_loop, app, cfg, touch)
+}
+
+/// Android 進入點：`android_main` 以 `EventLoop::builder().with_android_app(app)` 建立迴圈後呼叫。
+///
+/// 一律走觸控模式。`touch.source` 每幀提供快照，`touch.host` 經 JNI 代辦震動、輸入對話框、Toast，
+/// 並交回 Java 端的返回鍵、inset 與輸入結果。桌面也可呼叫（觸控螢幕），此時 inset 為 0、dp 比例取視窗的
+/// `scale_factor`。
+pub fn run_android<A: Application>(
+    event_loop: EventLoop<()>,
+    app: A,
+    cfg: RunConfig,
+    touch: TouchSetup<A>,
+) -> Result<(), String> {
+    run_inner(event_loop, app, cfg, Some(TouchStart { setup: touch, sim: None }))
 }
 
 /// 桌面版進入點。
@@ -854,6 +1422,36 @@ mod script_tests {
         assert!(InputScript::parse("1 down 3 4 side").is_err());
         assert!(InputScript::parse("1 text").is_err());
         assert!(InputScript::parse("1 fly").is_err());
+    }
+
+    #[test]
+    fn parse_touch_commands() {
+        let s = InputScript::parse(
+            "1 tdown 10 20\n1 tmove 11 22 3\n1 tup 12 24\n2 tap 100 200\n3 ctap 5 6\n4 wtap Back\n4 wtap Agent2\n4 wtap Shortcut0\n5 back\n6 prompt 極道 Corp\n6 prompt-cancel\n7 wdump /out/w.png\n",
+        )
+        .unwrap();
+        assert_eq!(
+            s.steps().to_vec(),
+            vec![
+                (1, ScriptCommand::Touch { phase: TouchPhase::Started, x: 10, y: 20, id: 0 }),
+                (1, ScriptCommand::Touch { phase: TouchPhase::Moved, x: 11, y: 22, id: 3 }),
+                (1, ScriptCommand::Touch { phase: TouchPhase::Ended, x: 12, y: 24, id: 0 }),
+                (2, ScriptCommand::Tap { x: 100, y: 200 }),
+                (3, ScriptCommand::CanvasTap { x: 5, y: 6 }),
+                (4, ScriptCommand::WidgetTap(WidgetKind::Back)),
+                (4, ScriptCommand::WidgetTap(WidgetKind::Agent(1))),
+                (4, ScriptCommand::WidgetTap(WidgetKind::Shortcut(0))),
+                (5, ScriptCommand::Back),
+                (6, ScriptCommand::Prompt(Some("極道 Corp".into()))),
+                (6, ScriptCommand::Prompt(None)),
+                (7, ScriptCommand::WindowDump(PathBuf::from("/out/w.png"))),
+            ]
+        );
+        assert!(InputScript::parse("1 wtap Agent5").is_err());
+        assert!(InputScript::parse("1 wtap Nope").is_err());
+        assert!(InputScript::parse("1 tdown 1 2 -1").is_err());
+        assert!(InputScript::parse("1 prompt").is_err());
+        assert!(InputScript::parse("1 wdump").is_err());
     }
 
     #[test]

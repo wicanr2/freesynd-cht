@@ -10,10 +10,9 @@ members = [
     "crates/fs-platform",
     "crates/fs-touch",
     "apps/freesynd",
+    "apps/freesynd-android",
     "tools/worklist",
 ]
-# apps/freesynd-android 只在 Android 目標建置，見 docs/rust-remake/platforms.md。
-exclude = ["apps/freesynd-android"]
 
 [workspace.package]
 version = "0.1.0"
@@ -41,6 +40,8 @@ wgpu = "31.0.1"
 cpal = "0.18.2"
 sys-locale = "0.3.2"
 pollster = "1.0.3"
+# 只在 apps/freesynd-android 的 Android 目標使用；版本與 winit 0.30.13 經 android-activity 0.6.1 帶入的相同。
+jni = "0.22.4"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

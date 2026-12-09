@@ -297,7 +297,7 @@
 <text x="1085.5" y="936.7" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">4</text>
 <circle cx="70.0" cy="1040.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
 <text x="70.0" y="1044.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">1</text>
-<text x="88.0" y="1044.0" font-size="13" fill="#e6edf3">安全區：畫布與控制元件都避開瀏海 inset。inset 由 Kotlin 端的</text>
+<text x="88.0" y="1044.0" font-size="13" fill="#e6edf3">安全區：畫布與控制元件都避開瀏海 inset。inset 由 Java 端的</text>
 <text x="88.0" y="1063.0" font-size="13" fill="#e6edf3">WindowInsets 監聽器傳入，左右兩側各自計算。</text>
 <circle cx="70.0" cy="1086.0" r="10.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
 <text x="70.0" y="1090.5" font-size="12" fill="#000000" text-anchor="middle" font-weight="700">2</text>

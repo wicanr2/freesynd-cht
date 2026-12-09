@@ -2,7 +2,7 @@
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b98a8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ef5350" stroke-width="2" opacity="0.55"/></pattern></defs>
 <rect width="1240" height="887" fill="#101318"/>
 <text x="40.0" y="44.0" font-size="24" fill="#e6edf3" font-weight="700">首次啟動：匯入原版資料</text>
-<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">這四個畫面是 Android 原生介面（Kotlin），不經遊戲畫布。App 不含原版素材，資料由玩家自備。</text>
+<text x="40.0" y="70.0" font-size="14" fill="#8b98a8">這四個畫面是 Android 原生介面（Java），不經遊戲畫布。App 不含原版素材，資料由玩家自備。</text>
 <rect x="54.0" y="114.0" width="552.0" height="262.0" fill="#2b3038" rx="16.0"/>
 <rect x="60.0" y="120.0" width="540.0" height="250.0" fill="#151a21" rx="8.0"/>
 <text x="84.0" y="154.0" font-size="16" fill="#e6edf3" font-weight="700">歡迎</text>

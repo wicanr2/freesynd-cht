@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 fs-engine.workspace = true
+fs-touch.workspace = true
 log.workspace = true
 winit.workspace = true
 wgpu.workspace = true

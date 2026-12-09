@@ -1,0 +1,25 @@
+# 觸控模擬：主線快照（fs_game::touch::touch_snapshot_for）接上覆蓋層後的各畫面。
+# 執行：FSR_TOUCH_SIM=1 FSR_TOUCH_SIM_SIZE=2400x1080 FSR_TOUCH_SIM_DP=3 FSR_TOUCH_SIM_INSETS=96,0 \
+#       rust/docker/play.sh 08-touch-sim.txt <輸出目錄>
+# 沒有設 FSR_TOUCH_SIM 時觸控指令全部略過。座標是 HD（640 × 480）畫布；wdump 存整個視窗（含覆蓋層），dump 只存畫布。
+# 標題 → 主選單 → 返回鍵開離開確認、再按返回取消 → 世界地圖（熱鍵列）→ 簡報 → 隊伍選擇 → 戰場 → 幹員鈕 → 暫停鈕
+10 ctap 320 240
+150 wdump /out/touch/010-main.png
+160 back
+170 wdump /out/touch/020-main-confirm-exit.png
+180 back
+200 ctap 300 212
+320 wdump /out/touch/030-map.png
+330 ctap 80 430
+450 wdump /out/touch/040-brief.png
+460 ctap 80 430
+580 wdump /out/touch/050-select.png
+590 ctap 80 430
+720 wdump /out/touch/060-gameplay.png
+730 wtap Agent2
+740 wdump /out/touch/070-agent2.png
+750 wtap Pause
+760 wdump /out/touch/080-paused.png
+770 wtap Pause
+780 dump /out/touch/090-canvas.png
+790 exit

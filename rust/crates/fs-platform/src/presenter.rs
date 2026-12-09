@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! 以 wgpu 呈現畫布：上傳成貼圖，清黑後畫進 viewport 矩形。
 //! 對應 C++ `SystemSDL::updateScreen` 的「清黑邊、SDL_RenderCopy 到 viewportRect_、present」。
+//!
+//! Rust 自有：
+//! - 觸控模式另有一張視窗大小的覆蓋層貼圖，以 alpha 混合疊在畫布上（`touch_overlay` 模組畫內容）。
+//! - Android 切背景時視窗銷毀，[`Presenter::suspend`] 只丟棄 surface，device、管線與貼圖保留；回前景時
+//!   [`Presenter::resume`] 以同一個視窗重建 surface（設計文件 8.3 節）。
 
 use std::sync::Arc;
 
 use fs_engine::gfx::canvas::Canvas;
 use winit::window::Window;
 
+use crate::touch_overlay::OverlayImage;
 use crate::viewport::Rect;
 
 const SHADER: &str = r#"
@@ -32,6 +38,11 @@ fn vs_main(@builtin(vertex_index) i: u32) -> VsOut {
 fn fs_main(v: VsOut) -> @location(0) vec4<f32> {
     return vec4<f32>(textureSample(t_canvas, s_canvas, v.uv).rgb, 1.0);
 }
+
+@fragment
+fn fs_overlay(v: VsOut) -> @location(0) vec4<f32> {
+    return textureSample(t_canvas, s_canvas, v.uv);
+}
 "#;
 
 struct CanvasTexture {
@@ -42,16 +53,20 @@ struct CanvasTexture {
 }
 
 pub struct Presenter {
-    surface: wgpu::Surface<'static>,
+    /// 切背景時為 `None`。
+    surface: Option<wgpu::Surface<'static>>,
+    adapter: wgpu::Adapter,
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
+    overlay_pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     sampler_nearest: wgpu::Sampler,
     sampler_linear: wgpu::Sampler,
     canvas_format: wgpu::TextureFormat,
     tex: Option<CanvasTexture>,
+    overlay: Option<CanvasTexture>,
     smooth: bool,
 }
 
@@ -132,31 +147,35 @@ impl Presenter {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("canvas"),
-            layout: Some(&pipeline_layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_main"),
-                compilation_options: Default::default(),
-                buffers: &[],
-            },
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_main"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: surface_format,
-                    blend: None,
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            multiview_mask: None,
-            cache: None,
-        });
+        let make_pipeline = |entry: &str, blend: Option<wgpu::BlendState>| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vs_main"),
+                    compilation_options: Default::default(),
+                    buffers: &[],
+                },
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some(entry),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: surface_format,
+                        blend,
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let pipeline = make_pipeline("fs_main", None);
+        let overlay_pipeline = make_pipeline("fs_overlay", Some(wgpu::BlendState::ALPHA_BLENDING));
         let sampler = |filter: wgpu::FilterMode| {
             device.create_sampler(&wgpu::SamplerDescriptor {
                 label: Some("canvas"),
@@ -171,16 +190,19 @@ impl Presenter {
         let sampler_nearest = sampler(wgpu::FilterMode::Nearest);
         let sampler_linear = sampler(wgpu::FilterMode::Linear);
         Ok(Presenter {
-            surface,
+            surface: Some(surface),
+            adapter,
             device,
             queue,
             config,
             pipeline,
+            overlay_pipeline,
             layout,
             sampler_nearest,
             sampler_linear,
             canvas_format,
             tex: None,
+            overlay: None,
             smooth,
         })
     }
@@ -198,18 +220,39 @@ impl Presenter {
         }
         self.config.width = width;
         self.config.height = height;
-        self.surface.configure(&self.device, &self.config);
+        if let Some(s) = &self.surface {
+            s.configure(&self.device, &self.config);
+        }
     }
 
-    fn ensure_texture(&mut self, w: u32, h: u32) {
-        if let Some(t) = &self.tex
-            && t.width == w
-            && t.height == h
-        {
-            return;
+    /// 視窗銷毀（Android 切背景）：丟棄 surface，其餘保留。
+    pub fn suspend(&mut self) {
+        self.surface = None;
+    }
+
+    /// 是否有可用的 surface。
+    pub fn has_surface(&self) -> bool {
+        self.surface.is_some()
+    }
+
+    /// 視窗重建：以同一個視窗重建 surface。格式與原來不同時回傳錯誤，呼叫端改為整個重建。
+    pub fn resume(&mut self, instance: &wgpu::Instance, window: Arc<Window>) -> Result<(), String> {
+        let size = window.inner_size();
+        let surface = instance.create_surface(window).map_err(|e| format!("create_surface: {e}"))?;
+        let caps = surface.get_capabilities(&self.adapter);
+        if !caps.formats.contains(&self.config.format) {
+            return Err(format!("新 surface 不支援 {:?}", self.config.format));
         }
+        self.config.width = size.width.max(1);
+        self.config.height = size.height.max(1);
+        surface.configure(&self.device, &self.config);
+        self.surface = Some(surface);
+        Ok(())
+    }
+
+    fn make_texture(&self, w: u32, h: u32, smooth: bool, label: &str) -> CanvasTexture {
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("canvas"),
+            label: Some(label),
             size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
             mip_level_count: 1,
             sample_count: 1,
@@ -220,23 +263,20 @@ impl Presenter {
             texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let sampler = if self.smooth { &self.sampler_linear } else { &self.sampler_nearest };
+        let sampler = if smooth { &self.sampler_linear } else { &self.sampler_nearest };
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("canvas"),
+            label: Some(label),
             layout: &self.layout,
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
             ],
         });
-        self.tex = Some(CanvasTexture { texture, bind_group, width: w, height: h });
+        CanvasTexture { texture, bind_group, width: w, height: h }
     }
 
-    /// 上傳畫布並呈現在 viewport。
-    pub fn present(&mut self, canvas: &Canvas, viewport: Rect) {
-        let (w, h) = (canvas.width() as u32, canvas.height() as u32);
-        self.ensure_texture(w, h);
-        let Some(tex) = &self.tex else { return };
+    fn upload(&self, tex: &CanvasTexture, bytes: &[u8]) {
+        let (w, h) = (tex.width, tex.height);
         self.queue.write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture: &tex.texture,
@@ -244,14 +284,42 @@ impl Presenter {
                 origin: wgpu::Origin3d::ZERO,
                 aspect: wgpu::TextureAspect::All,
             },
-            canvas.as_rgba_bytes(),
+            bytes,
             wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * w), rows_per_image: Some(h) },
             wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
         );
-        let frame = match self.surface.get_current_texture() {
+    }
+
+    /// 上傳畫布並呈現在 viewport。
+    pub fn present(&mut self, canvas: &Canvas, viewport: Rect) {
+        self.present_with_overlay(canvas, viewport, None);
+    }
+
+    /// 同 [`Self::present`]，另把覆蓋層疊在整個視窗上。`overlay` 的第二個值為真時重新上傳。
+    pub fn present_with_overlay(&mut self, canvas: &Canvas, viewport: Rect, overlay: Option<(&OverlayImage, bool)>) {
+        let (w, h) = (canvas.width() as u32, canvas.height() as u32);
+        if !self.tex.as_ref().is_some_and(|t| t.width == w && t.height == h) {
+            self.tex = Some(self.make_texture(w, h, self.smooth, "canvas"));
+        }
+        if let Some(t) = &self.tex {
+            self.upload(t, canvas.as_rgba_bytes());
+        }
+        if let Some((img, dirty)) = overlay {
+            let fresh = !self.overlay.as_ref().is_some_and(|t| t.width == img.w && t.height == img.h);
+            if fresh {
+                self.overlay = Some(self.make_texture(img.w, img.h, false, "overlay"));
+            }
+            if (dirty || fresh)
+                && let Some(t) = &self.overlay
+            {
+                self.upload(t, &img.px);
+            }
+        }
+        let Some(surface) = &self.surface else { return };
+        let frame = match surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                self.surface.configure(&self.device, &self.config);
+                surface.configure(&self.device, &self.config);
                 return;
             }
             other => {
@@ -259,6 +327,7 @@ impl Presenter {
                 return;
             }
         };
+        let Some(tex) = &self.tex else { return };
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("present") });
         {
@@ -288,6 +357,14 @@ impl Presenter {
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &tex.bind_group, &[]);
             pass.draw(0..3, 0..1);
+            if overlay.is_some()
+                && let Some(o) = &self.overlay
+            {
+                pass.set_viewport(0.0, 0.0, sw, sh, 0.0, 1.0);
+                pass.set_pipeline(&self.overlay_pipeline);
+                pass.set_bind_group(0, &o.bind_group, &[]);
+                pass.draw(0..3, 0..1);
+            }
         }
         self.queue.submit([enc.finish()]);
         self.queue.present(frame);

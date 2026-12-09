@@ -15,13 +15,15 @@
 //! | `FSR_SEED` | 固定亂數種子（決定性試玩）；未設定時以時間為種子，同 C++ `srand(time(NULL))` |
 //!
 //! 平台層另外認得 `FSR_EXIT_AFTER`、`FSR_DUMP`、`FSR_SCRIPT`、`FSR_FIXED_DT`，見 `fs_platform::runner`。
+//! `FSR_TOUCH_SIM=1` 走觸控模擬（參數見 `fs_platform::TouchSimConfig::from_env`），快照來自
+//! `fs_game::touch::touch_snapshot_for`，與 Android 版相同。
 
 use std::path::{Path, PathBuf};
 
 use fs_engine::base_app::CliOutcome;
 use fs_engine::common::{DisplayProfile, set_display_profile};
 use fs_game::{GameState, new_app};
-use fs_platform::RunConfig;
+use fs_platform::{RunConfig, SnapshotCtx, TouchSimConfig};
 use fs_utils::io::file::FilePaths;
 use fs_utils::misc::rng::GameRng;
 
@@ -93,7 +95,20 @@ fn main() {
         std::process::exit(1);
     }
 
-    if let Err(e) = fs_platform::run(app, cfg) {
+    let touch_sim = match TouchSimConfig::from_env() {
+        Ok(sim) => sim.is_some(),
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+    };
+    let res = if touch_sim {
+        let source = Box::new(|a: &_, ctx: &SnapshotCtx| fs_game::touch::touch_snapshot_for(a, ctx.canvas, ctx.native));
+        fs_platform::run_touch_sim(app, cfg, source)
+    } else {
+        fs_platform::run(app, cfg)
+    };
+    if let Err(e) = res {
         eprintln!("{e}");
         std::process::exit(1);
     }

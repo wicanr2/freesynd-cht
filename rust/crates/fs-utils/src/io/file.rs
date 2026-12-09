@@ -278,14 +278,14 @@ impl FilePaths {
 
     /// Android：由呼叫端傳入應用程式的內部儲存路徑（`Context.getFilesDir()`）。
     ///
-    /// 版面：`<internal>/data` 放 FreeSynd 自有資料與玩家的原版資料，`<internal>` 放 `user.conf`，
+    /// 版面同設計文件 `docs/rust-remake/android/ui-design.md` 8.2 節：`<internal>` 放 FreeSynd 自有資料（APK 內的
+    /// `fonts/`、`lang/`、`ref/`、`cursors/` 複製到這裡）與 `user.conf`，`<internal>/synd-data` 放匯入畫面寫入的原版資料，
     /// `<internal>/save` 放存檔（與 [`FilePaths::get_default_save_folder`] 一致）。
-    /// 需要把原版資料放在其他位置時，建構後直接改 `original_data_dir`。
     pub fn for_android(internal_storage: impl AsRef<Path>) -> Self {
         let root = internal_storage.as_ref();
         FilePaths {
-            freesynd_data_dir: root.join("data"),
-            original_data_dir: root.join("data"),
+            freesynd_data_dir: root.to_path_buf(),
+            original_data_dir: root.join("synd-data"),
             user_conf_dir: root.to_path_buf(),
             save_dir: root.join("save"),
         }
@@ -566,8 +566,8 @@ mod tests {
     #[test]
     fn android_layout() {
         let p = FilePaths::for_android("/data/user/0/app/files");
-        assert_eq!(p.freesynd_data_dir, PathBuf::from("/data/user/0/app/files/data"));
-        assert_eq!(p.original_data_dir, p.freesynd_data_dir);
+        assert_eq!(p.freesynd_data_dir, PathBuf::from("/data/user/0/app/files"));
+        assert_eq!(p.original_data_dir, PathBuf::from("/data/user/0/app/files/synd-data"));
         assert_eq!(p.user_conf_dir, PathBuf::from("/data/user/0/app/files"));
         assert_eq!(p.get_default_save_folder(), p.save_dir);
     }

@@ -1,0 +1,71 @@
+# 極道梟雄 Rust remake 的 Android 建置映像：JDK 17、Android SDK（cmdline-tools、platform、build-tools、NDK）、
+# Gradle、Rust 的 aarch64-linux-android 與 x86_64-linux-android 目標。
+#
+# 基底是 freesynd-rs-build:latest（rust/docker/Dockerfile，rustc 1.100.1，與 rust/rust-toolchain.toml 相同）。
+# 映像 tag：freesynd-rs-android:latest。打包流程見 rust/packaging/android-apk.sh。
+#
+# 下載驗證：
+#   - cmdline-tools 以 SHA-1 比對 Google 下載頁公布的值。
+#   - Gradle 以 SHA-256 比對 services.gradle.org 公布的值。
+#   - platform、build-tools、NDK 由 sdkmanager 下載，sdkmanager 依 SDK repository 宣告的校驗值自行驗證。
+#
+# 授權：`sdkmanager --licenses` 會接受 Android SDK 的授權條款。用 Google 的 SDK 建置 Android App 必須先接受，
+# 否則 sdkmanager 拒絕安裝。本映像只供本機建置，不推送、不散布。
+#
+# NDK 精簡：只保留交叉編譯 arm64-v8a 與 x86_64 用得到的部分（clang、lld、llvm 工具、sysroot、compiler-rt 的
+# builtins 與 libunwind）。刪掉 lldb、clangd、clang-tidy、simpleperf、shader-tools、sanitizer 執行庫與 32 位元
+# sysroot 的函式庫，約省 1 GB。刪除前後的大小印在建置日誌裡。
+FROM freesynd-rs-build:latest
+
+ARG CMDLINE_TOOLS=commandlinetools-linux-17093898_latest.zip
+ARG CMDLINE_TOOLS_SHA1=004febf4fc1c08a429c3a8bb9811ce5b48c69652
+ARG GRADLE_VERSION=9.9.3
+ARG GRADLE_SHA256=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
+ARG NDK_VERSION=29.0.14206865
+ARG PLATFORM=android-36
+ARG BUILD_TOOLS=36.0.0
+
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    ANDROID_NDK_HOME=/opt/android-sdk/ndk/${NDK_VERSION} \
+    ANDROID_BUILD_TOOLS=/opt/android-sdk/build-tools/${BUILD_TOOLS} \
+    GRADLE_HOME=/opt/gradle
+
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSLo cmdline.zip "https://dl.google.com/android/repository/${CMDLINE_TOOLS}"; \
+    echo "${CMDLINE_TOOLS_SHA1}  cmdline.zip" | sha1sum -c -; \
+    mkdir -p "$ANDROID_HOME/cmdline-tools"; \
+    unzip -q cmdline.zip -d "$ANDROID_HOME/cmdline-tools"; \
+    mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"; \
+    rm cmdline.zip; \
+    SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; \
+    yes | "$SDKM" --licenses > /dev/null; \
+    "$SDKM" --install "platforms;${PLATFORM}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_VERSION}" > /dev/null; \
+    N="$ANDROID_NDK_HOME"; P="$N/toolchains/llvm/prebuilt/linux-x86_64"; \
+    test -x "$P/bin/aarch64-linux-android26-clang"; test -x "$P/bin/x86_64-linux-android26-clang"; \
+    echo "NDK 精簡前：$(du -sh "$N" | cut -f1)"; \
+    rm -rf "$N/simpleperf" "$N/prebuilt" "$N/shader-tools" "$N/python-packages" "$N/sources/third_party"; \
+    rm -f "$P"/bin/lldb* "$P"/bin/clangd "$P"/bin/clang-tidy "$P"/bin/clang-format "$P"/bin/clang-check \
+          "$P"/bin/git-clang-format "$P"/bin/run-clang-tidy* "$P"/bin/clang-include-cleaner; \
+    rm -rf "$P"/lib/liblldb* "$P"/lib/python3* "$P"/python3 \
+           "$P/sysroot/usr/lib/arm-linux-androideabi" "$P/sysroot/usr/lib/i686-linux-android"; \
+    find "$P/lib/clang" \( -name '*asan*' -o -name '*tsan*' -o -name '*ubsan*' -o -name '*fuzzer*' \
+          -o -name '*memprof*' -o -name '*scudo*' -o -name '*xray*' -o -name 'lldb-server' \) -prune -exec rm -rf {} +; \
+    ls "$P"/lib/clang/*/lib/linux/aarch64/libunwind.a "$P"/lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a \
+        || echo "警告：找不到 libunwind 或 builtins，交叉連結可能失敗"; \
+    echo "NDK 精簡後：$(du -sh "$N" | cut -f1)"; \
+    curl -fsSLo gradle.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"; \
+    echo "${GRADLE_SHA256}  gradle.zip" | sha256sum -c -; \
+    unzip -q gradle.zip -d /opt; \
+    mv "/opt/gradle-${GRADLE_VERSION}" /opt/gradle; \
+    rm gradle.zip; \
+    rustup target add --toolchain 1.100.1 aarch64-linux-android x86_64-linux-android; \
+    chmod -R a+rX "$ANDROID_HOME" /opt/gradle /usr/local/rustup; \
+    rm -rf /root/.android /root/.gradle /tmp/*
+
+ENV PATH=/opt/gradle/bin:/opt/android-sdk/build-tools/${BUILD_TOOLS}:/opt/android-sdk/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

@@ -14,6 +14,8 @@
 # 例如 `100 dump /out/run1/010-main.png`；需要的子目錄由本腳本先建立。
 # 輸出目錄另有 conf/（user.conf）、saves/（存檔）、game.log、log-<腳本名>.txt（stderr 與結束碼）。
 # 原版資料由 cargo.sh 唯讀掛上（SYND_DATA）。
+# 觸控模擬：環境變數 FSR_TOUCH_SIM、FSR_TOUCH_SIM_SIZE、FSR_TOUCH_SIM_DP、FSR_TOUCH_SIM_INSETS 有設就轉給遊戲
+# （見 crates/fs-platform/src/touch.rs 的 TouchSimConfig::from_env），腳本可用 tap、wtap、back、wdump 等觸控指令。
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -37,13 +39,17 @@ while [[ $# -gt 0 ]]; do
         *) break ;;
     esac
 done
-[[ $# -eq 2 ]] || { sed -n 4,16p "$0" >&2; exit 2; }
+[[ $# -eq 2 ]] || { sed -n 4,18p "$0" >&2; exit 2; }
 SCRIPT=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 OUT=$(cd "$2" && pwd)
 test -f "$SCRIPT" || { echo "找不到腳本：$SCRIPT" >&2; exit 2; }
 NAME=$(basename "$SCRIPT" .txt)
+TOUCH_ENV=()
+for v in FSR_TOUCH_SIM FSR_TOUCH_SIM_SIZE FSR_TOUCH_SIM_DP FSR_TOUCH_SIM_INSETS; do
+    if [[ -n "${!v:-}" ]]; then TOUCH_ENV+=(--env "$v=${!v}"); fi
+done
 
-exec "$HERE/cargo.sh" --tgt "$TGT" --xvfb \
+exec "$HERE/cargo.sh" --tgt "$TGT" --xvfb ${TOUCH_ENV[@]+"${TOUCH_ENV[@]}"} \
     --mount "$(dirname "$SCRIPT")":/script:ro --mount "$OUT":/out \
     --sh "set -eu
 cargo build -q $BUILD_FLAGS -p freesynd
