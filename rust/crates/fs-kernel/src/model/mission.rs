@@ -198,7 +198,7 @@ pub struct Mission {
     i_map_id: u16,
     pub(crate) map: Arc<Map>,
     pub(crate) stats: MissionStats,
-    minimap: MiniMap,
+    pub(crate) minimap: MiniMap,
     pub(crate) squad: Squad,
     /// 每格的地表種類（`setSurfaces` 建立前為空）。索引 `x + y * mmax_x + z * mmax_m_xy`。
     pub mtsurfaces: Vec<u8>,

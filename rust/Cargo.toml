@@ -8,6 +8,7 @@ members = [
     "crates/fs-game",
     "crates/fs-opl",
     "crates/fs-platform",
+    "crates/fs-touch",
     "apps/freesynd",
     "tools/worklist",
 ]
@@ -37,6 +38,7 @@ serde_json = "1.0.157"
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
 wgpu = "31.0.1"
 cpal = "0.18.2"
+sys-locale = "0.3.2"
 pollster = "1.0.3"
 
 [workspace.lints.rust]

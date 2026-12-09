@@ -1,0 +1,23 @@
+# 極道梟雄 Rust remake 的 macOS 交叉編譯映像（x86_64-apple-darwin、aarch64-apple-darwin）。
+#
+# osxcross 工具鏈取自 crazymax/osxcross（tag 即 macOS SDK 版本）。該映像是 scratch，只供 COPY --from。
+# SDK 授權只允許在 Apple 硬體上使用：本映像只供本機自用建置，不得推送或散布。
+# 打包流程見 rust/packaging/macos-app.sh。
+FROM crazymax/osxcross:15.5-debian AS osxcross
+
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        clang lld llvm curl ca-certificates file zip \
+        libssl-dev liblzma-dev libxml2-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=osxcross /osxcross /osxcross
+# ld64 依賴 /osxcross/lib 的 libxar 等，少這行連結器起不來
+RUN echo /osxcross/lib > /etc/ld.so.conf.d/osxcross.conf && ldconfig
+
+ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo \
+    PATH=/osxcross/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    CARGO_TERM_COLOR=never
+# 與 rust/rust-toolchain.toml 相同版本
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal \
+        --default-toolchain 1.100.1 --target x86_64-apple-darwin,aarch64-apple-darwin \
+    && chmod -R a+rX /usr/local/rustup /usr/local/cargo

@@ -1,0 +1,36 @@
+# 簡報：主選單 → 地圖 → 簡報 → 買情報與強化 → 翻頁 → 捲動小地圖 → 隊伍裝備
+# 座標是 HD（640 × 480）畫布；Classic 的 y 依 map_y 換回 400 高。
+10 key Space
+110 key F2
+220 click 80 430
+330 dump /out/run5/010-brief.png
+# 情報鈕（500, 118, 127, 10 經 map_y）：連點到買完為止，買完後停用
+340 click 560 146
+350 dump /out/run5/020-info-1.png
+360 click 560 146
+370 click 560 146
+380 click 560 146
+390 dump /out/run5/030-info-all.png
+# 強化鈕（500, 169）：每買一級小地圖縮小一級，買完畫出敵方幹員
+400 click 560 207
+410 dump /out/run5/040-enh-1.png
+420 click 560 207
+430 click 560 207
+440 click 560 207
+450 dump /out/run5/050-enh-all.png
+# 翻頁
+460 click 475 389
+470 dump /out/run5/060-page-2.png
+480 click 441 389
+490 dump /out/run5/070-page-1.png
+# 小地圖（504, mapY(220)）的捲動區：左、上、右下
+500 click 520 324
+510 dump /out/run5/080-mm-left.png
+520 click 560 284
+530 dump /out/run5/090-mm-up.png
+540 click 600 364
+550 dump /out/run5/100-mm-right-down.png
+# 接受 → 隊伍裝備
+560 click 80 430
+670 dump /out/run5/110-select.png
+680 exit

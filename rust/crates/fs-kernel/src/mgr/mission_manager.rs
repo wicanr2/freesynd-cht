@@ -89,7 +89,7 @@ impl DataIndex {
 #[derive(Debug, Default)]
 pub struct MissionManager {
     map_manager: MapManager,
-    mission: Option<Mission>,
+    pub(crate) mission: Option<Mission>,
 }
 
 impl MissionManager {
