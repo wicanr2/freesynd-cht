@@ -1,0 +1,13 @@
+[package]
+name = "fs-touch"
+description = "Android 觸控翻譯層：手勢辨識，轉成引擎的滑鼠與鍵盤輸入。純狀態機，不依賴視窗系統。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+fs-engine.workspace = true
+
+[lints]
+workspace = true

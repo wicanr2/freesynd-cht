@@ -671,6 +671,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-touch"
+version = "0.1.0"
+dependencies = [
+ "fs-engine",
+]
+
+[[package]]
 name = "fs-utils"
 version = "0.1.0"
 dependencies = [

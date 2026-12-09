@@ -8,6 +8,7 @@ members = [
     "crates/fs-game",
     "crates/fs-opl",
     "crates/fs-platform",
+    "crates/fs-touch",
     "apps/freesynd",
     "tools/worklist",
 ]
@@ -27,6 +28,7 @@ fs-kernel = { path = "crates/fs-kernel" }
 fs-game = { path = "crates/fs-game" }
 fs-opl = { path = "crates/fs-opl" }
 fs-platform = { path = "crates/fs-platform" }
+fs-touch = { path = "crates/fs-touch" }
 
 log = "0.4.35"
 env_logger = "0.11.13"
