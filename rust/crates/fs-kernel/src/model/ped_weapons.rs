@@ -6,12 +6,12 @@
 //! 幹員庫存的一半（任務外的 `Vec<WeaponInstance>`）在 `weapon_holder.rs`。
 //!
 //! `PedInstance` 覆寫的三個虛擬函式（`canSelectWeapon`、`handleWeaponSelected`、`handleWeaponDeselected`，在 `ped.cpp`）
-//! 也在本檔，因為選取流程直接呼叫它們；其中的說服器事件、醫療包與護盾動作屬第二段，呼叫 `ped.rs`、`ped_actions.rs` 的空殼。
+//! 也在本檔，因為選取流程直接呼叫它們。`ShootingWeaponSelectedEvent` 的接收端（C++ `GameplayMenu`）會改 kernel 狀態，
+//! 所以改由 kernel 直接處理（`ped_fire_shooting_weapon_selected`，見 `ped.rs`），事件仍推入佇列。
 //!
 //! 與 C++ 的差異：C++ 以指標辨識同一把武器，Rust 以 `WeaponId` 辨識。`selectWeapon(NULL)` 在 C++ 會解參考空指標，
 //! Rust 版的 [`WeaponSelectCriteria`] 找不到武器時不選取。
 
-use crate::events::KernelEvent;
 use crate::ia::behaviour::{BehaviourEventCtx, BehaviourEventType};
 
 use super::ids::{PedId, WeaponId};
@@ -215,7 +215,7 @@ impl Mission {
         if is_persuadatron {
             self.ped_handle_behaviour_event(pid, BehaviourEventType::PersuadotronDeactivated, BehaviourEventCtx::None, env);
         } else if can_shoot && not_police {
-            self.events.push(KernelEvent::ShootingWeaponSelected { ped: pid, is_selected: false });
+            self.ped_fire_shooting_weapon_selected(pid, false, env);
         }
         self.peds[pid.index()].play_stand_or_walk_animation(env.anim_mgr, &self.weapons);
     }
@@ -251,12 +251,12 @@ impl Mission {
         let p = &self.peds[pid.index()];
         if p.ped_type() != PedType::Police || p.is_persuaded() {
             let prev_can_shoot = previous_weapon.map(|w| self.weapons[w.index()].can_shoot());
-            // C++ 在這裡解參考 selectedWeapon()；上面的分支可能已取消選取（第二段的動作），Rust 版視為不能射擊
+            // C++ 在這裡解參考 selectedWeapon()，為空時當機；Rust 版視為不能射擊
             let selected_can_shoot = p.selected_weapon.is_some_and(|w| self.weapons[w.index()].can_shoot());
             if prev_can_shoot != Some(true) && selected_can_shoot {
-                self.events.push(KernelEvent::ShootingWeaponSelected { ped: pid, is_selected: true });
+                self.ped_fire_shooting_weapon_selected(pid, true, env);
             } else if prev_can_shoot == Some(true) && !selected_can_shoot {
-                self.events.push(KernelEvent::ShootingWeaponSelected { ped: pid, is_selected: false });
+                self.ped_fire_shooting_weapon_selected(pid, false, env);
             }
         }
     }
@@ -267,6 +267,7 @@ mod tests {
     use fs_engine::gfx::animation_manager::AnimationManager;
 
     use super::*;
+    use crate::events::KernelEvent;
     use crate::model::id_counters::IdCounters;
     use crate::model::ped::PedInstance;
     use crate::model::test_support::{test_ctx_en, tiny_mission, weapon};

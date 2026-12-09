@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! 移植自 FreeSynd `kernel/include/fs-kernel/model/ped.h`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `kernel/src/model/ped.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
-//! 行人。本檔有 `PedInstance` 的完整欄位、建構、狀態機、動畫與簡單查詢，以及 `ped.cpp` 中只讀寫資料的部分
-//! （群組定義、敵友判斷、速度修正、上下車）。`ped.cpp` 的行為邏輯由 kernel-sim 第二段移植：
-//!
-//! - 已有空殼（`unimplemented!`）、其他已移植程式會呼叫的：`doUpdateState`、`handleHit`、`Behaviour::handleBehaviourEvent`。
-//! - 還沒有空殼的：`takeDamage`、`handleDeath`、`commitSuicide`、`handleSelectedWeaponHasNoAmmo`、`stopUsingWeapon`、
-//!   `stopShooting`、`updateShootingTarget`、`adjustAimedPtWithRangeAndAccuracy`、`getAccuracy`（C++ 沒有呼叫者）、
-//!   `dropWeapon`、`dropAllWeapons`、`wePickupWeapon`、`verifyHostilesFound`、`showPath`、說服一組（`getRequiredPointsToPersuade`、
-//!   `canPersuade`、`handlePersuadedBy`、`addPersuaded`、`rmvPersuaded`、`updatePersuadedRelations`、`informPersuadedToEnterVehicle`、
-//!   `dropPersuadedFromCar`）。
+//! 行人。本檔有 `PedInstance` 的完整欄位、建構、狀態機、動畫與查詢，以及 `ped.cpp` 的行為邏輯
+//! （群組定義、敵友判斷、速度修正、上下車、受擊與死亡、武器掉落、說服）。武器選取寫在 `ped_weapons.rs`，
+//! 動作鏈在 `ped_actions.rs`，行為元件在 `ia/behaviour.rs`，都是 `impl Mission`。
 //!
 //! C++ 的 `PedInstance` 繼承 `ShootableMovableMapObject`、`WeaponHolder`、`ModOwner`，Rust 版以欄位組合：
 //! `base`、`shootable`、`movable`、`weapons`／`selected_weapon`（[`WeaponId`]）、`mods`。
-//! 武器選取寫在 `ped_weapons.rs` 的 `impl Mission`。
 //!
 //! 與 C++ 的差異：
 //!
@@ -23,26 +17,35 @@
 //! - `Mmuu32_t::rm` 在走到 `end()` 時會先解參考再比較（未定義行為）；Rust 版走到尾端就停止。
 //! - `Mmuu32_t::isIn_All` 在以 `equal_range` 找到相符值後沒有跳出迴圈，C++ 會無窮迴圈；Rust 版直接回傳 `true`。
 //!   C++ 沒有任何呼叫路徑會走到這個函式（`isInEmulatedGroupDef(mm, false)` 沒有呼叫者）。
+//! - `AgentDiedEvent` 與 `ShootingWeaponSelectedEvent` 的 C++ 接收端（`GameplayMenu`）會改 kernel 狀態，依 ADR 0004
+//!   改由 kernel 當場處理（全隊陣亡時結束任務；更新持槍名單並通知其他行人的行為），事件仍推入佇列。
+//! - 下列 C++ 會解參考空指標的情形改成記錄錯誤後略過：`handleSelectedWeaponHasNoAmmo` 的被說服者沒有目前動作、
+//!   `updatePersuadedRelations` 的被說服者沒有主人。`dropAllWeapons` 讀不到地表種類（C++ 讀到陣列外）時取 0。
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fs_engine::common::Point2D;
+use fs_engine::common::{Color, Point2D, SCREEN_WIDTH};
 use fs_engine::gfx::animation_manager::AnimationManager;
 use fs_engine::gfx::animation_player::AnimationMode;
 use fs_engine::gfx::canvas::Canvas;
+use fs_engine::gfx::tile::TILE_HEIGHT;
 
-use crate::ia::actions::{ActionArena, ActionId, ActionSource, ActionType, UseWeaponAction};
-use crate::ia::behaviour::{Behaviour, BehaviourEventCtx, BehaviourEventType};
+use crate::events::{KernelEvent, MissionStatus};
+use crate::ia::actions::{ActionArena, ActionId, ActionSource, ActionType, MovementAction, UseWeaponAction};
+use crate::ia::behaviour::{Behaviour, BehaviourComponent, BehaviourComponentKind, BehaviourEventCtx, BehaviourEventType};
 
-use super::cpp_cast::f32_to_i32;
-use super::damage::DamageToInflict;
+use super::cpp_cast::{f32_to_i32, f64_to_i32};
+use super::damage::{DamageToInflict, DamageType};
 use super::ids::{ObjRef, ObjectNature, PedId, VehicleId, WeaponId};
 use super::ipa_stim::{IPAStim, IPAType};
+use super::map::Map;
 use super::map_object::{MapObject, MapObjectBase, MovableData, MovableMapObject, ShootableData, ShootableMapObject};
 use super::mission::{Mission, SimEnv};
 use super::mod_owner::ModOwner;
 use super::game_mod::{ModType, ModVersion};
-use super::weapon::{WeaponAnimIndex, WeaponInstance, WeaponType};
+use super::position::WorldPoint;
+use super::squad::Squad;
+use super::weapon::{Weapon, WeaponAnimIndex, WeaponInstance, WeaponType};
 
 /// `kAgentMaxHealth`
 pub const AGENT_MAX_HEALTH: i32 = 16;
@@ -1192,22 +1195,478 @@ impl Mission {
         }
     }
 
-    // ---- kernel-sim 第二段（行人行為）的空殼 ----
-
-    /// 對應 `PedInstance::doUpdateState`：執行行為、動作鏈與武器動作。
-    pub(crate) fn ped_do_update_state(&mut self, _pid: PedId, _elapsed: u32, _env: &mut SimEnv<'_>) {
-        unimplemented!("kernel-sim 第二段：行人行為")
+    /// `goToState(as)`，以任務的武器表查選取武器的動畫。
+    pub(crate) fn ped_go_to_state(&mut self, pid: PedId, as_: u32, env: &mut SimEnv<'_>) {
+        self.peds[pid.index()].go_to_state(as_, env.anim_mgr, &self.weapons);
     }
 
-    /// 對應 `PedInstance::handleHit`。
-    pub fn ped_handle_hit(&mut self, _pid: PedId, _d: &mut DamageToInflict, _env: &mut SimEnv<'_>) {
-        unimplemented!("kernel-sim 第二段：行人行為")
+    /// `leaveState(as)`。
+    pub(crate) fn ped_leave_state(&mut self, pid: PedId, as_: u32, env: &mut SimEnv<'_>) {
+        self.peds[pid.index()].leave_state(as_, env.anim_mgr, &self.weapons);
+    }
+
+    /// 對應 `PedInstance::doUpdateState`：執行行為、動作鏈，目前動作不是獨占時再執行武器動作。
+    pub(crate) fn ped_do_update_state(&mut self, pid: PedId, elapsed: u32, env: &mut SimEnv<'_>) {
+        self.behaviour_execute(pid, elapsed, env);
+        self.ped_execute_action(pid, elapsed, env);
+        // 做獨占的事時不能開槍
+        let p = &self.peds[pid.index()];
+        if p.current_action.is_none_or(|a| !p.actions[a].is_exclusive) {
+            self.ped_execute_use_weapon_action(pid, elapsed, env);
+        }
+    }
+
+    /// 對應 `PedInstance::handleHit`：同群組的行人互不傷害（自己造成的傷害照算），能受擊時插入受擊動作並通知行為。
+    pub fn ped_handle_hit(&mut self, pid: PedId, d: &mut DamageToInflict, env: &mut SimEnv<'_>) {
+        // 原版：同群組成員不會互相傷害
+        if let Some(owner) = d.d_owner
+            && owner != ObjRef::Ped(pid)
+            && let Some(shooter) = owner.as_ped()
+            && self.peds[shooter.index()].obj_group_id() == self.peds[pid.index()].obj_group_id()
+        {
+            return;
+        }
+        if self.ped_can_take_action(pid, ActionType::Hit) {
+            self.ped_insert_hit_action(pid, d, env);
+            self.ped_handle_behaviour_event(pid, BehaviourEventType::Hit, BehaviourEventCtx::None, env);
+        }
     }
 
     /// 對應 `behaviour_.handleBehaviourEvent(evtType, pCtxt)`。行為取出執行中時（ADR 0002 第 5 點）改排入
     /// `pending_behaviour_events`。
-    pub fn ped_handle_behaviour_event(&mut self, _pid: PedId, _evt_type: BehaviourEventType, _ctxt: BehaviourEventCtx, _env: &mut SimEnv<'_>) {
-        unimplemented!("kernel-sim 第二段：行人行為")
+    pub fn ped_handle_behaviour_event(&mut self, pid: PedId, evt_type: BehaviourEventType, ctxt: BehaviourEventCtx, env: &mut SimEnv<'_>) {
+        self.behaviour_handle_event(pid, evt_type, ctxt, env);
+    }
+
+    /// `ShootingWeaponSelectedEvent` 的發送與處理。C++ 的接收端 `GameplayMenu::onShootingWeaponSelectedEvent` 會改 kernel 狀態
+    /// （持槍名單、其他行人的行為），依 ADR 0004 改由 kernel 當場處理；事件仍推入佇列，game 層不必再處理。
+    pub(crate) fn ped_fire_shooting_weapon_selected(&mut self, pid: PedId, is_selected: bool, env: &mut SimEnv<'_>) {
+        self.events.push(KernelEvent::ShootingWeaponSelected { ped: pid, is_selected });
+        let evt = if is_selected {
+            self.add_armed_ped(pid);
+            BehaviourEventType::WeaponOut
+        } else {
+            self.remove_armed_ped(pid);
+            BehaviourEventType::WeaponCleared
+        };
+        for i in 0..self.peds.len() {
+            if i != pid.index() {
+                self.ped_handle_behaviour_event(PedId(i as u16), evt, BehaviourEventCtx::Ped(pid), env);
+            }
+        }
+    }
+
+    /// 對應 `handleSelectedWeaponHasNoAmmo`：被說服者丟掉空槍；其他人換同類型的武器、另一個護盾，或用醫療包前的武器。
+    pub(crate) fn ped_handle_selected_weapon_has_no_ammo(&mut self, pid: PedId, env: &mut SimEnv<'_>) {
+        if self.peds[pid.index()].is_persuaded() {
+            // 預設是跟隨動作，應該能暫停
+            let cur = self.peds[pid.index()].current_action;
+            match cur {
+                Some(c) => {
+                    self.ped_action_suspend(pid, c, env);
+                }
+                // C++ 解參考空指標
+                None => log::error!(target: "PedInstance", "handleSelectedWeaponHasNoAmmo: ped {} has no current action", pid.index()),
+            }
+            let mut drop = MovementAction::putdown_weapon(0);
+            drop.warn_behaviour = true;
+            let p = &mut self.peds[pid.index()];
+            let d = p.actions.alloc(drop);
+            p.actions.link(d, cur);
+            p.current_action = Some(d);
+        } else {
+            // 先取消選取空的武器
+            let Some(deselected) = self.ped_deselect_weapon(pid, env) else { return };
+            let w = &self.weapons[deselected.index()];
+            if w.can_shoot() {
+                // 射擊武器：換同類型或其他武器
+                self.ped_select_shooting_weapon_with_same_type_first(pid, deselected, env);
+            } else if w.is_instance_of(WeaponType::EnergyShield) {
+                // 用另一個護盾
+                self.ped_select_medikit_or_shield(pid, WeaponType::EnergyShield, env);
+            } else if w.is_instance_of(WeaponType::MediKit)
+                && let Some(before) = self.peds[pid.index()].selected_weapon_before_medikit.take()
+            {
+                self.ped_select_weapon(pid, before, env);
+            }
+        }
+    }
+
+    /// 對應 `stopUsingWeapon`。
+    pub fn ped_stop_using_weapon(&mut self, pid: PedId, env: &mut SimEnv<'_>) {
+        if self.peds[pid.index()].is_using_weapon() {
+            self.use_weapon_action_stop(pid, env);
+        }
+    }
+
+    /// 對應 `stopShooting`：只停射擊類的武器動作（連射）。
+    pub fn ped_stop_shooting(&mut self, pid: PedId, env: &mut SimEnv<'_>) {
+        if self.peds[pid.index()].use_weapon_action.as_ref().is_some_and(|u| u.action_type == ActionType::Shoot) {
+            self.use_weapon_action_stop(pid, env);
+        }
+    }
+
+    /// 對應 `updateShootingTarget`。
+    pub fn ped_update_shooting_target(&mut self, pid: PedId, aimed_pt: &WorldPoint) {
+        if let Some(u) = &mut self.peds[pid.index()].use_weapon_action
+            && u.action_type == ActionType::Shoot
+        {
+            u.set_aimed_at(aimed_pt);
+        }
+    }
+
+    /// 對應 `commitSuicide`：有 V2 以上胸部改造時自爆，否則開槍自盡、武器留在地上。
+    pub fn ped_commit_suicide(&mut self, pid: PedId, env: &mut SimEnv<'_>) {
+        if self.peds[pid.index()].mods.has_minimum_version_of_mod(ModType::Chest, ModVersion::V2) {
+            self.create_explosion(env, ObjRef::Ped(pid), 512.0, 16);
+        } else {
+            // 傷害值設為幹員生命上限，一次死亡
+            let mut dit = DamageToInflict { dtype: DamageType::Bullet, d_owner: Some(ObjRef::Ped(pid)), dvalue: AGENT_MAX_HEALTH, ..Default::default() };
+            self.ped_handle_hit(pid, &mut dit, env);
+        }
+    }
+
+    /// 對應 `dropWeapon(index)`：把武器放在行人腳下。沒有這把武器時回傳 `None`。
+    pub fn ped_drop_weapon(&mut self, pid: PedId, index: usize, env: &mut SimEnv<'_>) -> Option<WeaponId> {
+        let w = self.peds[pid.index()].weapon(index);
+        if self.ped_is_weapon_selected(pid, w) {
+            self.ped_stop_using_weapon(pid, env);
+        }
+        let removed = self.ped_remove_weapon_at_index(pid, index, env);
+        if let Some(w) = removed {
+            let pos = *self.peds[pid.index()].base.position();
+            self.weapons[w.index()].set_drawable(true);
+            self.weapons[w.index()].base.set_position_tp(&pos);
+            self.add_weapon_to_ground(w, env.anim_mgr);
+        }
+        removed
+    }
+
+    /// 對應 `dropAllWeapons`：武器散落在行人所在的格子內，每把呼叫兩次 `rand()` 決定位移。
+    pub fn ped_drop_all_weapons(&mut self, pid: PedId, env: &mut SimEnv<'_>) {
+        let pos = *self.peds[pid.index()].base.position();
+        let idx = pos.tx + self.mmax_x * pos.ty + self.mmax_m_xy * pos.tz;
+        let twd = match usize::try_from(idx).ok().and_then(|i| self.mtsurfaces.get(i)) {
+            Some(t) => *t,
+            None => {
+                // C++ 讀到陣列外
+                log::error!(target: "PedInstance", "dropAllWeapons: no surface at {idx}");
+                0
+            }
+        };
+        while !self.peds[pid.index()].weapons.is_empty() {
+            let Some(w) = self.ped_drop_weapon(pid, 0, env) else { break };
+            // 隨機的掉落位置：C++ rand() % 256 兩次
+            let ox = self.rng.rand() % 256;
+            let oy = self.rng.rand() % 256;
+            let wb = &mut self.weapons[w.index()].base;
+            wb.set_position(pos.tx, pos.ty, pos.tz, ox, oy, 0);
+            wb.offz_on_stairs(twd);
+        }
+    }
+
+    /// 對應 `takeDamage`：幹員的胸部改造減傷（V1 10%、V2 25%、V3 40%，至少 1 點）。回傳是否死亡。
+    pub fn ped_take_damage(&mut self, pid: PedId, damage: &DamageToInflict) -> bool {
+        let p = &mut self.peds[pid.index()];
+        let mut final_damage = damage.dvalue;
+        // 原版 affect_person 的護甲檢查
+        if p.obj_group_def == OG_DM_AGENT
+            && let Some(chest) = p.mods.slot_of_type(ModType::Chest)
+        {
+            let reduction = match chest.get_version() {
+                ModVersion::V1 => 0.10,
+                ModVersion::V2 => 0.25,
+                ModVersion::V3 => 0.40,
+            };
+            final_damage = f64_to_i32(f64::from(final_damage) * (1.0 - reduction));
+            if final_damage < 1 {
+                final_damage = 1;
+            }
+        }
+        p.shootable.decrease_health(final_damage);
+        p.shootable.is_dead()
+    }
+
+    /// 對應 `handleDeath`：停下、進入死亡狀態、依傷害種類掉落武器、更新說服關係。
+    ///
+    /// 我方幹員死亡時，C++ 發出 `AgentDiedEvent`，接收端 `GameplayMenu::onAgentDiedEvent` 在全隊陣亡時呼叫
+    /// `endWithStatus(kMissionStatusFailed)`。依 ADR 0004 這一步改由 kernel 當場執行，佇列中的順序是
+    /// `MissionEnded`（全隊陣亡時）再 `AgentDied`，與 C++ 接收端的執行順序相同。game 層只需更新選取（`updateSelectionForDeadAgent`）。
+    pub fn ped_handle_death(&mut self, pid: PedId, damage: &DamageToInflict, env: &mut SimEnv<'_>) {
+        self.peds[pid.index()].movable.clear_destination();
+        self.peds[pid.index()].switch_action_state_to(PA_SM_DEAD);
+        match damage.dtype {
+            DamageType::Bullet => self.ped_drop_all_weapons(pid, env),
+            DamageType::Explosion | DamageType::Burn => {
+                // 護甲夠且不是自殺時才掉武器，否則燒死
+                if self.peds[pid.index()].mods.has_minimum_version_of_mod(ModType::Chest, ModVersion::V2)
+                    && damage.d_owner != Some(ObjRef::Ped(pid))
+                {
+                    self.ped_drop_all_weapons(pid, env);
+                }
+            }
+            other => log::error!(target: "PedInstance", "handleDeath: unhandled damage type: {}", other.bits()),
+        }
+        self.ped_update_persuaded_relations(pid);
+        if self.peds[pid.index()].is_our_agent() {
+            if self.squad.is_all_dead(&self.peds) {
+                self.end_with_status(MissionStatus::Failed);
+            }
+            self.events.push(KernelEvent::AgentDied { ped: pid });
+        }
+    }
+
+    /// 對應 `verifyHostilesFound`（C++ 沒有呼叫者）：移除已死、變成友方、車上載著敵人的車輛（C++ 原樣），以及射線被擋住的對象。
+    pub fn ped_verify_hostiles_found(&mut self, pid: PedId) {
+        let p = &self.peds[pid.index()];
+        let cur_xyz = WorldPoint::from_tile_point(p.base.position());
+        let mut check_rng = p.sight_range;
+        if let Some(w) = p.selected_weapon {
+            let wi = &self.weapons[w.index()];
+            if wi.can_shoot() && wi.range() > check_rng {
+                check_rng = wi.range();
+            }
+        }
+        let hostile_desc = p.hostile_desc;
+        let keys: Vec<ObjRef> = p.hostiles_found.keys().copied().collect();
+        let mut rm_set = Vec::new();
+        for smo in keys {
+            let mut dist_to = 0.0;
+            let remove = self.shootable(smo).is_some_and(ShootableData::is_dead)
+                || smo.as_ped().is_some_and(|o| self.ped_is_friend_with(pid, o))
+                || smo.as_vehicle().is_some_and(|v| self.vehicle_contains_hostiles_for_ped(v, pid, hostile_desc))
+                || {
+                    let mut t = Some(smo);
+                    self.check_if_blockers_in_shooting_line(&cur_xyz, &mut t, None, false, false, f64::from(check_rng), Some(&mut dist_to), None)
+                        != 1
+                };
+            if remove {
+                rm_set.push(smo);
+            }
+        }
+        for smo in rm_set {
+            self.peds[pid.index()].hostiles_found.remove(&smo);
+        }
+    }
+
+    /// 對應 `adjustAimedPtWithRangeAndAccuracy`：瞄準點超出射程時拉回到射程上（2D 距離，同原版 `getrdist`）。
+    /// 精準度由武器的 `shotAngle` 在擊中時處理，這裡不加亂數。
+    pub fn ped_adjust_aimed_pt_with_range_and_accuracy(&self, pid: PedId, weapon_class: &Weapon, aimed_loc_w: &mut WorldPoint) {
+        let origin_loc_w = WorldPoint::from_tile_point(self.peds[pid.index()].base.position());
+        let max_world_z = (self.map.max_z() - 1) * 128;
+        if origin_loc_w.z > max_world_z || aimed_loc_w.z > max_world_z {
+            return;
+        }
+        let dx = f64::from(aimed_loc_w.x - origin_loc_w.x);
+        let dy = f64::from(aimed_loc_w.y - origin_loc_w.y);
+        let d = (dx * dx + dy * dy).sqrt();
+        if d == 0.0 {
+            return;
+        }
+        let maxr = f64::from(weapon_class.range());
+        if d >= maxr {
+            // 射程小於到瞄準點的 2D 距離
+            let dist_k = maxr / d;
+            aimed_loc_w.x = origin_loc_w.x + f64_to_i32(dx * dist_k);
+            aimed_loc_w.y = origin_loc_w.y + f64_to_i32(dy * dist_k);
+        }
+    }
+
+    /// 對應 `canPersuade(pOtherPed, persuadotronRange)`：對方不在受擊中、沒被說服、活著且在範圍內，
+    /// 且需要的點數不超過本身點數乘上感知倍率。
+    pub fn ped_can_persuade(&self, pid: PedId, other: PedId, persuadotron_range: i32) -> bool {
+        let o = &self.peds[other.index()];
+        if let Some(a) = o.current_action
+            && o.actions[a].action_type == ActionType::Hit
+        {
+            // 受擊中的行人不能說服
+            return false;
+        }
+        let p = &self.peds[pid.index()];
+        if !o.is_persuaded() && o.shootable.is_alive() && p.base.is_close_to_object(&o.base, persuadotron_range) {
+            let points = p.get_required_points_to_persuade(o.ped_type());
+            // 感知倍率 0.5 到 2.0；C++ static_cast<uint16_t>(uint16_t * float)
+            let effective_points = f32_to_i32(f32::from(p.total_persuasion_points) * p.perception.get_multiplier()) as u16;
+            return points <= effective_points;
+        }
+        false
+    }
+
+    /// 對應 `handlePersuadedBy(pAgent)`：加入幹員的隊伍、改成被說服的行為、複製幹員的敵友設定。
+    pub fn ped_handle_persuaded_by(&mut self, pid: PedId, agent: PedId) {
+        self.ped_add_persuaded(agent, pid);
+        let a = &self.peds[agent.index()];
+        let (group_id, hostile_desc) = (a.obj_group_id(), a.hostile_desc());
+        let mut enemy_defs = Mmuu32::new();
+        a.cpy_enemy_defs(&mut enemy_defs);
+        let p = &mut self.peds[pid.index()];
+        p.desc_state |= PD_SM_CONTROLLED;
+        p.set_obj_group_id(group_id);
+        p.owner = Some(agent);
+        p.set_panic_immuned();
+        if p.behaviour.is_taken() {
+            // 說服在動作鏈中處理，不會在行為執行中發生
+            log::error!(target: "PedInstance", "handlePersuadedBy: behaviour of ped {} is running", pid.index());
+        }
+        p.behaviour.replace_all_components_by(BehaviourComponent::new(BehaviourComponentKind::Persuaded));
+        p.enemy_group_defs = enemy_defs;
+        p.friends_found.clear();
+        p.hostiles_found.clear();
+        p.hostile_desc = hostile_desc;
+    }
+
+    /// 對應 `addPersuaded(p)`：加入說服名單，依對方類型增加說服點數（守衛 3、警察 4、幹員 32、其他 1）。
+    pub fn ped_add_persuaded(&mut self, pid: PedId, persuaded: PedId) {
+        let points = match self.peds[persuaded.index()].ped_type() {
+            PedType::Guard => 3,
+            PedType::Police => 4,
+            PedType::Agent => 32,
+            _ => 1,
+        };
+        let p = &mut self.peds[pid.index()];
+        p.persuaded_set.insert(persuaded);
+        p.total_persuasion_points = p.total_persuasion_points.wrapping_add(points);
+    }
+
+    /// 對應 `updatePersuadedRelations(pSquad)`：死者是被說服者時從主人的名單移除；是我方幹員時把他的被說服者
+    /// 全部交給第一個活著的幹員。
+    pub fn ped_update_persuaded_relations(&mut self, pid: PedId) {
+        if self.peds[pid.index()].is_persuaded() {
+            match self.peds[pid.index()].owner {
+                Some(o) => self.peds[o.index()].rmv_persuaded(pid),
+                // C++ 解參考空指標
+                None => log::error!(target: "PedInstance", "updatePersuadedRelations: persuaded ped {} has no owner", pid.index()),
+            }
+            self.peds[pid.index()].owner = None;
+        } else if self.peds[pid.index()].is_our_agent() {
+            for i in 0..Squad::MAX_SLOT {
+                if let Some(agent) = self.squad.member(i)
+                    && self.peds[agent.index()].shootable.is_alive()
+                {
+                    while let Some(p) = self.peds[pid.index()].persuaded_set.pop_first() {
+                        self.ped_set_new_owner(p, agent);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    /// 對應 `informPersuadedToEnterVehicle(pVehicle)`。
+    pub fn ped_inform_persuaded_to_enter_vehicle(&mut self, pid: PedId, vehicle: VehicleId, env: &mut SimEnv<'_>) {
+        let persuaded: Vec<PedId> = self.peds[pid.index()].persuaded_set.iter().copied().collect();
+        for p in persuaded {
+            self.ped_handle_behaviour_event(p, BehaviourEventType::EnterVehicle, BehaviourEventCtx::Vehicle(vehicle), env);
+        }
+    }
+
+    /// 對應 `dropPersuadedFromCar(pCar)`：被說服者下車，回到預設動作（跟隨主人）。
+    pub fn ped_drop_persuaded_from_car(&mut self, pid: PedId, car: VehicleId, env: &mut SimEnv<'_>) {
+        let persuaded: Vec<PedId> = self.peds[pid.index()].persuaded_set.iter().copied().collect();
+        for p in persuaded {
+            self.vehicle_drop_passenger(car, p);
+            self.ped_set_current_action_with_source(p, ActionSource::Default, env);
+        }
+    }
+}
+
+/// `isOnScreen`：地圖區域在畫面左側 129 像素的面板之右。
+fn is_on_screen(scroll_x: i32, scroll_y: i32, x: i32, y: i32, screen_h: i32) -> bool {
+    x >= scroll_x && y >= scroll_y && x < scroll_x + SCREEN_WIDTH - 129 && y < scroll_y + screen_h
+}
+
+/// `getOnScreen`：把 `sc_pt` 一步一像素往 `t_sc_pt` 移，直到進入畫面。回傳是否移動過。
+fn get_on_screen(scroll_x: i32, scroll_y: i32, sc_pt: &mut Point2D, t_sc_pt: &Point2D, screen_h: i32) -> bool {
+    let mut off = false;
+    while !is_on_screen(scroll_x, scroll_y, sc_pt.x, sc_pt.y, screen_h) {
+        sc_pt.x += (t_sc_pt.x - sc_pt.x).signum();
+        sc_pt.y += (t_sc_pt.y - sc_pt.y).signum();
+        off = true;
+    }
+    off
+}
+
+impl PedInstance {
+    /// 對應 `wePickupWeapon`。
+    pub fn we_pickup_weapon(&self) -> bool {
+        (self.state & PA_SM_PICK_UP) != 0
+    }
+
+    /// 對應 `rmvPersuaded(p)`。
+    pub fn rmv_persuaded(&mut self, p: PedId) {
+        self.persuaded_set.remove(&p);
+    }
+
+    /// 對應 `getRequiredPointsToPersuade(aType)`：說服某類行人需要的點數，腦部改造越好越少。
+    pub fn get_required_points_to_persuade(&self, a_type: PedType) -> u16 {
+        let brain = self.mods.slot_of_type(ModType::Brain).map(|m| m.get_version());
+        match a_type {
+            PedType::Guard => match brain {
+                None => 4,
+                Some(ModVersion::V1) => 2,
+                Some(_) => 1,
+            },
+            PedType::Police => match brain {
+                None => 8,
+                Some(ModVersion::V1) => 4,
+                Some(ModVersion::V2) => 3,
+                Some(ModVersion::V3) => 2,
+            },
+            PedType::Agent => match brain {
+                None => 32,
+                Some(ModVersion::V1) => 16,
+                Some(ModVersion::V2) => 11,
+                Some(ModVersion::V3) => 8,
+            },
+            _ => 0,
+        }
+    }
+
+    /// 對應 `getAccuracy(base_acc)`（C++ 沒有呼叫者，實際精準度由 `shot.cpp` 的 `shotAngle` 決定）。
+    pub fn get_accuracy(&self, base_acc: &mut f64) {
+        let mut base_mod = self.base_mod_acc;
+        if self.obj_group_def == OG_DM_AGENT {
+            for t in [ModType::Eyes, ModType::Brain, ModType::Arms, ModType::Heart, ModType::Legs] {
+                if let Some(m) = self.mods.slot_of_type(t) {
+                    base_mod += 0.006 * f64::from(m.get_version() as i32 + 1);
+                }
+            }
+            // 到這裡最多 0.59
+            base_mod -= 0.4 * (2.0 - f64::from(self.perception.get_multiplier()));
+            base_mod += 0.4 * (2.0 - f64::from(self.adrenaline.get_multiplier()));
+        }
+        *base_acc = *base_acc * (1.0 - base_mod) + (1.0 - *base_acc);
+    }
+
+    /// 對應 `showPath(scrollX, scrollY, color)`：畫出行人到各路徑點的線（2 像素寬）。
+    /// C++ 的 `kScreenHeight` 在 Rust 取畫布高度，同 [`PedInstance::draw`]。
+    pub fn show_path(&self, canvas: &mut Canvas, map: &Map, scroll_x: i32, scroll_y: i32, color: Color) {
+        let screen_h = canvas.height();
+        let pos = self.base.position();
+        let mut ped_sc_pt = map.tile_to_screen_point(pos);
+        ped_sc_pt.y = ped_sc_pt.y - pos.tz * TILE_HEIGHT / 3 + TILE_HEIGHT / 3;
+        for d in &self.movable.dest_path {
+            let mut path_sp = map.tile_to_screen_point(d);
+            path_sp.y = path_sp.y - d.tz * TILE_HEIGHT / 3 + TILE_HEIGHT / 3;
+            let (ox, oy) = (path_sp.x, path_sp.y);
+            if is_on_screen(scroll_x, scroll_y, path_sp.x, path_sp.y, screen_h) {
+                get_on_screen(scroll_x, scroll_y, &mut ped_sc_pt, &path_sp, screen_h);
+            } else if is_on_screen(scroll_x, scroll_y, ped_sc_pt.x, ped_sc_pt.y, screen_h) {
+                let target = ped_sc_pt;
+                get_on_screen(scroll_x, scroll_y, &mut path_sp, &target, screen_h);
+            } else {
+                ped_sc_pt = path_sp;
+                continue;
+            }
+            for (dx, dy) in [(0, 0), (-1, 0), (0, -1), (-1, -1)] {
+                canvas.draw_line(
+                    ped_sc_pt.add(-scroll_x + 129 + dx, -scroll_y + dy),
+                    path_sp.add(-scroll_x + 129 + dx, -scroll_y + dy),
+                    color,
+                );
+            }
+            ped_sc_pt = Point2D::new(ox, oy);
+        }
     }
 }
 

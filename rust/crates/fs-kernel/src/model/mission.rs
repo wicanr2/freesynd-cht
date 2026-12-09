@@ -269,7 +269,8 @@ impl Mission {
         self.smart_ai
     }
 
-    /// 取走行為執行期間排入的事件（ADR 0002 第 5 點），由第二段在行為放回後依序處理。
+    /// 取走行為執行期間排入、尚未投遞的事件（ADR 0002 第 5 點）。正常流程由 `restore_behaviour` 在行為放回時依序投遞，
+    /// tick 之間這個佇列應為空；本函式供測試與除錯檢查。
     pub fn take_pending_behaviour_events(&mut self) -> Vec<BehaviourEvent> {
         std::mem::take(&mut self.pending_behaviour_events)
     }

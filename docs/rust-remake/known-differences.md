@@ -87,6 +87,17 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | 出界判斷 | `(int)floor(px)/256` 向零截斷，行人可越過西、北邊界最多 255 單位，ox／oy 繞回 |
 | `createPath` 結束條件 | 任何鄰點有 Constant 旗標就結束，路徑可能停在目標旁的格子再套目的地偏移 |
 | `doMove` 距離 | 不考慮 z（C++ 的 TODO） |
+| WalkToDirection 負 offX | 比較方向寫錯 |
+| `diffuseImpact` 高度檢查 | `gtz > max_z` 用 `cos(angx)`，另一處用 `cos(angz)` |
+| `verifyHostilesFound` | 連帶移除載著敵人的車 |
+| 小隊迴圈 | 跑 `0..size()` 並取 `member(i)` |
+| Walk 的 resume | 蓋掉 failed 狀態 |
+| 暫停已暫停的動作 | 存下的狀態是 Suspended |
+| WalkBurn | 忽略 WaitForAnim |
+| Follow、FollowToShoot | `target_state` 不清掉 |
+| `insertHitAction` | 不看 suspend 的結果 |
+| `addActionUseMedikit` | 不檢查是否已有動作 |
+| 選醫療包 | `ShootingWeaponSelected` false 送兩次 |
 | 讀檔時間 | `setTime` 的參數由右至左求值，讀檔後時間回到 85 年 1 日 0 時（C++ 存檔對拍確認） |
 | 作弊碼 | `cheatAccelerateTime` 沒有作用；`cheatResurrectAgents`、`cheatOwnAllCountries` 是空的 |
 | `FliGameLost` | 分支走不到，工廠不建立 |
@@ -131,6 +142,12 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `hold_on.path_blocker` 為空 | 解參考 null | 視為不擋路 |
 | `moveToDir` 方向 ≥ 256、或非定點且 `bounce=false` 時碰牆 | 每步位移 0 或一直重試同方向，迴圈不會結束 | 記錄錯誤後停下；只在 C++ 確定不會結束時觸發 |
 | 尋路除錯輸出 | 起點不可走時 `printf` 兩行 | `log::debug` |
+| 行為取出期間收到的事件 | 當下重入處理 | 放回後依序投遞。可觀察後果：持槍者收槍時被說服者跟著收槍並廣播 WeaponCleared，持槍者的警察元件在 C++ 同一輪走到 Default，Rust 停在 CheckReengageOrDefault，下一輪才前進 |
+| `hitsByObject`、`persuadedSet` 走訪順序 | 依指標位址 | 依種類再依索引 |
+| `ProjectileShot` 起點與瞄準點重合 | `inc` 未初始化 | 取 0 |
+| `diffuseImpact` 的 assert | assert | 記錄錯誤 |
+| 行為、動作的 null 情況（ShootAction 沒有 currentAction、被說服者 owner 非行人或為空、丟武器索引越界、火車鏈走到盡頭、統計時 weapon owner 為空、停用武器動作時沒有 owner） | 當機 | 記錄錯誤後略過 |
+| `dropAllWeapons` 取不到 twd | 未定義 | 用 0 |
 | `FontRange` 上限 255 | `uint8_t` 迴圈變數繞回 | 到 255 即停 |
 | sprite 圖集緩衝區初值 | 未初始化 | 預填 255（透明） |
 | 字型缺 `A` 的 sprite、CJK 圖集缺失 | 空指標取值 | 回 `InitializationFailed` 或略過還原 |
@@ -203,6 +220,12 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `hold_on.path_blocker` 為空 | 解參考 null | 視為不擋路 |
 | `moveToDir` 方向 ≥ 256、或非定點且 `bounce=false` 時碰牆 | 每步位移 0 或一直重試同方向，迴圈不會結束 | 記錄錯誤後停下；只在 C++ 確定不會結束時觸發 |
 | 尋路除錯輸出 | 起點不可走時 `printf` 兩行 | `log::debug` |
+| 行為取出期間收到的事件 | 當下重入處理 | 放回後依序投遞。可觀察後果：持槍者收槍時被說服者跟著收槍並廣播 WeaponCleared，持槍者的警察元件在 C++ 同一輪走到 Default，Rust 停在 CheckReengageOrDefault，下一輪才前進 |
+| `hitsByObject`、`persuadedSet` 走訪順序 | 依指標位址 | 依種類再依索引 |
+| `ProjectileShot` 起點與瞄準點重合 | `inc` 未初始化 | 取 0 |
+| `diffuseImpact` 的 assert | assert | 記錄錯誤 |
+| 行為、動作的 null 情況（ShootAction 沒有 currentAction、被說服者 owner 非行人或為空、丟武器索引越界、火車鏈走到盡頭、統計時 weapon owner 為空、停用武器動作時沒有 owner） | 當機 | 記錄錯誤後略過 |
+| `dropAllWeapons` 取不到 twd | 未定義 | 用 0 |
 
 ## 中文簡報
 

@@ -31,3 +31,12 @@ Rust 不用全域可變狀態，回呼也無法同時借用選單與 kernel。
 
 - 回呼從「發送點當下執行」延後到「這次 kernel 呼叫結束後」。上表的接收端只改 UI 狀態（選取、提示、小地圖標記），kernel 在同一次呼叫內不讀這些狀態，所以玩家看到的結果與 C++ 相同。若之後發現接收端會改動 kernel 讀取的狀態，要在此登記並改成發送端直接呼叫。
 - 這項差異登記在 `docs/rust-remake/known-differences.md`。
+
+## 補充（2026-12-10，kernel 第二段合併後）
+
+- kernel 內部的反應在 kernel 內完成，game 層不重做：
+  - `ShootingWeaponSelected`：持槍名單的增刪、對其他行人廣播 WeaponOut 或 WeaponCleared，已在 `ped_fire_shooting_weapon_selected` 處理。game 層只更新介面。
+  - `AgentDied`：全隊陣亡時 kernel 已呼叫 `end_with_status(Failed)`，`MissionEnded{Failed}` 排在 `AgentDied` 之前。game 層只做 `updateSelectionForDeadAgent`。
+- `PoliceWarningEmitted`：game 層播 PUTDOWN_WEAPON，受 `canPlayPoliceWarnSound_` 計時器限制。
+- `mission.sounds`：說服成功（Persuade）、爆炸（ExplosionBig），以及各武器經 `weapon_play_sound` 的開火音效，game 層逐一播放。
+- 行為之間的事件不經 `mission.events`：行為被取出期間收到的事件排入 `pending_behaviour_events`，放回時依序投遞。與 C++ 當下重入處理的差異登記在 known-differences。
