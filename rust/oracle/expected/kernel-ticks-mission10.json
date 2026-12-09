@@ -249,5 +249,6 @@
   "tick600.peds": "132:57a5d558107f5bec1dab0aac289883269482f5c499912970d44427fcfe9d26b7",
   "tick600.vehicles": "2:5cc469bfd8d773683b90555ce660f841dcbe1e6e8085fb1924bb17ab0588603e",
   "tick600.statics": "54:bd75b956e6352ac37fcf56d0be9cb105aeb4c439cb0bead1805ad06d6f0f6574",
-  "tick600.weapons": "25:967eb18a571799dcc978f319a5b6ffb314b2cf680b11e442adb8bb0f461d19ab"
+  "tick600.weapons": "25:967eb18a571799dcc978f319a5b6ffb314b2cf680b11e442adb8bb0f461d19ab",
+  "summary": "dead=0 hurt=0 persuaded=0 ammo=0 sfx=0 shots=0 hits=0"
 }

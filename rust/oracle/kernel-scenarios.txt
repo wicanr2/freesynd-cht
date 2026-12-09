@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# kernel 對拍情境：在指定 tick 對我方幹員下指令，讓 C++ 參考版與 Rust 走同樣的戰鬥。
+# C++ 端 oracle_dump kernel-scenarios 與 Rust 測試 crates/fs-kernel/src/mgr/tick_tests.rs 都讀這個檔。
+# 每段寫一個 expected/kernel-scenario-<名稱>.json；段落原文（去掉行首尾空白與註解行）的 SHA-256 記在 scenario_sha256。
+#
+# scenario <名稱> <關卡> <tick 數> <取樣間隔>
+# <tick> <小隊欄位 0 到 3，或 all> <動詞> [<參數>]
+# tick 欄可寫 A-B/S，展開成 A、A+S、…（不超過 B）各一行。展開後依 tick 穩定排序。
+# end
+#
+# 動詞（找不到對象、幹員已死時略過）：
+#   give <武器類型>     新建一把武器交給幹員（createInstance、addWeapon、setOwner）
+#   select <武器類型>   選取身上第一把該類型武器
+#   putdown <武器類型>  放下身上第一把該類型武器（addActionPutdown；時限炸彈放下即啟動）
+#   shoot <類型遮罩>    對最近的符合行人開火（addActionShootAt）；瞄準點是位置加半個高度，同 GameplayMenu::getAimedAt
+#   shootfeet <類型遮罩> 同 shoot，但瞄準腳底（位置本身）
+#   bring <類型遮罩>    把最近的符合行人移到幹員 x 方向隔一格（tx + 1，其餘不變）
+#   walk <類型遮罩>     走到最近的符合行人的位置（addActionWalk，取代原有動作）
+#   follow <類型遮罩>   跟隨最近的符合行人（addActionFollowPed）
+#   stop                停止自動武器射擊（stopShooting）
+#   pickup              走去撿最近的地上武器（createActionPickup；身上已滿 8 把時略過）
+#   entercar            走去搭最近的車（不含火車；createActionEnterVehicle、informPersuadedToEnterVehicle）
+#   drive <類型遮罩>    幹員是駕駛時，把車開往最近的符合行人所在的方格（換算同 SquadSelection::moveTo）
+#   shootcar            對最近的車輛（含火車、沒毀壞）開火，瞄準點同 shoot
+# 武器類型：1 手槍、2 高斯槍、3 霰彈槍、4 衝鋒槍、5 機槍、6 雷射、7 火焰槍、8 長程槍、10 醫療包、11 時限炸彈、
+#           13 能量盾、14 說服器
+# 類型遮罩：1 平民、2 幹員、4 警察、8 守衛、16 罪犯，可相加
+# 「最近」：不是我方幹員、活著、不在車上、沒被說服，世界座標差的平方和最小，相同時取行人索引小者
+# 同一 objGroupID 的行人不擋子彈（Mission::checkBlockedByObject），隊友不能當靶。
+#
+# 第 t 個 tick：t > 0 時先 handleTick(40, 40)，再執行排在 t 的指令（同一 tick 依檔案順序），t 是取樣間隔的倍數時取樣。
+
+# 第 1 關：手槍走向守衛並反覆開火
+scenario m01-pistol 1 600 10
+0 all select 1
+0 all walk 8
+100-580/20 all shoot 31
+end
+
+# 第 2 關：走向敵方幹員，敵方 AI 還擊
+scenario m02-agents 2 800 10
+0 all select 1
+0 all walk 2
+150-700/25 all shoot 2
+end
+
+# 第 3 關：機槍、霰彈槍、雷射、火焰槍對人群開火
+scenario m03-weapons 3 600 10
+0 0 give 5
+0 1 give 3
+0 2 give 6
+0 3 give 7
+0 0 select 5
+0 1 select 3
+0 2 select 6
+0 3 select 7
+10 all shoot 31
+25 0 stop
+25 3 stop
+60 all shoot 31
+75 0 stop
+75 3 stop
+110 all walk 31
+200 all shoot 31
+215 0 stop
+215 3 stop
+260 all shoot 31
+275 0 stop
+275 3 stop
+320 all shoot 31
+335 0 stop
+335 3 stop
+400 all shoot 31
+415 0 stop
+415 3 stop
+480 all shoot 31
+495 0 stop
+495 3 stop
+end
+
+# 第 5 關：高斯槍、時限炸彈、長程槍、衝鋒槍
+scenario m05-explosive 5 600 10
+0 0 give 2
+0 1 give 11
+0 2 give 8
+0 3 give 4
+0 0 select 2
+0 2 select 8
+0 3 select 4
+5 1 putdown 11
+10 0 shoot 31
+10 2 shoot 31
+10 3 shoot 31
+30 3 stop
+40 all walk 31
+150 0 shoot 31
+150 2 shoot 31
+150 3 shoot 31
+170 3 stop
+250 0 shoot 31
+250 2 shoot 31
+250 3 shoot 31
+270 3 stop
+350 0 shoot 31
+350 2 shoot 31
+350 3 shoot 31
+370 3 stop
+end
+
+# 第 9 關：四人用說服器，反覆走到最近的平民或罪犯、再換警察或守衛；之後改用手槍開火（被說服者跟著開火）
+scenario m09-persuade 9 1000 10
+0 all give 14
+0 all select 14
+0-590/10 all walk 17
+600-790/10 all walk 12
+800 all select 1
+810-990/20 all shoot 31
+end
+
+# 第 15 關：兩人搭附近的空車、駕駛開往最近的行人；一人放下手槍讓另一人撿起；
+# 之後用高斯槍、衝鋒槍打最近的車
+scenario m15-vehicles 15 800 10
+0 0 entercar
+0 1 entercar
+0 3 putdown 1
+0 2 give 2
+0 3 give 4
+30 2 pickup
+50-750/50 all drive 31
+100 2 select 2
+100 3 select 4
+300-700/40 2 shootcar
+300-700/40 3 shootcar
+310-710/40 3 stop
+end
+
+# 第 2 關：0 號用能量盾；2、3 號持續對敵方幹員開火，1 號稍後加入；1 號受傷後反覆嘗試選醫療包
+# （受傷、沒有使用中的武器動作時才選得上，PedInstance::canSelectWeapon）
+scenario m02-support 2 800 10
+0 all select 1
+0 0 give 13
+0 1 give 10
+0 all walk 2
+140 0 select 13
+150-700/25 2 shoot 2
+150-700/25 3 shoot 2
+430-700/30 1 shoot 2
+705-795/5 all select 10
+end
+
+# 第 3 關：把最近的平民移到幹員旁一格（x 方向，世界座標差 256），隨即用霰彈槍開火，共 12 發。
+# 霰彈槍每發 6 顆彈丸、散布角 45 度。aim 瞄準半高（遊戲的瞄準點），feet 瞄準腳底（sim_tests 原本的瞄準點）。
+# crates/fs-kernel/src/ia/sim_tests.rs 的 instant_impact_weapons_hit_target_and_use_ammo 以這兩段為 C++ 依據。
+scenario m03-shotgun-aim 3 400 10
+0 0 give 3
+0 0 select 3
+10-340/30 0 bring 1
+10-340/30 0 shoot 1
+end
+
+scenario m03-shotgun-feet 3 400 10
+0 0 give 3
+0 0 select 3
+10-340/30 0 bring 1
+10-340/30 0 shootfeet 1
+end

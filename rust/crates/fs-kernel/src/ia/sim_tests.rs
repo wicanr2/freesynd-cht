@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! 行人動作、行為與射擊的模擬測試（合成任務，不用原版資料）。
 //!
-//! 地表（`mission_surfaces.rs`）與尋路（`ped_pathfinding.rs`）在本分支還是空殼，呼叫就 panic。
-//! 這裡的情境都避開射線檢查與移動：目標站在跟隨距離內、恐慌與守衛的掃描改由直接呼叫行為函式驅動。
-//! 需要地表的射擊與爆炸測試標成 `#[ignore]`，主線合併地表後執行。
+//! 前段情境避開射線檢查與移動：目標站在跟隨距離內、恐慌與守衛的掃描改由直接呼叫行為函式驅動。
+//! 「需要地表的射擊與爆炸」一段先 `set_surfaces`，走地表（`mission_surfaces.rs`）的射線檢查。
 
 use fs_utils::misc::rng::GameRng;
 
@@ -785,8 +784,16 @@ fn persuaded_drops_empty_weapon_and_looks_for_another() {
 // ---- 需要地表的射擊與爆炸 ----
 
 /// 每種射擊武器打中旁邊的行人：彈藥依每發用量減少、目標插入受擊動作、統計射擊與命中。
+///
+/// 兩個設定照原版的實際情況：
+///
+/// - 行人尺寸 32×32×256，同 C++ `PedManager::initPed`（`mgr/pedmanager.cpp`）的 `setSize(32, 32, 256)`。
+///   `add_ped` 沿用 `MapObject` 的預設尺寸 1×1×2，霰彈槍的 6 顆彈丸經 `diffuseImpact` 散開（散布角 45 度），
+///   在 256 的距離上會偏離瞄準點數十個單位，碰不到 1×1×2 的方塊；其他武器每發只有 1 顆、不散布，才打得中。
+/// - 瞄準點是目標位置加半個高度，同 `GameplayMenu::getAimedAt` 對準物件時的算法。瞄準腳底時彈丸有一半往地面偏，
+///   C++ 對拍（`rust/oracle/kernel-scenarios.txt` 的 `m03-shotgun-feet`、`m03-shotgun-aim`）在相鄰 256 的距離上，
+///   瞄準腳底 12 發有 4 發整發落空，瞄準半高 12 發全中，Rust 的兩條軌跡與 C++ 逐 tick 一致。
 #[test]
-#[ignore = "期望值未經 C++ 核對：霰彈槍在合成小地圖上彈丸全數未命中鄰格目標，交由 ver-sim-oracle 以 C++ 對拍判定"]
 fn instant_impact_weapons_hit_target_and_use_ammo() {
     let ctx = test_ctx_en();
     let anim = tiny_anim_mgr(2048);
@@ -796,10 +803,14 @@ fn instant_impact_weapons_hit_target_and_use_ammo() {
         m.set_surfaces();
         let agent = add_agent(&mut m, 0, (1, 1, 128, 128));
         let target = add_ped(&mut m, PedType::Guard, false, 2, (2, 1, 128, 128));
+        for p in [agent, target] {
+            m.ped_mut(p).base.set_size(32, 32, 256);
+        }
         let w = give(&mut m, &mut counters, &weapon(&ctx, wt), agent);
         m.ped_select_weapon(agent, w, env!(anim, counters));
         let ammo = m.weapon(w).ammo_remaining();
-        let aimed = WorldPoint::from_tile_point(m.ped(target).base.position());
+        let mut aimed = WorldPoint::from_tile_point(m.ped(target).base.position());
+        aimed.z += m.ped(target).base.size_z() >> 1;
         let added = m.ped_add_action_shoot_at(agent, &aimed);
         assert_ne!(added, crate::ia::actions::SHOOT_ACTION_NOT_ADDED, "{wt:?}");
         m.ped_animate(agent, 10, env!(anim, counters));
