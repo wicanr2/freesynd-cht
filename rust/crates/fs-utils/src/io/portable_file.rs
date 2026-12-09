@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `utils/include/fs-utils/io/portablefile.h`、`utils/src/portablefile.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `utils/include/fs-utils/io/portablefile.h`。
+//! 移植自 FreeSynd `utils/src/portablefile.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
 //! 可攜的檔案讀寫，供存檔使用。預設為**大端序**（C++ 的 `big_endian_` 初值為 true），
 //! 存檔格式 1.1 以後都是大端序；1.0 版用原生位元組序，載入時以 [`PortableFile::set_system_endian`] 切換。

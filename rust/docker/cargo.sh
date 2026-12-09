@@ -6,6 +6,7 @@
 #   --tgt NAME     使用獨立 target 目錄（並行代理各用一個，避免 cargo 檔案鎖互等）。預設 main。
 #   --xvfb         以 Xvfb 包住指令（headless 視窗測試）。
 #   --sh           第一個參數改當 shell 指令執行，不自動加 cargo。
+#   --mount H:C    額外把主機目錄 H 掛到容器 C（可重複）。H 必須是已存在的目錄。
 #
 # 環境變數：
 #   FSR_CACHE      快取根目錄，預設 <freesynd-cht 上一層>/.rs-cache
@@ -22,6 +23,7 @@ NET=none
 TGT=main
 XVFB=0
 SH=0
+EXTRA_MOUNT=()
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -29,6 +31,7 @@ while [[ $# -gt 0 ]]; do
         --tgt) TGT=$2; shift 2 ;;
         --xvfb) XVFB=1; shift ;;
         --sh) SH=1; shift ;;
+        --mount) EXTRA_MOUNT+=(-v "$2"); test -d "${2%%:*}" || { echo "--mount 來源不是目錄：${2%%:*}" >&2; exit 2; }; shift 2 ;;
         *) break ;;
     esac
 done
@@ -69,5 +72,6 @@ exec timeout -s KILL "${FSR_TIMEOUT:-3600}" docker run --rm \
     -v "$CACHE/target-$TGT":/cache/target \
     -v "$CACHE/home":/cache/home \
     "${DATA_MOUNT[@]}" \
+    "${EXTRA_MOUNT[@]}" \
     -w /src/rust \
     freesynd-rs-build:latest "${CMD[@]}"

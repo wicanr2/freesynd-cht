@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `utils/include/fs-utils/log/log.h`、`utils/src/log.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `utils/include/fs-utils/log/log.h`。
+//! 移植自 FreeSynd `utils/src/log.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
 //! C++ 版以巨集 `LOG`、`FSINFO`、`FSERR` 寫入 `game.log`，並以位元遮罩（flag）過濾類別。Rust 版對應如下：
 //!

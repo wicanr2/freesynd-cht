@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `utils/include/fs-utils/io/configfile.h`、`utils/src/configfile.cpp`
+//! 移植自 FreeSynd `utils/include/fs-utils/io/configfile.h`。
+//! 移植自 FreeSynd `utils/src/configfile.cpp`
 //! （原作者 Rick Wagner，Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
 //! `key = value` 格式的設定檔。`rust/assets/ref/*.dat` 與 `rust/assets/lang/*.lng` 都用這個格式。

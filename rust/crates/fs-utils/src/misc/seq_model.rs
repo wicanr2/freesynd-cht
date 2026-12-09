@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `utils/include/fs-utils/misc/seqmodel.h`、`utils/src/seqmodel.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `utils/include/fs-utils/misc/seqmodel.h`。
+//! 移植自 FreeSynd `utils/src/seqmodel.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
 //! C++ 版以 `void *` 傳遞元素、以裸指標登記監聽者。Rust 版改成：
 //!

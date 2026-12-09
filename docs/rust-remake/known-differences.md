@@ -46,6 +46,13 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | 日誌空遮罩 | C++ 註解說空字串等於全開，實際是全關；照實際行為 |
 | `TilePoint::equals` | 不比較 `ox` |
 | `AppContext::updateSoundVolume` | 只寫檔，不更新記憶體內的音量值 |
+| `Tile::notTransparent` | 索引寫成 `h * kTileHeight + w`（應為寬）；以對拍確認結果與 C++ 相同 |
+| RLE sprite 解碼 | 只以整個緩衝區結尾截斷，壞資料可寫進下一列 |
+| `GameFont::draw_text` 的 CJK 色調 | 畫完不還原色彩調變，與選單 SIZE_3、SIZE_4 及片頭字型共用同一張 16 像素圖集，之後畫的中文會沿用戰場字型的顏色（待在 C++ 版確認玩家是否看得到，見 worklist `ver-cjk-tint-leak`） |
+| `getColorFromPalette` | 邊界差一 |
+| `FontRange` 的 `strtol` | 數字截成 `u8`、空區段讀成 0、`"0x30-"` 被接受且範圍為空 |
+| 換行位移 | 固定用 `text_height(true)`，不管 `x2` |
+| `.fnt` 檔頭 | 只比對前 7 個位元組 |
 
 ## 音樂（fs-opl 與 libADLMIDI 的差異）
 
@@ -61,3 +68,20 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 啟動延遲 | 約 43 ms | 約 15 ms |
 | 輸出增益 | 內附 Nuked 有 pan law，置中每聲道 -3 dB | 晶片輸出套同樣增益 |
 | 換曲 | 同一行程連播會殘留音色快取 | 每次選曲完整重設 |
+
+## 圖形資料層（fs-engine gfx）
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| 解碼讀到資料範圍外 | 越界讀取 | 讀成 0；sprite、tile、調色盤、logo 皆同 |
+| 6 位元調色盤的 alpha | `mselect.pal`、`hpal0N.dat` 兩條路徑未設，之後 `setPalette` 補 255 | 轉換時即設 255 |
+| cp437 對照碼位 1600 | `codePoint > sizeof(table)` 讀陣列外一格 | 視為沒有對應 |
+| 字形排不進圖集、建貼圖失敗 | 未定義或忽略 | 回傳 `false` 或 `Err` |
+| `LogoManager::draw` 顏色 ≥ 8、負值、無效編號 | 越界 | 不畫 |
+| 動畫表損壞、`fps` 為 0 | 無窮迴圈、除以 0 | 迴圈保護；記錄錯誤並回 `false` |
+| 文字壞 UTF-8 | `utf8::next` 不前進而無窮迴圈 | `&str` 必為合法 UTF-8 |
+| `FontRange` 上限 255 | `uint8_t` 迴圈變數繞回 | 到 255 即停 |
+| sprite 圖集緩衝區初值 | 未初始化 | 預填 255（透明） |
+| 字型缺 `A` 的 sprite、CJK 圖集缺失 | 空指標取值 | 回 `InitializationFailed` 或略過還原 |
+| CJK 字型包載入失敗 | 圖集指標變空，字型仍握舊指標 | 保留原圖集與字型綁定 |
+| 自訂動畫文字檔的 `sscanf` | 讀不到 `%c` 時用未初始化變數；每行 1024 位元組上限 | 視為不翻轉；不限行長 |

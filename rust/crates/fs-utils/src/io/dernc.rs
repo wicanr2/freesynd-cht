@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `utils/include/fs-utils/io/dernc.h`、`utils/src/dernc.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `utils/include/fs-utils/io/dernc.h`。
+//! 移植自 FreeSynd `utils/src/dernc.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
 //! RNC ProPack 方法 1 的解壓。格式說明見 <https://github.com/CorsixTH/CorsixTH/wiki/RNC>。
 //!

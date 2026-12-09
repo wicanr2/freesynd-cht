@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! 移植自 FreeSynd `utils/include/fs-utils/io/file.h`、`utils/src/file.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
+//! 移植自 FreeSynd `utils/include/fs-utils/io/file.h`。
+//! 移植自 FreeSynd `utils/src/file.cpp`（Copyright (C) FreeSynd 作者群，見 AUTHORS）。
 //!
 //! C++ 的 `File` 是靜態類別，路徑存在類別的靜態成員。Rust 版改成 [`FilePaths`] 結構，由呼叫端建構並傳入：
 //!
