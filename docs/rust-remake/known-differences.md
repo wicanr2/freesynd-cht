@@ -83,6 +83,10 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `getShootableTile` | `bz-- > 0` 找到後多減一次：斜坡上的 `oz` 多半不依坡度；到最底層時 `surfaceAt(-1)` 得 Unknown 算實心，一定找得到 |
 | `checkIfBlockersInShootingLine` 的 `maxr` | 預設 -1，與 `checkBlockedByTile` 的 `assert(distanceMax >= 0)` 矛盾 |
 | `getPathLengthBetween` | 只檢查地圖格視線，不算路徑（C++ 的 TODO） |
+| `moveToDir` 的 `dir_modifier` | 非定點分支連續的 `if` 讓它從 1 直接變成 4，`dir_modifier == 3` 永不成立 |
+| 出界判斷 | `(int)floor(px)/256` 向零截斷，行人可越過西、北邊界最多 255 單位，ox／oy 繞回 |
+| `createPath` 結束條件 | 任何鄰點有 Constant 旗標就結束，路徑可能停在目標旁的格子再套目的地偏移 |
+| `doMove` 距離 | 不考慮 z（C++ 的 TODO） |
 | 讀檔時間 | `setTime` 的參數由右至左求值，讀檔後時間回到 85 年 1 日 0 時（C++ 存檔對拍確認） |
 | 作弊碼 | `cheatAccelerateTime` 沒有作用；`cheatResurrectAgents`、`cheatOwnAllCountries` 是空的 |
 | `FliGameLost` | 分支走不到，工廠不建立 |
@@ -121,6 +125,12 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `mdpoints_cp_` 初值 | 未初始化 | 填 0 |
 | 地表陣列越界（`checkBlockedByTile`、`isTileSolid`、`getWalkableClosestByZ`、越界的大門格與行人起點） | 未定義行為 | 讀成 0、當作不可走、略過並記錄錯誤；原版 50 關不會走到 |
 | `pTargetPosW` 為空又需要時 | 解參考 null | 寫入時略過，讀取時記錄錯誤回 32；C++ 的呼叫者都不會走到 |
+| 尋路地表索引越界 | 越界讀寫 | 記錄錯誤，該鄰點當作不可走 |
+| `createPath` 找不到下一點又回到同樣狀態 | 不斷推入 (0,0,0) 直到記憶體用盡 | 偵測到重複狀態就清空路徑，初始化回 false；會結束的情況與 C++ 相同 |
+| `buildFinalDestinationPath` 路徑為空 | 對空 list 呼叫 `back()` | 略過 |
+| `hold_on.path_blocker` 為空 | 解參考 null | 視為不擋路 |
+| `moveToDir` 方向 ≥ 256、或非定點且 `bounce=false` 時碰牆 | 每步位移 0 或一直重試同方向，迴圈不會結束 | 記錄錯誤後停下；只在 C++ 確定不會結束時觸發 |
+| 尋路除錯輸出 | 起點不可走時 `printf` 兩行 | `log::debug` |
 | `FontRange` 上限 255 | `uint8_t` 迴圈變數繞回 | 到 255 即停 |
 | sprite 圖集緩衝區初值 | 未初始化 | 預填 255（透明） |
 | 字型缺 `A` 的 sprite、CJK 圖集缺失 | 空指標取值 | 回 `InitializationFailed` 或略過還原 |
@@ -187,6 +197,12 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `mdpoints_cp_` 初值 | 未初始化 | 填 0 |
 | 地表陣列越界（`checkBlockedByTile`、`isTileSolid`、`getWalkableClosestByZ`、越界的大門格與行人起點） | 未定義行為 | 讀成 0、當作不可走、略過並記錄錯誤；原版 50 關不會走到 |
 | `pTargetPosW` 為空又需要時 | 解參考 null | 寫入時略過，讀取時記錄錯誤回 32；C++ 的呼叫者都不會走到 |
+| 尋路地表索引越界 | 越界讀寫 | 記錄錯誤，該鄰點當作不可走 |
+| `createPath` 找不到下一點又回到同樣狀態 | 不斷推入 (0,0,0) 直到記憶體用盡 | 偵測到重複狀態就清空路徑，初始化回 false；會結束的情況與 C++ 相同 |
+| `buildFinalDestinationPath` 路徑為空 | 對空 list 呼叫 `back()` | 略過 |
+| `hold_on.path_blocker` 為空 | 解參考 null | 視為不擋路 |
+| `moveToDir` 方向 ≥ 256、或非定點且 `bounce=false` 時碰牆 | 每步位移 0 或一直重試同方向，迴圈不會結束 | 記錄錯誤後停下；只在 C++ 確定不會結束時觸發 |
+| 尋路除錯輸出 | 起點不可走時 `printf` 兩行 | `log::debug` |
 
 ## 中文簡報
 
