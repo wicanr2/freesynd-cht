@@ -166,11 +166,7 @@ impl IPAStim {
     }
 
     fn direction(&self) -> IPADir {
-        if i32::from(self.amount) - i32::from(self.dependency) >= 0 {
-            IPADir::Boost
-        } else {
-            IPADir::Reduce
-        }
+        if i32::from(self.amount) - i32::from(self.dependency) >= 0 { IPADir::Boost } else { IPADir::Reduce }
     }
 
     fn get_magnitude(&self) -> i32 {

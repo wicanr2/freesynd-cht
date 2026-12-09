@@ -54,7 +54,8 @@ impl Squad {
     pub fn has_scanner(&self, peds: &[PedInstance], weapons: &[WeaponInstance]) -> bool {
         self.members.iter().flatten().any(|p| {
             let ped = &peds[p.index()];
-            ped.shootable.is_alive() && ped.weapons.iter().any(|w| weapons[w.index()].is_instance_of(WeaponType::Scanner))
+            ped.shootable.is_alive()
+                && ped.weapons.iter().any(|w| weapons[w.index()].is_instance_of(WeaponType::Scanner))
         })
     }
 

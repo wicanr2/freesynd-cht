@@ -324,7 +324,12 @@ impl Mission {
 
     /// 對應 `assignWeaponsToEnemyAgents`。每個沒有武器的敵方幹員抽一次 `uniform_int(0, 255)`
     /// （只在有次佳武器時抽），大於 200 時拿次佳武器。
-    fn assign_weapons_to_enemy_agents(&mut self, weapons: &[Arc<Weapon>], bomb: Option<&Arc<Weapon>>, counters: &mut IdCounters) {
+    fn assign_weapons_to_enemy_agents(
+        &mut self,
+        weapons: &[Arc<Weapon>],
+        bomb: Option<&Arc<Weapon>>,
+        counters: &mut IdCounters,
+    ) {
         let (index_best, index_second) = Self::find_top_two_weapons(weapons);
         for i in self.squad.size()..self.peds.len() {
             let pid = PedId(i as u16);
@@ -669,7 +674,14 @@ impl Mission {
 
     /// 對應 `findObjectWithNatureAtPos`：從 `*search_index` 起找第一個在該格上的行人或車輛，
     /// 找到時把 `*search_index` 設為下一個索引。其他種類記錄錯誤並回傳 `None`。
-    pub fn find_object_with_nature_at_pos(&self, tilex: i32, tiley: i32, tilez: i32, nature: ObjectNature, search_index: &mut usize) -> Option<ObjRef> {
+    pub fn find_object_with_nature_at_pos(
+        &self,
+        tilex: i32,
+        tiley: i32,
+        tilez: i32,
+        nature: ObjectNature,
+        search_index: &mut usize,
+    ) -> Option<ObjRef> {
         let position = TilePoint::new(tilex, tiley, tilez);
         match nature {
             ObjectNature::Ped => {

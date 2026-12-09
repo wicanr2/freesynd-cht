@@ -8,21 +8,13 @@
 /// `(int) v`，`v` 為 `double`。NaN 或超出 `int` 範圍時得 `i32::MIN`（`cvttsd2si` 32 位元版）。
 #[inline]
 pub fn f64_to_i32(v: f64) -> i32 {
-    if v.is_nan() || v >= 2_147_483_648.0 || v <= -2_147_483_649.0 {
-        i32::MIN
-    } else {
-        v as i32
-    }
+    if v.is_nan() || v >= 2_147_483_648.0 || v <= -2_147_483_649.0 { i32::MIN } else { v as i32 }
 }
 
 /// `(int) v`，`v` 為 `float`。NaN 或超出 `int` 範圍時得 `i32::MIN`。
 #[inline]
 pub fn f32_to_i32(v: f32) -> i32 {
-    if v.is_nan() || v >= 2_147_483_648.0 || v < -2_147_483_648.0 {
-        i32::MIN
-    } else {
-        v as i32
-    }
+    if v.is_nan() || v >= 2_147_483_648.0 || v < -2_147_483_648.0 { i32::MIN } else { v as i32 }
 }
 
 /// `static_cast<uint32_t>(v)`，`v` 為 `double`。

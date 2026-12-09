@@ -82,13 +82,7 @@ impl MixerAudio {
 }
 
 impl Audio for MixerAudio {
-    fn init(
-        &self,
-        frequency: EFrequency,
-        _format: EFormat,
-        _channels: EChannel,
-        _chunksize: i32,
-    ) -> bool {
+    fn init(&self, frequency: EFrequency, _format: EFormat, _channels: EChannel, _chunksize: i32) -> bool {
         log::debug!(target: "SdlMixerAudio", "Initializing sound system with the Rust mixer...");
         if self.initialized.load(Ordering::Acquire) {
             log::error!(target: "SdlMixerAudio", "SDL Mixer has already been initialized.");
@@ -132,11 +126,7 @@ impl Audio for MixerAudio {
 
     /// 未初始化時回傳 -1。
     fn music_volume(&self) -> i32 {
-        if self.is_initialized() {
-            lock_mixer(&self.mixer).volume_music(-1)
-        } else {
-            -1
-        }
+        if self.is_initialized() { lock_mixer(&self.mixer).volume_music(-1) } else { -1 }
     }
 
     fn set_sound_volume(&self, volume: i32, channel: i32) {
@@ -147,11 +137,7 @@ impl Audio for MixerAudio {
 
     /// 未初始化時回傳 -1。
     fn sound_volume(&self, channel: i32) -> i32 {
-        if self.is_initialized() {
-            lock_mixer(&self.mixer).volume(channel, -1)
-        } else {
-            -1
-        }
+        if self.is_initialized() { lock_mixer(&self.mixer).volume(channel, -1) } else { -1 }
     }
 
     fn stop_sound(&self, channel: i32) {

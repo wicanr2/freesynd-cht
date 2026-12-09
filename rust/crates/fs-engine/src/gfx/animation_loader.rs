@@ -125,7 +125,11 @@ impl<'a> Scanner<'a> {
             p += 1;
         }
         let mut base = 10;
-        if p + 2 < self.s.len() && self.s[p] == b'0' && (self.s[p + 1] | 0x20) == b'x' && Self::digit(self.s[p + 2], 16).is_some() {
+        if p + 2 < self.s.len()
+            && self.s[p] == b'0'
+            && (self.s[p + 1] | 0x20) == b'x'
+            && Self::digit(self.s[p + 2], 16).is_some()
+        {
             base = 16;
             p += 2;
         } else if p < self.s.len() && self.s[p] == b'0' {
@@ -190,7 +194,8 @@ fn data_lines(text: &[u8]) -> impl Iterator<Item = &[u8]> {
 
 /// 讀整個原版資料夾下的檔案，失敗回傳以 `name` 組成的錯誤。
 fn read_custom_file(paths: &FilePaths, name: &str) -> Result<Vec<u8>, InitializationFailed> {
-    let mut fp = paths.open_original_file(name).ok_or_else(|| InitializationFailed(format!("Cannot read file {name}")))?;
+    let mut fp =
+        paths.open_original_file(name).ok_or_else(|| InitializationFailed(format!("Cannot read file {name}")))?;
     let mut buf = Vec::new();
     fp.read_to_end(&mut buf).map_err(|_| InitializationFailed(format!("Cannot read file {name}")))?;
     Ok(buf)
@@ -306,7 +311,10 @@ mod tests {
         assert_eq!(e[1], GameSpriteFrameElement { sprite: 16, off_x: -3, off_y: 4, flipped: false, next_element: 0 });
         // 解析失敗的行：保留預設值，仍會新增一筆
         assert_eq!(e[2], GameSpriteFrameElement::default());
-        assert_eq!(m.frames()[0], GameSpriteFrame { first_element: 0, width: 32, height: 16, flags: 256, next_frame: 1 });
+        assert_eq!(
+            m.frames()[0],
+            GameSpriteFrame { first_element: 0, width: 32, height: 16, flags: 256, next_frame: 1 }
+        );
         assert_eq!(m.frames()[1].next_frame, 0);
         assert_eq!(m.first_frame_per_anim(), [0, 1]);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -366,8 +374,14 @@ mod tests {
         let paths = FilePaths::new("./data/", dir.clone(), PathBuf::new(), ".");
         let mut m = AnimationManager::new();
         OriginalFilesAnimationLoader.load_animations(&paths, &mut m).unwrap();
-        assert_eq!(m.elements()[0], GameSpriteFrameElement { sprite: 2, off_x: -1, off_y: 5, flipped: true, next_element: 1 });
-        assert_eq!(m.frames()[0], GameSpriteFrame { first_element: 0, width: 30, height: 20, flags: 0x0100, next_frame: 1 });
+        assert_eq!(
+            m.elements()[0],
+            GameSpriteFrameElement { sprite: 2, off_x: -1, off_y: 5, flipped: true, next_element: 1 }
+        );
+        assert_eq!(
+            m.frames()[0],
+            GameSpriteFrame { first_element: 0, width: 30, height: 20, flags: 0x0100, next_frame: 1 }
+        );
         assert_eq!(m.frames()[1].width, 31);
         assert_eq!(m.first_frame_per_anim(), [0, 1]);
         assert!(m.check_tables().is_ok());

@@ -119,7 +119,12 @@ impl Vehicle {
 
     /// 對應 `TrainBody(id, type, pMap, startHp, isMoveOnXAxis, maxSpeed = 0)`。
     pub fn new_train_body(id: u16, vtype: u8, start_hp: i32, is_move_on_x_axis: bool, max_speed: i32) -> Vehicle {
-        let mut v = Vehicle::with_kind(id, vtype, max_speed, VehicleKind::TrainBody { next: None, move_on_x_axis: is_move_on_x_axis });
+        let mut v = Vehicle::with_kind(
+            id,
+            vtype,
+            max_speed,
+            VehicleKind::TrainBody { next: None, move_on_x_axis: is_move_on_x_axis },
+        );
         v.shootable.set_health(start_hp);
         v.shootable.set_start_health(start_hp, false);
         v
@@ -183,8 +188,10 @@ impl Vehicle {
     pub fn set_animations(&mut self, base_sprite_animation_id: u16) {
         let a = &mut self.base.anim;
         self.regular_animation = a.add_animation_with(base_sprite_animation_id, AnimationMode::Single, 8, 0);
-        self.burning_animation = a.add_animation_with(base_sprite_animation_id.wrapping_add(8), AnimationMode::Loop, 8, 10000);
-        self.burnt_animation = a.add_animation_with(base_sprite_animation_id.wrapping_add(12), AnimationMode::Single, 8, 0);
+        self.burning_animation =
+            a.add_animation_with(base_sprite_animation_id.wrapping_add(8), AnimationMode::Loop, 8, 10000);
+        self.burnt_animation =
+            a.add_animation_with(base_sprite_animation_id.wrapping_add(12), AnimationMode::Single, 8, 0);
     }
 
     pub fn draw(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, screen_pos: &Point2D) {
@@ -732,9 +739,11 @@ impl Mission {
                 if dx != 0 || dy != 0 {
                     let prv_time = used_time;
                     if dx != 0 {
-                        used_time = used_time.wrapping_sub(f64_to_i32((dx as f64 * 1000.0 * d) / (diffx.wrapping_mul(speed)) as f64));
+                        used_time = used_time
+                            .wrapping_sub(f64_to_i32((dx as f64 * 1000.0 * d) / (diffx.wrapping_mul(speed)) as f64));
                     } else {
-                        used_time = used_time.wrapping_sub(f64_to_i32((dy as f64 * 1000.0 * d) / (diffy.wrapping_mul(speed)) as f64));
+                        used_time = used_time
+                            .wrapping_sub(f64_to_i32((dy as f64 * 1000.0 * d) / (diffy.wrapping_mul(speed)) as f64));
                     }
                     if used_time < 0 || prv_time == used_time {
                         used_time = 0;
@@ -747,7 +756,10 @@ impl Mission {
 
                 let pos = car.base.pos;
                 if let Some(f) = car.movable.dest_path.front()
-                    && f.tx == pos.tx && f.ty == pos.ty && f.ox == pos.ox && f.oy == pos.oy
+                    && f.tx == pos.tx
+                    && f.ty == pos.ty
+                    && f.ox == pos.ox
+                    && f.oy == pos.oy
                 {
                     car.movable.dest_path.pop_front();
                 }
@@ -792,7 +804,8 @@ impl Mission {
         } else if let Some(driver) = self.vehicles[vid.index()].get_driver()
             && !self.peds[driver.index()].is_our_agent()
         {
-            let shooter_is_our_agent = d.d_owner.and_then(ObjRef::as_ped).is_some_and(|s| self.peds[s.index()].is_our_agent());
+            let shooter_is_our_agent =
+                d.d_owner.and_then(ObjRef::as_ped).is_some_and(|s| self.peds[s.index()].is_our_agent());
             if shooter_is_our_agent {
                 self.vehicle_drop_passenger(vid, driver);
                 self.ped_destroy_all_actions(driver, true);
@@ -821,7 +834,11 @@ fn find_path_to_nearest_walkable_tile(
         for k in 1..16 {
             let i = k * (sx + sy);
             let (nx, ny) = (pos.tx + i * sx.abs(), pos.ty + i * sy.abs());
-            if (sx > 0 && nx >= map.max_x()) || (sx < 0 && nx < 0) || (sy < 0 && ny < 0) || (sy > 0 && ny >= map.max_y()) {
+            if (sx > 0 && nx >= map.max_x())
+                || (sx < 0 && nx < 0)
+                || (sy < 0 && ny < 0)
+                || (sy > 0 && ny >= map.max_y())
+            {
                 break;
             }
             if sx != 0 {

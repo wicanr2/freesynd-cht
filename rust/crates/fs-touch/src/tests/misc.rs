@@ -121,10 +121,7 @@ fn force_reset_releases_in_order() {
     let mut r = Rig::phone(battle_snap());
     r.t.buttons = BTN_LEFT | BTN_MIDDLE | BTN_RIGHT;
     r.t.cursor = (200, 100);
-    assert_eq!(
-        r.reset(),
-        vec![mu(Right, 200, 100), mu(Middle, 200, 100), mu(Left, 200, 100), mods(KeyMods::NONE)]
-    );
+    assert_eq!(r.reset(), vec![mu(Right, 200, 100), mu(Middle, 200, 100), mu(Left, 200, 100), mods(KeyMods::NONE)]);
     assert_eq!(r.t.buttons, 0);
     assert_eq!(r.reset(), vec![mods(KeyMods::NONE)], "再呼叫一次只剩 Mods(空)");
 }
@@ -255,7 +252,9 @@ fn pan_through_converter() {
     conv.convert_all(&r.move_px(1, (p1.0 + 54.0, p1.1)), &mut ev);
     let (dx, dy) = conv.last_rel_delta();
     assert!((dx + 10.0).abs() < 1e-4 && dy == 0.0, "({dx}, {dy})");
-    assert!(matches!(ev.last(), Some(Event::MouseMotion { state, .. }) if *state == fs_engine::io::keys::mouse_button::MMASK));
+    assert!(
+        matches!(ev.last(), Some(Event::MouseMotion { state, .. }) if *state == fs_engine::io::keys::mouse_button::MMASK)
+    );
     r.at(60);
     conv.convert_all(&r.up_px(1, (p1.0 + 54.0, p1.1)), &mut ev);
     assert_eq!(conv.buttons(), 0);
@@ -267,7 +266,8 @@ fn every_mouse_down_follows_a_move_to_the_same_point() {
     let mut r = Rig::phone(battle_snap());
     let mut all = Vec::new();
     all.extend(r.tap_widget(9, WidgetKind::Ipa));
-    let full = r.t.overlay().panel.as_ref().unwrap().items.iter().find(|i| i.kind == PanelItemKind::IpaFull).unwrap().rect;
+    let full =
+        r.t.overlay().panel.as_ref().unwrap().items.iter().find(|i| i.kind == PanelItemKind::IpaFull).unwrap().rect;
     all.extend(r.tap_px(1, full.center()));
     all.extend(r.back());
     r.at(100);

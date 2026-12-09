@@ -139,7 +139,8 @@ impl LogoManager {
             log::error!(target: "LogoManager", "Could not get color at index {colour_idx}");
             return;
         };
-        let (Some(tex), Some(&logo_pos)) = (self.logos_texture.as_ref(), usize::try_from(logo_id).ok().and_then(|i| self.logo_positions.get(i)))
+        let (Some(tex), Some(&logo_pos)) =
+            (self.logos_texture.as_ref(), usize::try_from(logo_id).ok().and_then(|i| self.logo_positions.get(i)))
         else {
             log::error!(target: "LogoManager", "Logo {logo_id} is not loaded");
             return;

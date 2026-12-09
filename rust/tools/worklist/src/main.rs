@@ -57,7 +57,10 @@ fn evaluate(root: &Path, item: &Value) -> Result<Status, String> {
     let v = &item["verify"];
     let kind = v["kind"].as_str().ok_or("verify.kind 缺漏")?;
     let paths = || -> Vec<String> {
-        v["paths"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+        v["paths"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_default()
     };
     let re = || -> Result<Regex, String> {
         let pat = v["pattern"].as_str().ok_or("verify.pattern 缺漏")?;
@@ -66,10 +69,18 @@ fn evaluate(root: &Path, item: &Value) -> Result<Status, String> {
     Ok(match kind {
         "manual" => Status::Manual,
         "absent" => {
-            if pattern_found(root, &paths(), &re()?) { Status::Stale } else { Status::Open }
+            if pattern_found(root, &paths(), &re()?) {
+                Status::Stale
+            } else {
+                Status::Open
+            }
         }
         "present" => {
-            if pattern_found(root, &paths(), &re()?) { Status::Open } else { Status::Stale }
+            if pattern_found(root, &paths(), &re()?) {
+                Status::Open
+            } else {
+                Status::Stale
+            }
         }
         other => return Err(format!("未知的 verify.kind：{other}")),
     })
@@ -107,7 +118,10 @@ fn main() -> ExitCode {
     let cmd = std::env::args().nth(1).unwrap_or_else(|| "check".into());
     let root = repo_root();
     let path = root.join("docs/rust-remake/worklist.json");
-    let doc: Value = match fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string())) {
+    let doc: Value = match fs::read_to_string(&path)
+        .map_err(|e| e.to_string())
+        .and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string()))
+    {
         Ok(d) => d,
         Err(e) => {
             eprintln!("讀不到 {}：{e}", path.display());
@@ -152,7 +166,8 @@ fn main() -> ExitCode {
             if stale.is_empty() { ExitCode::SUCCESS } else { ExitCode::from(1) }
         }
         "prune" => {
-            let keep: Vec<Value> = items.iter().zip(&results).filter(|(_, s)| **s != Status::Stale).map(|(i, _)| i.clone()).collect();
+            let keep: Vec<Value> =
+                items.iter().zip(&results).filter(|(_, s)| **s != Status::Stale).map(|(i, _)| i.clone()).collect();
             if let Err(e) = write_json(&path, &doc, &keep) {
                 eprintln!("寫入失敗：{e}");
                 return ExitCode::from(2);
@@ -199,7 +214,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("fsw-{}", std::process::id()));
         let src = dir.join("src");
         fs::create_dir_all(&src).unwrap();
-        let item = |kind: &str| json!({"id":"x","verify":{"kind":kind,"paths":["src"],"pattern":"移植自 FreeSynd `a/b.cpp`"}});
+        let item =
+            |kind: &str| json!({"id":"x","verify":{"kind":kind,"paths":["src"],"pattern":"移植自 FreeSynd `a/b.cpp`"}});
         // 訊號不在：absent 判未完成，present 判可移除。
         fs::write(src.join("m.rs"), "fn f() {}").unwrap();
         assert_eq!(evaluate(&dir, &item("absent")).unwrap(), Status::Open);

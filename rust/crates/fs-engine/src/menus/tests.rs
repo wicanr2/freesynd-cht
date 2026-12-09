@@ -25,8 +25,8 @@ use crate::menus::audio::{MENU_CHANGE, MUSIC_SONG_INTRO, MenuAudio, MusicSongId,
 use crate::menus::fli_menu::{FliMenu, FrameEvent};
 use crate::menus::fli_player::tests::tiny_fli;
 use crate::menus::{
-    ActionCtx, ActionDesc, CursorType, FormatArg, MENU_ID_FLI_TRANSITION, MENU_ID_LOGOUT, MENU_ID_NO_MENU, Menu, MenuBase, MenuCtx,
-    MenuFactory, MenuHost, MenuManager, MenuResources, UiEnv, WidgetId,
+    ActionCtx, ActionDesc, CursorType, FormatArg, MENU_ID_FLI_TRANSITION, MENU_ID_LOGOUT, MENU_ID_NO_MENU, Menu,
+    MenuBase, MenuCtx, MenuFactory, MenuHost, MenuManager, MenuResources, UiEnv, WidgetId,
 };
 use crate::system::{CursorKind, Event, HeadlessSystem, System};
 
@@ -53,7 +53,11 @@ fn profile_from_env_is_applied() {
 
 fn unique_dir(tag: &str) -> PathBuf {
     static N: AtomicUsize = AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!("fsr-menus-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+    let d = std::env::temp_dir().join(format!(
+        "fsr-menus-{tag}-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    ));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -81,7 +85,11 @@ pub(crate) fn synthetic_resources() -> MenuResources {
     let mut fm = FontManager::new();
     fm.load_fonts_from_sprites(&menu, sprites(), Some(intro)).unwrap();
     let fp = freesynd_paths();
-    assert!(fm.load_cjk_font(fp.get_freesynd_data_full_path("fonts/chinese-16.fnt"), fp.get_freesynd_data_full_path("fonts/chinese-12.fnt"), &pal));
+    assert!(fm.load_cjk_font(
+        fp.get_freesynd_data_full_path("fonts/chinese-16.fnt"),
+        fp.get_freesynd_data_full_path("fonts/chinese-12.fnt"),
+        &pal
+    ));
     MenuResources::from_parts(pal, menu, fm, LogoManager::new())
 }
 
@@ -225,7 +233,8 @@ impl MainMenu {
         let act = base.add_option(env, 100, 160, 200, 20, "&Act", FontSize::Size2, MENU_ID_NO_MENU);
         let disabled = base.add_option(env, 100, 190, 200, 20, "&Zed", FontSize::Size2, MENU_ID_LOGOUT);
         base.option_mut(disabled).unwrap().set_widget_enabled(false);
-        let hidden = base.add_option_ex(env, 100, 220, 200, 20, "&Hidden", FontSize::Size2, MENU_ID_LOGOUT, false, true, 0, 0);
+        let hidden =
+            base.add_option_ex(env, 100, 220, 200, 20, "&Hidden", FontSize::Size2, MENU_ID_LOGOUT, false, true, 0, 0);
         let image = base.add_image_option(env, 10, 250, 10, 11, true);
         let toggles = [
             base.add_toggle_action(env, 100, 280, 60, 20, "&One", FontSize::Size2, true),
@@ -724,7 +733,9 @@ fn text_field_capture_and_cjk_input() {
     h.tick(1);
     let tf = h.base().text_field(probe.tf1).unwrap();
     let lbl_y = tf.y() + 10 - h.mgr.res.menu_text_height(FontSize::Size2, true) / 2 + 1;
-    let painted = (0..24).flat_map(|dx| (0..24).map(move |dy| (dx, dy))).any(|(dx, dy)| h.canvas.get(100 + dx, lbl_y + dy) != Some(Color::BLACK));
+    let painted = (0..24)
+        .flat_map(|dx| (0..24).map(move |dy| (dx, dy)))
+        .any(|(dx, dy)| h.canvas.get(100 + dx, lbl_y + dy) != Some(Color::BLACK));
     assert!(painted, "空白標籤沒有畫出來");
 
     h.click(x1, y1);
@@ -1099,7 +1110,11 @@ impl crate::base_app::AppHooks for HooksGame {
 struct LogoutOnly;
 
 impl MenuFactory<HooksGame> for LogoutOnly {
-    fn create_custom_menu(&mut self, _ctx: &mut MenuCtx<'_, HooksGame>, _menu_id: i32) -> Option<Box<dyn Menu<HooksGame>>> {
+    fn create_custom_menu(
+        &mut self,
+        _ctx: &mut MenuCtx<'_, HooksGame>,
+        _menu_id: i32,
+    ) -> Option<Box<dyn Menu<HooksGame>>> {
         None
     }
 }
@@ -1110,11 +1125,14 @@ fn base_app_runs_logout_and_quits() {
     use crate::base_app::BaseApp;
     init_profile();
     let destroyed = std::rc::Rc::new(RefCell::new(false));
-    let mut app = BaseApp::new(Box::new(LogoutOnly), HooksGame { inner: TestGame::default(), destroyed: destroyed.clone() });
+    let mut app =
+        BaseApp::new(Box::new(LogoutOnly), HooksGame { inner: TestGame::default(), destroyed: destroyed.clone() });
     let ctx = test_context();
     // test_data 預設開：暫存資料夾沒有原版檔，檢查失敗（照 C++ 的錯誤訊息），旗標不關
     let conf_dir = unique_dir("baseconf");
-    let err = app.read_configuration_with_paths(ctx.paths.clone(), &conf_dir.display().to_string(), Lang::ChineseTc).unwrap_err();
+    let err = app
+        .read_configuration_with_paths(ctx.paths.clone(), &conf_dir.display().to_string(), Lang::ChineseTc)
+        .unwrap_err();
     assert_eq!(err.0, "Original files are not correct. Check logs for details");
     assert!(app.context.is_test_files());
     // 不讀原版資料：直接放合成資源，略過 init 的 menus.initialize

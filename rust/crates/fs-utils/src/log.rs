@@ -120,11 +120,7 @@ impl FileLogger {
         } else {
             None
         };
-        Ok(FileLogger {
-            mask: AtomicU64::new(mask),
-            file: Mutex::new(file),
-            chain,
-        })
+        Ok(FileLogger { mask: AtomicU64::new(mask), file: Mutex::new(file), chain })
     }
 
     /// 目前的遮罩。
@@ -166,13 +162,7 @@ impl ::log::Log for FileLogger {
         if let Ok(mut guard) = self.file.lock()
             && let Some(f) = guard.as_mut()
         {
-            let _ = writeln!(
-                f,
-                "[{}] [{}]: {}",
-                level_str(record.level()),
-                record.target(),
-                record.args()
-            );
+            let _ = writeln!(f, "[{}] [{}]: {}", level_str(record.level()), record.target(), record.args());
             let _ = f.flush();
         }
         if let Some(c) = &self.chain {
@@ -208,14 +198,10 @@ pub fn initialize_with_chain(
 ) -> std::io::Result<()> {
     let logger = FileLogger::open_with_chain(mask_from_string(mask), filename, chain)?;
     if GLOBAL.set(logger).is_err() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::AlreadyExists,
-            "game log is already initialized",
-        ));
+        return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "game log is already initialized"));
     }
     let global = GLOBAL.get().expect("剛設定完");
-    ::log::set_logger(global)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::AlreadyExists, e.to_string()))?;
+    ::log::set_logger(global).map_err(|e| std::io::Error::new(std::io::ErrorKind::AlreadyExists, e.to_string()))?;
     ::log::set_max_level(::log::LevelFilter::Debug);
     Ok(())
 }
@@ -261,13 +247,7 @@ mod tests {
     use ::log::Log;
 
     fn record_to(logger: &FileLogger, level: ::log::Level, target: &str, msg: &str) {
-        logger.log(
-            &::log::Record::builder()
-                .level(level)
-                .target(target)
-                .args(format_args!("{msg}"))
-                .build(),
-        );
+        logger.log(&::log::Record::builder().level(level).target(target).args(format_args!("{msg}")).build());
     }
 
     fn temp_path(name: &str) -> std::path::PathBuf {
@@ -281,9 +261,7 @@ mod tests {
         assert_eq!(FLG_ALL, 0xffff_ffff);
         assert_eq!(FLG_NONE, 0);
         assert_eq!(
-            [
-                FLG_INFO, FLG_UI, FLG_GFX, FLG_MEM, FLG_IO, FLG_GAME, FLG_SND
-            ],
+            [FLG_INFO, FLG_UI, FLG_GFX, FLG_MEM, FLG_IO, FLG_GAME, FLG_SND],
             [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40]
         );
     }
@@ -323,13 +301,7 @@ mod tests {
         assert!(logger.can_log(FLG_IO));
         assert!(logger.can_log(FLG_GFX));
         assert!(!logger.can_log(FLG_UI));
-        assert!(
-            logger.enabled(
-                &::log::Metadata::builder()
-                    .level(::log::Level::Debug)
-                    .build()
-            )
-        );
+        assert!(logger.enabled(&::log::Metadata::builder().level(::log::Level::Debug).build()));
         record_to(&logger, ::log::Level::Debug, "File", "set data path to /x");
         record_to(&logger, ::log::Level::Info, "App", "hello");
         record_to(&logger, ::log::Level::Error, "SpriteManager", "boom");
@@ -353,13 +325,7 @@ mod tests {
         let logger = FileLogger::open(FLG_NONE, &path).unwrap();
         assert!(!path.exists());
         assert!(!logger.can_log(FLG_IO));
-        assert!(
-            !logger.enabled(
-                &::log::Metadata::builder()
-                    .level(::log::Level::Error)
-                    .build()
-            )
-        );
+        assert!(!logger.enabled(&::log::Metadata::builder().level(::log::Level::Error).build()));
         record_to(&logger, ::log::Level::Error, "X", "nothing");
         assert!(!path.exists());
     }
@@ -379,18 +345,13 @@ mod tests {
                 true
             }
             fn log(&self, r: &::log::Record) {
-                self.0
-                    .lock()
-                    .unwrap()
-                    .push(format!("{}:{}", r.target(), r.args()));
+                self.0.lock().unwrap().push(format!("{}:{}", r.target(), r.args()));
             }
             fn flush(&self) {}
         }
         let seen = Arc::new(Mutex::new(Vec::new()));
         let path = temp_path("chain.log");
-        let logger =
-            FileLogger::open_with_chain(FLG_NONE, &path, Some(Box::new(Collect(seen.clone()))))
-                .unwrap();
+        let logger = FileLogger::open_with_chain(FLG_NONE, &path, Some(Box::new(Collect(seen.clone())))).unwrap();
         // 檔案沒開，但 chain 願意接收
         assert!(logger.enabled(&::log::Metadata::builder().level(::log::Level::Info).build()));
         record_to(&logger, ::log::Level::Info, "T", "m");

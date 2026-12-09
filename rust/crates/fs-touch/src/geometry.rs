@@ -95,8 +95,7 @@ impl Viewport {
         }
         let cwp = cw * scale_px;
         let chp = ch * scale_px;
-        let canvas_rect =
-            PxRect::new(usable.x + (usable.w - cwp) / 2.0, usable.y + (usable.h - chp) / 2.0, cwp, chp);
+        let canvas_rect = PxRect::new(usable.x + (usable.w - cwp) / 2.0, usable.y + (usable.h - chp) / 2.0, cwp, chp);
         Viewport { window: window_px, insets, dp_scale, canvas, usable, scale_px, canvas_rect }
     }
 

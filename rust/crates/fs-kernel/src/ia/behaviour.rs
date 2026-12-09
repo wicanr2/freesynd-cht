@@ -30,7 +30,7 @@ use crate::model::damage::{DamageToInflict, DamageType};
 use crate::model::game_mod::{ModType, ModVersion};
 use crate::model::ids::{ObjRef, PedId, VehicleId, WeaponId};
 use crate::model::mission::{Mission, SimEnv};
-use crate::model::ped::{PedType, PA_SM_DYING, PA_SM_HIT, PA_SM_WALKING_BURNING};
+use crate::model::ped::{PA_SM_DYING, PA_SM_HIT, PA_SM_WALKING_BURNING, PedType};
 use crate::model::position::WorldPoint;
 
 use super::actions::{ActionSource, ActionType, MovementAction, MovementActionKind, WaitType};
@@ -206,27 +206,38 @@ impl BehaviourComponent {
     pub fn new(kind: BehaviourComponentKind) -> BehaviourComponent {
         let enabled = !matches!(kind, BehaviourComponentKind::Panic);
         let state = match kind {
-            BehaviourComponentKind::CommonAgent { health_regeneration_period } => {
-                ComponentState::CommonAgent { do_regenerates: false, health_timer: Timer::new(u32::from(health_regeneration_period)) }
-            }
+            BehaviourComponentKind::CommonAgent { health_regeneration_period } => ComponentState::CommonAgent {
+                do_regenerates: false,
+                health_timer: Timer::new(u32::from(health_regeneration_period)),
+            },
             BehaviourComponentKind::Persuader { .. } => ComponentState::Persuader { do_use_persuadotron: false },
-            BehaviourComponentKind::Persuaded => {
-                ComponentState::Persuaded { status: PersuadedStatus::WaitForHitAction, check_weapon_timer: Timer::new(1000) }
+            BehaviourComponentKind::Persuaded => ComponentState::Persuaded {
+                status: PersuadedStatus::WaitForHitAction,
+                check_weapon_timer: Timer::new(1000),
+            },
+            BehaviourComponentKind::Panic => ComponentState::Panic {
+                status: PanicStatus::Calm,
+                scout_timer: Timer::new(500),
+                back_from_panic: false,
+                armed_ped: None,
+            },
+            BehaviourComponentKind::Police => {
+                ComponentState::Police { status: PoliceStatus::Default, scout_timer: Timer::new(200), target: None }
             }
-            BehaviourComponentKind::Panic => {
-                ComponentState::Panic { status: PanicStatus::Calm, scout_timer: Timer::new(500), back_from_panic: false, armed_ped: None }
+            BehaviourComponentKind::AgentDefense => {
+                ComponentState::AgentDefense { scout_timer: Timer::new(200), target: None }
             }
-            BehaviourComponentKind::Police => ComponentState::Police { status: PoliceStatus::Default, scout_timer: Timer::new(200), target: None },
-            BehaviourComponentKind::AgentDefense => ComponentState::AgentDefense { scout_timer: Timer::new(200), target: None },
             BehaviourComponentKind::PlayerHostile => ComponentState::PlayerHostile {
                 status: PlayerHostileStatus::Default,
                 scout_timer: Timer::new(200),
                 target: None,
                 lost_target_ms: 0,
             },
-            BehaviourComponentKind::GuardArea => {
-                ComponentState::GuardArea { status: GuardAreaStatus::Default, scout_timer: Timer::new(200), target: None }
-            }
+            BehaviourComponentKind::GuardArea => ComponentState::GuardArea {
+                status: GuardAreaStatus::Default,
+                scout_timer: Timer::new(200),
+                target: None,
+            },
         };
         BehaviourComponent { kind, enabled, state }
     }
@@ -291,7 +302,13 @@ impl Mission {
     }
 
     /// 對應 `Behaviour::handleBehaviourEvent`：送給每個元件（不論是否啟用）。行為被取出時排入佇列。
-    pub(crate) fn behaviour_handle_event(&mut self, pid: PedId, evt_type: BehaviourEventType, ctxt: BehaviourEventCtx, env: &mut SimEnv<'_>) {
+    pub(crate) fn behaviour_handle_event(
+        &mut self,
+        pid: PedId,
+        evt_type: BehaviourEventType,
+        ctxt: BehaviourEventCtx,
+        env: &mut SimEnv<'_>,
+    ) {
         if self.peds[pid.index()].behaviour.taken {
             self.pending_behaviour_events.push(BehaviourEvent { ped: pid, evt_type, ctxt });
             return;
@@ -331,7 +348,9 @@ impl Mission {
     fn component_execute(&mut self, pid: PedId, comp: &mut BehaviourComponent, elapsed: u32, env: &mut SimEnv<'_>) {
         match comp.kind {
             BehaviourComponentKind::CommonAgent { .. } => self.common_agent_execute(pid, comp, elapsed),
-            BehaviourComponentKind::Persuader { persuadotron_range } => self.persuader_execute(pid, comp, persuadotron_range, env),
+            BehaviourComponentKind::Persuader { persuadotron_range } => {
+                self.persuader_execute(pid, comp, persuadotron_range, env)
+            }
             BehaviourComponentKind::Persuaded => self.persuaded_execute(pid, comp, elapsed, env),
             BehaviourComponentKind::Panic => self.panic_execute(pid, comp, elapsed, env),
             BehaviourComponentKind::Police => self.police_execute(pid, comp, elapsed, env),
@@ -396,7 +415,10 @@ impl Mission {
     /// 裝了夠好的胸部改造時定期回血。
     fn common_agent_execute(&mut self, pid: PedId, comp: &mut BehaviourComponent, elapsed: u32) {
         let ComponentState::CommonAgent { do_regenerates, health_timer } = &mut comp.state else { return };
-        if *do_regenerates && health_timer.update(elapsed) && self.peds[pid.index()].shootable.increase_health(REGENERATES_HEALTH_STEP) {
+        if *do_regenerates
+            && health_timer.update(elapsed)
+            && self.peds[pid.index()].shootable.increase_health(REGENERATES_HEALTH_STEP)
+        {
             *do_regenerates = false;
         }
     }
@@ -512,7 +534,13 @@ impl Mission {
     // ---- PersuaderBehaviourComponent ----
 
     /// 選取說服器時，說服範圍內所有能說服的非我方行人（直接 `insertHitAction`，不發 `Hit` 行為事件，同 C++）。
-    fn persuader_execute(&mut self, pid: PedId, comp: &mut BehaviourComponent, persuadotron_range: i32, env: &mut SimEnv<'_>) {
+    fn persuader_execute(
+        &mut self,
+        pid: PedId,
+        comp: &mut BehaviourComponent,
+        persuadotron_range: i32,
+        env: &mut SimEnv<'_>,
+    ) {
         let ComponentState::Persuader { do_use_persuadotron } = comp.state else { return };
         if !do_use_persuadotron {
             return;
@@ -521,7 +549,11 @@ impl Mission {
         for i in self.squad.size()..self.peds.len() {
             let other = PedId(i as u16);
             if self.ped_can_persuade(pid, other, persuadotron_range) {
-                let dmg = DamageToInflict { dtype: DamageType::Persuasion, d_owner: Some(ObjRef::Ped(pid)), ..Default::default() };
+                let dmg = DamageToInflict {
+                    dtype: DamageType::Persuasion,
+                    d_owner: Some(ObjRef::Ped(pid)),
+                    ..Default::default()
+                };
                 self.ped_insert_hit_action(other, &dmg, env);
             }
         }
@@ -642,7 +674,8 @@ impl Mission {
             let wi = &self.weapons[w.index()];
             if !wi.has_owner() && wi.can_shoot() && wi.ammo_remaining() > 0 {
                 let mut length = 0.0;
-                if self.get_path_length_between(pid, ObjRef::Weapon(w), MAX_RANGE_FOR_SEARCHING_WEAPON, &mut length) == 0
+                if self.get_path_length_between(pid, ObjRef::Weapon(w), MAX_RANGE_FOR_SEARCHING_WEAPON, &mut length)
+                    == 0
                     && current_distance > length
                 {
                     found = Some(w);
@@ -700,7 +733,13 @@ impl Mission {
         }
     }
 
-    fn panic_handle_event(&mut self, pid: PedId, comp: &mut BehaviourComponent, evt_type: BehaviourEventType, env: &mut SimEnv<'_>) {
+    fn panic_handle_event(
+        &mut self,
+        pid: PedId,
+        comp: &mut BehaviourComponent,
+        evt_type: BehaviourEventType,
+        env: &mut SimEnv<'_>,
+    ) {
         if self.peds[pid.index()].is_immuned_to_panic() {
             return;
         }
@@ -757,7 +796,8 @@ impl Mission {
         let this_loc_w = WorldPoint::from_tile_point(self.peds[pid.index()].base.position());
         let other_loc_w = WorldPoint::from_tile_point(self.peds[armed.index()].base.position());
         self.peds[pid.index()].base.set_direction_xy(this_loc_w.x - other_loc_w.x, this_loc_w.y - other_loc_w.y);
-        let escape_distance = f32_to_i32(PANIC_BASE_DISTANCE_TO_RUN as f32 * self.peds[pid.index()].perception().get_multiplier());
+        let escape_distance =
+            f32_to_i32(PANIC_BASE_DISTANCE_TO_RUN as f32 * self.peds[pid.index()].perception().get_multiplier());
         if self.peds[pid.index()].alt_action.is_none() {
             let mut a = MovementAction::walk_to_direction_for(escape_distance);
             a.warn_behaviour = true;
@@ -872,7 +912,12 @@ impl Mission {
         }
     }
 
-    fn police_find_and_engage_new_target(&mut self, pid: PedId, comp: &mut BehaviourComponent, env: &mut SimEnv<'_>) -> bool {
+    fn police_find_and_engage_new_target(
+        &mut self,
+        pid: PedId,
+        comp: &mut BehaviourComponent,
+        env: &mut SimEnv<'_>,
+    ) -> bool {
         let armed = self.find_armed_ped_not_police(pid);
         if let Some(a) = armed {
             if let ComponentState::Police { status, target, .. } = &mut comp.state {
@@ -922,8 +967,16 @@ impl Mission {
 
     // ---- PlayerHostileBehaviourComponent ----
 
-    fn player_hostile_execute(&mut self, pid: PedId, comp: &mut BehaviourComponent, elapsed: u32, env: &mut SimEnv<'_>) {
-        let ComponentState::PlayerHostile { status, scout_timer, target, lost_target_ms } = &mut comp.state else { return };
+    fn player_hostile_execute(
+        &mut self,
+        pid: PedId,
+        comp: &mut BehaviourComponent,
+        elapsed: u32,
+        env: &mut SimEnv<'_>,
+    ) {
+        let ComponentState::PlayerHostile { status, scout_timer, target, lost_target_ms } = &mut comp.state else {
+            return;
+        };
         match *status {
             PlayerHostileStatus::Default => {
                 if !scout_timer.update(elapsed) {
@@ -994,7 +1047,13 @@ impl Mission {
     }
 
     /// `PlayerHostileBehaviourComponent::alertToEnemy`：盟友通報時跳過警告直接交戰。
-    fn player_hostile_alert_to_enemy(&mut self, owner: PedId, target: PedId, comp: &mut BehaviourComponent, env: &mut SimEnv<'_>) {
+    fn player_hostile_alert_to_enemy(
+        &mut self,
+        owner: PedId,
+        target: PedId,
+        comp: &mut BehaviourComponent,
+        env: &mut SimEnv<'_>,
+    ) {
         let ComponentState::PlayerHostile { status, target: t, .. } = &mut comp.state else { return };
         if *status != PlayerHostileStatus::Default {
             return;
@@ -1139,7 +1198,13 @@ impl Mission {
     }
 
     /// `GuardAreaBehaviourComponent::alertToEnemy`
-    fn guard_area_alert_to_enemy(&mut self, owner: PedId, target: PedId, comp: &mut BehaviourComponent, _env: &mut SimEnv<'_>) {
+    fn guard_area_alert_to_enemy(
+        &mut self,
+        owner: PedId,
+        target: PedId,
+        comp: &mut BehaviourComponent,
+        _env: &mut SimEnv<'_>,
+    ) {
         let ComponentState::GuardArea { status, target: t, .. } = &mut comp.state else { return };
         if *status != GuardAreaStatus::Default {
             return;
@@ -1163,7 +1228,10 @@ mod tests {
         assert_eq!(c.state, ComponentState::CommonAgent { do_regenerates: false, health_timer: Timer::new(4000) });
         let p = BehaviourComponent::new(BehaviourComponentKind::Panic);
         assert!(!p.enabled);
-        assert!(matches!(p.state, ComponentState::Panic { status: PanicStatus::Calm, back_from_panic: false, armed_ped: None, .. }));
+        assert!(matches!(
+            p.state,
+            ComponentState::Panic { status: PanicStatus::Calm, back_from_panic: false, armed_ped: None, .. }
+        ));
         let s = BehaviourComponent::new(BehaviourComponentKind::Persuaded);
         assert!(s.enabled);
         assert!(matches!(s.state, ComponentState::Persuaded { status: PersuadedStatus::WaitForHitAction, .. }));

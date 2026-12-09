@@ -82,10 +82,14 @@ impl Mission {
                 format!("Trigger({},{},{};{})", center_loc.x, center_loc.y, center_loc.z, range)
             }
             MovementActionKind::Escape => "Escape".to_string(),
-            MovementActionKind::ResetScripted { source_to_reset } => format!("ResetScripted({})", *source_to_reset as i32),
+            MovementActionKind::ResetScripted { source_to_reset } => {
+                format!("ResetScripted({})", *source_to_reset as i32)
+            }
             MovementActionKind::ReplaceCurrent { .. } => "ReplaceCurrent".to_string(),
             MovementActionKind::EnterVehicle { vehicle } => format!("EnterVehicle(V{})", vehicle.index()),
-            MovementActionKind::DriveVehicle { vehicle, dest } => format!("DriveVehicle(V{};{})", vehicle.index(), tp(dest)),
+            MovementActionKind::DriveVehicle { vehicle, dest } => {
+                format!("DriveVehicle(V{};{})", vehicle.index(), tp(dest))
+            }
             MovementActionKind::DriveTrain { train, dest } => format!("DriveTrain(V{};{})", train.index(), tp(dest)),
             MovementActionKind::Wait { wait_type, .. } => match wait_type {
                 WaitType::Time => "Wait(time)".to_string(),
@@ -155,7 +159,9 @@ impl Mission {
                 .map(|t| p.mods.slot_of_type(t).map_or(0, |m| m.get_version() as i32 + 1)),
         );
         let beh = list(p.behaviour().components.iter().map(|c| match c.kind {
-            BehaviourComponentKind::CommonAgent { health_regeneration_period } => format!("CommonAgent({health_regeneration_period})"),
+            BehaviourComponentKind::CommonAgent { health_regeneration_period } => {
+                format!("CommonAgent({health_regeneration_period})")
+            }
             BehaviourComponentKind::Persuader { persuadotron_range } => format!("Persuader({persuadotron_range})"),
             BehaviourComponentKind::Persuaded => "Persuaded".to_string(),
             BehaviourComponentKind::Panic => format!("Panic({})", b(c.enabled)),

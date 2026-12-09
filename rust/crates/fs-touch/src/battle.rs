@@ -48,10 +48,22 @@ pub(crate) struct Second {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum MapState {
     Idle,
-    Pending { id: u64, start: (f64, f64), pos: (f64, f64), start_ms: u64 },
+    Pending {
+        id: u64,
+        start: (f64, f64),
+        pos: (f64, f64),
+        start_ms: u64,
+    },
     /// `base` 是上一次送出位移時的手指中點。
-    Pan { fingers: Vec<(u64, (f64, f64))>, base: (f64, f64) },
-    Aim { id: u64, pos: (f64, f64), second: Option<Second> },
+    Pan {
+        fingers: Vec<(u64, (f64, f64))>,
+        base: (f64, f64),
+    },
+    Aim {
+        id: u64,
+        pos: (f64, f64),
+        second: Option<Second>,
+    },
 }
 
 fn centroid(fingers: &[(u64, (f64, f64))]) -> (f64, f64) {
@@ -143,7 +155,13 @@ impl TouchTranslator {
         self.snap_point(self.in_map(self.vp.to_canvas(pos)), snap)
     }
 
-    pub(crate) fn map_press(&mut self, id: u64, pos: (f64, f64), snap: &TouchSnapshot, out: &mut Vec<EngineInput>) -> Capture {
+    pub(crate) fn map_press(
+        &mut self,
+        id: u64,
+        pos: (f64, f64),
+        snap: &TouchSnapshot,
+        out: &mut Vec<EngineInput>,
+    ) -> Capture {
         let st = std::mem::replace(&mut self.map, MapState::Idle);
         let (next, cap) = match st {
             MapState::Idle => {
@@ -353,7 +371,13 @@ impl TouchTranslator {
     }
 
     /// 捲動中：`MouseMotionRel { dx: −Δlogical.x × PAN_GAIN / K_MOUSE_PAN_SPEED, … }`，雙指取中點。
-    fn pan_emit(&mut self, fingers: &[(u64, (f64, f64))], base: &mut (f64, f64), force: bool, out: &mut Vec<EngineInput>) {
+    fn pan_emit(
+        &mut self,
+        fingers: &[(u64, (f64, f64))],
+        base: &mut (f64, f64),
+        force: bool,
+        out: &mut Vec<EngineInput>,
+    ) {
         let c = centroid(fingers);
         if c == *base || (!force && !self.motion_allowed()) {
             return;

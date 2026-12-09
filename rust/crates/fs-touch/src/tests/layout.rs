@@ -252,7 +252,8 @@ fn floating_battle_widgets() {
 fn widget_size_and_spacing_rules() {
     let mut ended = battle_snap();
     ended.battle.as_mut().unwrap().ended = true;
-    for r in [Rig::phone(battle_snap()), Rig::tablet(battle_snap()), Rig::phone(ended), Rig::phone(menu_snap(ScreenId::Map))]
+    for r in
+        [Rig::phone(battle_snap()), Rig::tablet(battle_snap()), Rig::phone(ended), Rig::phone(menu_snap(ScreenId::Map))]
     {
         let vp = *r.t.viewport();
         let ws = &r.t.overlay().widgets;
@@ -298,7 +299,12 @@ fn floating_alpha_states() {
 #[test]
 fn floating_menu_widgets() {
     let mut s = menu_snap(ScreenId::Map);
-    s.hotkeys.push(crate::snapshot::HotKey { key: KeyCode::B, zone: None, label: "簡報".into(), flags: ZoneFlags::NONE });
+    s.hotkeys.push(crate::snapshot::HotKey {
+        key: KeyCode::B,
+        zone: None,
+        label: "簡報".into(),
+        flags: ZoneFlags::NONE,
+    });
     let r = Rig::tablet(s);
     let f = r.t.overlay();
     let cr = r.t.viewport().canvas_rect;

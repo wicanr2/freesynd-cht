@@ -21,8 +21,8 @@
 //!
 //! 照搬的 C++ 行為：`diffuseImpact` 處理 z 超出上限時檢查的是 `cos(angx)`、除的是 `cos(angz)`。
 
-use fs_utils::common::PI;
 use fs_engine::sound::sound::InGameSample;
+use fs_utils::common::PI;
 
 use super::cpp_cast::f64_to_i32;
 use super::damage::{DamageToInflict, DamageType};
@@ -383,7 +383,13 @@ impl Mission {
     }
 
     /// 對應 `Explosion::generateFlameWaves`：以爆炸中心向外每 144 一圈，第 i 圈 `4 << i` 團火。
-    fn generate_flame_waves(&mut self, origin: &mut WorldPoint, dmg_rng: f64, rng_dmg_anim: SfxType, env: &mut SimEnv<'_>) {
+    fn generate_flame_waves(
+        &mut self,
+        origin: &mut WorldPoint,
+        dmg_rng: f64,
+        rng_dmg_anim: SfxType,
+        env: &mut SimEnv<'_>,
+    ) {
         let base_pos = *origin;
         origin.z += 4;
         if origin.z > (self.mmax_z - 1) * 128 {
@@ -402,7 +408,8 @@ impl Mission {
                 let x = f64::from(144 * i32::from(i)) * f64::cos(base_angle);
                 let y = f64::from(144 * i32::from(i)) * f64::sin(base_angle);
                 base_angle += angle_inc;
-                let mut flame_pos_w = WorldPoint::new(base_pos.x + f64_to_i32(x), base_pos.y + f64_to_i32(y), base_pos.z);
+                let mut flame_pos_w =
+                    WorldPoint::new(base_pos.x + f64_to_i32(x), base_pos.y + f64_to_i32(y), base_pos.z);
                 let block_mask = self.check_blocked_by_tile(origin, &mut flame_pos_w, true, dmg_rng, None);
                 if block_mask != 32 {
                     // C++ 100 * (rand() % 16)：每團火延後出現的時間
@@ -428,7 +435,11 @@ impl Mission {
             m.check_blocked_by_tile(origin_loc_w, &mut pos_w, false, dmg.range, None) == 1
         };
         for (i, p) in self.peds.iter().enumerate() {
-            if p.shootable.is_alive() && p.base.is_close_to(origin_loc_w, range_i) && p.in_vehicle.is_none() && clear(self, p.base.position()) {
+            if p.shootable.is_alive()
+                && p.base.is_close_to(origin_loc_w, range_i)
+                && p.in_vehicle.is_none()
+                && clear(self, p.base.position())
+            {
                 out.push(ObjRef::Ped(PedId(i as u16)));
             }
         }
@@ -469,7 +480,8 @@ impl Mission {
             return;
         };
         let c = self.weapons[wid.index()].get_class();
-        let shot = ProjectileShot::new(dmg, c.shot_speed(), c.range(), ProjectileKind::GaussGun { last_anim_dist: 0.0 });
+        let shot =
+            ProjectileShot::new(dmg, c.shot_speed(), c.range(), ProjectileKind::GaussGun { last_anim_dist: 0.0 });
         self.add_projectile_shot(shot);
     }
 
@@ -628,7 +640,9 @@ impl Mission {
                 if d > last_anim_dist {
                     let diff_dist = f64_to_i32((d - last_anim_dist) / anim_d);
                     let (inc_x, inc_y, inc_z) = (s.inc_x, s.inc_y, s.inc_z);
-                    let Some(trace_anim) = s.dmg.weapon.map(|w| self.weapons[w.index()].get_class().impact_anims().trace_anim) else {
+                    let Some(trace_anim) =
+                        s.dmg.weapon.map(|w| self.weapons[w.index()].get_class().impact_anims().trace_anim)
+                    else {
                         return;
                     };
                     let mut last = last_anim_dist;
@@ -670,7 +684,13 @@ impl Mission {
                     && let Some(w) = s.dmg.weapon
                 {
                     let dmg_range = self.weapons[w.index()].get_class().range_dmg();
-                    self.create_explosion_at(env, Some(ObjRef::Weapon(w)), &s.cur_pos_w, f64::from(dmg_range), s.dmg.dvalue);
+                    self.create_explosion_at(
+                        env,
+                        Some(ObjRef::Weapon(w)),
+                        &s.cur_pos_w,
+                        f64::from(dmg_range),
+                        s.dmg.dvalue,
+                    );
                 }
             }
             ProjectileKind::Flamer { flame } => {
@@ -701,7 +721,11 @@ mod tests {
 
     #[test]
     fn projectile_points_to_target_and_stops_at_range_or_target() {
-        let d = DamageToInflict { origin_loc_w: WorldPoint::new(10, 20, 30), aimed_loc_w: WorldPoint::new(310, 420, 30), ..Default::default() };
+        let d = DamageToInflict {
+            origin_loc_w: WorldPoint::new(10, 20, 30),
+            aimed_loc_w: WorldPoint::new(310, 420, 30),
+            ..Default::default()
+        };
         let s = ProjectileShot::new(&d, 6000, 5120, ProjectileKind::GaussGun { last_anim_dist: 0.0 });
         assert_eq!((s.inc_x, s.inc_y, s.inc_z), (0.6, 0.8, 0.0));
         assert_eq!(s.distance_max, 500.0);
@@ -722,7 +746,12 @@ mod tests {
         let mut m = tiny_mission();
         let w = WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Flamer), -1, &mut counters);
         let wid = m.add_weapon_instance(w);
-        let d = DamageToInflict { weapon: Some(wid), origin_loc_w: WorldPoint::new(100, 100, 0), aimed_loc_w: WorldPoint::new(400, 100, 0), ..Default::default() };
+        let d = DamageToInflict {
+            weapon: Some(wid),
+            origin_loc_w: WorldPoint::new(100, 100, 0),
+            aimed_loc_w: WorldPoint::new(400, 100, 0),
+            ..Default::default()
+        };
         let env = &mut SimEnv { anim_mgr: &anim, counters: &mut counters };
         m.add_flamer_shot(&d, env);
         // 火焰的 sfx 在射擊起點
@@ -754,7 +783,9 @@ mod tests {
                 r.rand();
             }
             let (max_x, max_y, max_z) = ((m.mmax_x - 1) * 256, (m.mmax_y - 1) * 256, (m.mmax_z - 1) * 128);
-            assert!((0..=max_x).contains(&impact.x) && (0..=max_y).contains(&impact.y) && (0..=max_z).contains(&impact.z));
+            assert!(
+                (0..=max_x).contains(&impact.x) && (0..=max_y).contains(&impact.y) && (0..=max_z).contains(&impact.z)
+            );
             if impact != aimed {
                 moved += 1;
             }

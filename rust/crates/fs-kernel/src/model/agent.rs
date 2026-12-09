@@ -115,12 +115,7 @@ impl Agent {
     /// 讀取 id、名字、性別、啟用旗標與生命值。先清空改造與武器。
     ///
     /// 讀到的 id 若不小於 `counters.agent_cnt`，計數器設為 id + 1。
-    pub fn load_from_file(
-        &mut self,
-        infile: &mut PortableFile,
-        v: &FormatVersion,
-        counters: &mut IdCounters,
-    ) -> bool {
+    pub fn load_from_file(&mut self, infile: &mut PortableFile, v: &FormatVersion, counters: &mut IdCounters) -> bool {
         // 這個實例已經有內容時先重設
         self.mods.clear_slots();
         self.destroy_all_weapons();
@@ -158,10 +153,7 @@ mod tests {
         let b = Agent::new("ARNOLD", false, &mut c);
         assert_eq!((a.get_id(), b.get_id()), (1, 2));
         assert_eq!(c.agent_cnt, 3);
-        assert_eq!(
-            (a.get_name(), a.is_male(), a.is_active(), a.is_alive()),
-            ("AFSHAR", true, true, true)
-        );
+        assert_eq!((a.get_name(), a.is_male(), a.is_active(), a.is_alive()), ("AFSHAR", true, true, true));
         assert!(!b.is_male());
     }
 
@@ -171,11 +163,7 @@ mod tests {
         let mut c = IdCounters::default();
         let mut a = Agent::new("BAIRD", true, &mut c);
         assert_eq!(a.weapons.get_inventory_weight(), 0);
-        for t in [
-            WeaponType::Pistol,
-            WeaponType::EnergyShield,
-            WeaponType::Scanner,
-        ] {
+        for t in [WeaponType::Pistol, WeaponType::EnergyShield, WeaponType::Scanner] {
             let w = WeaponInstance::create_instance(&weapon(&ctx, t), -1, &mut c);
             assert!(a.weapons.add_weapon(w));
         }
@@ -203,11 +191,7 @@ mod tests {
         a.set_active(false);
         let legs = Mod::new("LEGS", ModType::Legs, ModVersion::V2, 30000, "d", 34, 38);
         a.mods.add_mod(Some(&legs));
-        a.weapons.add_weapon(WeaponInstance::create_instance(
-            &weapon(&ctx, WeaponType::Uzi),
-            50,
-            &mut c,
-        ));
+        a.weapons.add_weapon(WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Uzi), 50, &mut c));
 
         let bytes = save_bytes(|f| {
             a.save_to_file(f);
@@ -229,12 +213,7 @@ mod tests {
         let mut f = PortableFile::from_bytes(bytes);
         assert!(loaded.load_from_file(&mut f, &FormatVersion::new(1, 3), &mut c));
         assert_eq!(
-            (
-                loaded.get_id(),
-                loaded.get_name(),
-                loaded.is_male(),
-                loaded.is_active()
-            ),
+            (loaded.get_id(), loaded.get_name(), loaded.is_male(), loaded.is_active()),
             (1, "BLACK", false, false)
         );
         // 載入先清掉原有的改造與武器
@@ -272,11 +251,7 @@ mod tests {
             a.save_to_file(f);
         });
         let mut b = Agent::new("", true, &mut c);
-        b.load_from_file(
-            &mut PortableFile::from_bytes(bytes),
-            &FormatVersion::new(1, 3),
-            &mut c,
-        );
+        b.load_from_file(&mut PortableFile::from_bytes(bytes), &FormatVersion::new(1, 3), &mut c);
         assert_eq!(b.get_name(), "ABCDEFGHIJKLM");
     }
 
@@ -293,10 +268,7 @@ mod tests {
         let mut f = PortableFile::from_bytes(data);
         f.set_system_endian();
         assert!(a.load_from_file(&mut f, &FormatVersion::new(1, 0), &mut c));
-        assert_eq!(
-            (a.get_id(), a.get_name(), a.is_male(), a.is_active()),
-            (40, "FIFTEENCHARNAM", true, false)
-        );
+        assert_eq!((a.get_id(), a.get_name(), a.is_male(), a.is_active()), (40, "FIFTEENCHARNAM", true, false));
         assert_eq!(c.agent_cnt, 41);
     }
 }

@@ -50,7 +50,8 @@ impl DirtyList {
             if cur.x <= x && cur.y <= y && (cur.x + cur.width) >= (x + width) && (cur.y + cur.height) >= (y + height) {
                 // 現有矩形包住新矩形，不新增。
                 return;
-            } else if cur.x > x && cur.y > y && (cur.x + cur.width) < (x + width) && (cur.y + cur.height) < (y + height) {
+            } else if cur.x > x && cur.y > y && (cur.x + cur.width) < (x + width) && (cur.y + cur.height) < (y + height)
+            {
                 // 現有矩形被新矩形包住，從清單移除。
                 self.rects.remove(i);
             } else {
@@ -73,7 +74,9 @@ impl DirtyList {
 
     /// 給定矩形是否與清單中任一矩形相交（邊界相接也算）。
     pub fn intersects_list(&self, x: i32, y: i32, width: i32, height: i32) -> bool {
-        self.rects.iter().any(|r| !((x > r.x + r.width) || (x + width < r.x) || (y > r.y + r.height) || (y + height < r.y)))
+        self.rects
+            .iter()
+            .any(|r| !((x > r.x + r.width) || (x + width < r.x) || (y > r.y + r.height) || (y + height < r.y)))
     }
 }
 

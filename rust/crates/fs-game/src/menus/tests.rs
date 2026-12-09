@@ -52,7 +52,14 @@ impl Harness {
         init_profile();
         let mut game = GameState::with_rng(GameRng::with_seed(42));
         assert!(game.ctrl.reset(&app));
-        Harness { res, app, game, sys: HeadlessSystem::new(), canvas: Canvas::new(SCREEN_WIDTH, screen_height()), nav: Navigation::new() }
+        Harness {
+            res,
+            app,
+            game,
+            sys: HeadlessSystem::new(),
+            canvas: Canvas::new(SCREEN_WIDTH, screen_height()),
+            nav: Navigation::new(),
+        }
     }
 
     /// 有原版資料時：選單資源、遊戲動畫與 tile 都從原版讀，音效關閉。沒有設定 `FSR_SYND_DATA` 時為 `None`。
@@ -75,7 +82,14 @@ impl Harness {
     }
 
     pub(super) fn ctx(&mut self) -> MenuCtx<'_, GameState> {
-        MenuCtx { res: &mut self.res, app: &mut self.app, game: &mut self.game, sys: &mut self.sys, canvas: &mut self.canvas, nav: &mut self.nav }
+        MenuCtx {
+            res: &mut self.res,
+            app: &mut self.app,
+            game: &mut self.game,
+            sys: &mut self.sys,
+            canvas: &mut self.canvas,
+            nav: &mut self.nav,
+        }
     }
 
     /// 建立、顯示、跑幾幀、離開，回傳顯示前的結果與畫布上非黑像素的數量。
@@ -101,8 +115,18 @@ pub(super) fn count_painted(c: &Canvas) -> usize {
 }
 
 /// 不含 FLI 的選單。
-const SCREEN_MENUS: [i32; 10] =
-    [MENU_ID_MAIN, MENU_ID_BRIEF, MENU_ID_CONF, MENU_ID_DEBRIEF, MENU_ID_GAMEPLAY, MENU_ID_LOADING, MENU_ID_RESEARCH, MENU_ID_SELECT, MENU_ID_LD_SAVE, MENU_ID_MAP];
+const SCREEN_MENUS: [i32; 10] = [
+    MENU_ID_MAIN,
+    MENU_ID_BRIEF,
+    MENU_ID_CONF,
+    MENU_ID_DEBRIEF,
+    MENU_ID_GAMEPLAY,
+    MENU_ID_LOADING,
+    MENU_ID_RESEARCH,
+    MENU_ID_SELECT,
+    MENU_ID_LD_SAVE,
+    MENU_ID_MAP,
+];
 
 #[test]
 fn factory_creates_every_id() {
@@ -127,7 +151,16 @@ fn show_and_leave_animations() {
     assert_eq!(f.get_leave_animation(MENU_ID_MAP), "mmapout.dat");
     assert!(!f.has_show_animation(MENU_ID_LOADING));
     assert!(!f.has_leave_animation(MENU_ID_FLI_INTRO));
-    for id in [MENU_ID_MAIN, MENU_ID_BRIEF, MENU_ID_CONF, MENU_ID_DEBRIEF, MENU_ID_RESEARCH, MENU_ID_SELECT, MENU_ID_LD_SAVE, MENU_ID_MAP] {
+    for id in [
+        MENU_ID_MAIN,
+        MENU_ID_BRIEF,
+        MENU_ID_CONF,
+        MENU_ID_DEBRIEF,
+        MENU_ID_RESEARCH,
+        MENU_ID_SELECT,
+        MENU_ID_LD_SAVE,
+        MENU_ID_MAP,
+    ] {
         assert!(f.has_show_animation(id) && f.has_leave_animation(id), "選單 {id}");
     }
 }
@@ -184,7 +217,11 @@ fn loading_gameplay_debrief_with_original_data() {
     }
     save_preview(ctx.canvas, "flow-gameplay");
     // Esc 放棄任務
-    fs_engine::menus::menu::key_event(menu.as_mut(), &mut ctx, fs_engine::io::keys::Key::code(fs_engine::io::keys::KeyCode::Escape));
+    fs_engine::menus::menu::key_event(
+        menu.as_mut(),
+        &mut ctx,
+        fs_engine::io::keys::Key::code(fs_engine::io::keys::KeyCode::Escape),
+    );
     assert_eq!(ctx.nav.next_menu_id(), MENU_ID_FLI_MISSION_ABORTED);
     fs_engine::menus::menu::leave(menu.as_mut(), &mut ctx);
 

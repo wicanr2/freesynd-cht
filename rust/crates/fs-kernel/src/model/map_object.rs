@@ -534,7 +534,13 @@ impl MapObjectBase {
     }
 
     /// 對應 `playAnimation(id, startFrame = 0, newMaxPlayTime = 0)`。
-    pub fn play_animation(&mut self, anim_mgr: &AnimationManager, map_object_animation_id: u16, start_frame: u8, new_max_play_time: u32) -> bool {
+    pub fn play_animation(
+        &mut self,
+        anim_mgr: &AnimationManager,
+        map_object_animation_id: u16,
+        start_frame: u8,
+        new_max_play_time: u32,
+    ) -> bool {
         self.anim.play(anim_mgr, map_object_animation_id, start_frame, new_max_play_time)
     }
 
@@ -773,7 +779,9 @@ mod tests {
     #[test]
     fn discrete_direction_sectors() {
         let mut b = MapObjectBase::new(1, ObjectNature::Ped);
-        for (dir, expected8, expected4) in [(0, 0, 0), (15, 0, 0), (16, 1, 0), (250, 0, 0), (64, 2, 1), (128, 4, 2), (200, 6, 3)] {
+        for (dir, expected8, expected4) in
+            [(0, 0, 0), (15, 0, 0), (16, 1, 0), (250, 0, 0), (64, 2, 1), (128, 4, 2), (200, 6, 3)]
+        {
             b.set_direction(dir);
             assert_eq!(b.get_discrete_direction(8), expected8, "dir {dir}");
             assert_eq!(b.get_discrete_direction(4), expected4, "dir {dir}");

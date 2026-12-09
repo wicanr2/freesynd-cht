@@ -22,14 +22,8 @@ pub enum ModType {
 
 impl ModType {
     /// 六種有效的改造類型，順序同 `ModManager::reset` 的 `types[]`。
-    pub const ALL: [ModType; 6] = [
-        ModType::Legs,
-        ModType::Arms,
-        ModType::Chest,
-        ModType::Heart,
-        ModType::Eyes,
-        ModType::Brain,
-    ];
+    pub const ALL: [ModType; 6] =
+        [ModType::Legs, ModType::Arms, ModType::Chest, ModType::Heart, ModType::Eyes, ModType::Brain];
 
     /// 對應各 `loadFromFile` 的 `switch (type)`：0 到 5 轉成對應類型，其餘為 `Unknown`。
     pub fn from_i32(v: i32) -> ModType {

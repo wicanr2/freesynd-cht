@@ -77,7 +77,10 @@ pub enum ZoneKind {
     /// Option、ToggleAction、圖示鈕。
     Button,
     /// ListBox、TeamListBox、存檔格。`pitch` 是行距（畫布像素）。
-    List { pitch: u8, rows: u8 },
+    List {
+        pitch: u8,
+        rows: u8,
+    },
     TextField,
     /// 選單自行判定的區域，例如領地圖、簡報小地圖。
     Raw,
@@ -87,7 +90,10 @@ pub enum ZoneKind {
     /// 戰場與隊伍選擇的幹員格，0 到 3。
     AgentSlot(u8),
     /// `ipa`：0 腎上腺素、1 感知、2 智力。
-    IpaBar { agent: u8, ipa: u8 },
+    IpaBar {
+        agent: u8,
+        ipa: u8,
+    },
     SelectAll,
     /// 0 到 7。
     WeaponCell(u8),

@@ -133,13 +133,7 @@ fn key(patch: u8, bank: u8) -> u16 {
 }
 
 fn operator(d: &[u8]) -> OperatorParams {
-    OperatorParams {
-        avekm: d[0],
-        ksl_tl: d[1],
-        attack_decay: d[2],
-        sustain_release: d[3],
-        wave: d[4],
-    }
+    OperatorParams { avekm: d[0], ksl_tl: d[1], attack_decay: d[2], sustain_release: d[3], wave: d[4] }
 }
 
 impl Bank {
@@ -172,10 +166,7 @@ impl Bank {
         for (patch, bank, offset) in heads {
             let off = offset as usize;
             let Some(len_bytes) = data.get(off..off + 2) else {
-                return Err(BankError::OffsetOutOfRange {
-                    offset,
-                    len: data.len(),
-                });
+                return Err(BankError::OffsetOutOfRange { offset, len: data.len() });
             };
             let length = usize::from(u16::from_le_bytes([len_bytes[0], len_bytes[1]]));
             let supported = match mode {
@@ -205,11 +196,7 @@ impl Bank {
         if timbres.is_empty() {
             return Err(BankError::Empty);
         }
-        Ok(Bank {
-            mode,
-            timbres,
-            skipped,
-        })
+        Ok(Bank { mode, timbres, skipped })
     }
 
     /// 晶片模式。
@@ -234,10 +221,7 @@ impl Bank {
 
     /// 旋律音色數（bank 不是 127）。
     pub fn melodic_count(&self) -> usize {
-        self.timbres
-            .keys()
-            .filter(|k| (**k >> 8) as u8 != PERCUSSION_BANK)
-            .count()
+        self.timbres.keys().filter(|k| (**k >> 8) as u8 != PERCUSSION_BANK).count()
     }
 
     /// 打擊樂音色數（bank 127）。
@@ -257,9 +241,7 @@ impl Bank {
 
     /// 依序走訪 `(patch, bank, 音色)`，順序為 bank 升冪再 patch 升冪。
     pub fn iter(&self) -> impl Iterator<Item = (u8, u8, &Timbre)> {
-        self.timbres
-            .iter()
-            .map(|(k, t)| (*k as u8, (*k >> 8) as u8, t))
+        self.timbres.iter().map(|(k, t)| (*k as u8, (*k >> 8) as u8, t))
     }
 }
 
@@ -295,9 +277,7 @@ pub(crate) mod tests {
     pub(crate) fn timbre4(transpose: u8) -> Vec<u8> {
         let mut v = timbre2(transpose, 0);
         v[0] = 25;
-        v.extend_from_slice(&[
-            0x01, 0x20, 0xA0, 0x44, 0x02, 0x00, 0x22, 0x08, 0xB0, 0x66, 0x03,
-        ]);
+        v.extend_from_slice(&[0x01, 0x20, 0xA0, 0x44, 0x02, 0x00, 0x22, 0x08, 0xB0, 0x66, 0x03]);
         v
     }
 
@@ -331,11 +311,7 @@ pub(crate) mod tests {
 
     #[test]
     fn four_op_only_in_opl3_mode() {
-        let gtl = build_gtl(&[
-            (0, 0, timbre2(0, 0)),
-            (1, 0, timbre4(0)),
-            (2, 1, vec![9, 0, 1, 2, 3, 4, 5, 6, 7]),
-        ]);
+        let gtl = build_gtl(&[(0, 0, timbre2(0, 0)), (1, 0, timbre4(0)), (2, 1, vec![9, 0, 1, 2, 3, 4, 5, 6, 7])]);
         let b3 = Bank::parse(&gtl, ChipMode::Opl3).unwrap();
         assert_eq!(b3.len(), 2);
         assert_eq!(b3.four_op_count(), 1);
@@ -350,15 +326,9 @@ pub(crate) mod tests {
 
     #[test]
     fn rejects_malformed() {
-        assert_eq!(
-            Bank::parse(&[], ChipMode::Opl3),
-            Err(BankError::BadHeader { offset: 0 })
-        );
+        assert_eq!(Bank::parse(&[], ChipMode::Opl3), Err(BankError::BadHeader { offset: 0 }));
         // 沒有結尾標記
-        assert!(matches!(
-            Bank::parse(&[0, 0, 0, 0, 0, 0], ChipMode::Opl3),
-            Err(BankError::BadHeader { .. })
-        ));
+        assert!(matches!(Bank::parse(&[0, 0, 0, 0, 0, 0], ChipMode::Opl3), Err(BankError::BadHeader { .. })));
         // 位移超出
         assert!(matches!(
             Bank::parse(&[0, 0, 100, 0, 0, 0, 0xFF, 0xFF], ChipMode::Opl3),
@@ -374,9 +344,6 @@ pub(crate) mod tests {
             Err(BankError::BadPatch { patch: 200 })
         ));
         // 空
-        assert_eq!(
-            Bank::parse(&[0xFF, 0xFF], ChipMode::Opl3),
-            Err(BankError::Empty)
-        );
+        assert_eq!(Bank::parse(&[0xFF, 0xFF], ChipMode::Opl3), Err(BankError::Empty));
     }
 }

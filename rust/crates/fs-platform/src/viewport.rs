@@ -25,18 +25,21 @@ pub struct Layout {
 ///
 /// - `native`：戰場模式（`setNativeAspectRatio(true)`）。
 /// - `scale_factor`：對應 `g_Ctx.getScaleFactor()`，0 或負數表示自動。
-pub fn calculate(win_w: i32, win_h: i32, profile: DisplayProfile, native: bool, scale_factor: i32, fullscreen: bool) -> Layout {
+pub fn calculate(
+    win_w: i32,
+    win_h: i32,
+    profile: DisplayProfile,
+    native: bool,
+    scale_factor: i32,
+    fullscreen: bool,
+) -> Layout {
     let win_w = win_w.max(1);
     let win_h = win_h.max(1);
     let screen_h = profile.screen_height();
     if native {
         let mut n = scale_factor;
         if n <= 0 {
-            n = if fullscreen {
-                (win_w / (SCREEN_WIDTH * 3 / 2)).min(win_h / (screen_h * 3 / 2))
-            } else {
-                2
-            };
+            n = if fullscreen { (win_w / (SCREEN_WIDTH * 3 / 2)).min(win_h / (screen_h * 3 / 2)) } else { 2 };
         }
         if n < 1 {
             n = 1;

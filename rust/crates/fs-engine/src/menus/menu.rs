@@ -24,7 +24,9 @@ use crate::menus::audio::MenuAudio;
 use crate::menus::fli_menu::FliMenu;
 use crate::menus::menu_manager::MenuResources;
 use crate::menus::navigation::Navigation;
-use crate::menus::widget::{ActionWidget, ListBox, MenuText, OptionWidget, TeamListBox, TextField, ToggleAction, UiEnv, WidgetId};
+use crate::menus::widget::{
+    ActionWidget, ListBox, MenuText, OptionWidget, TeamListBox, TextField, ToggleAction, UiEnv, WidgetId,
+};
 use crate::system::System;
 
 /// 不指向任何選單，對應 `Menu::kMenuIdNoMenu`。
@@ -221,7 +223,15 @@ impl MenuBase {
     }
 
     /// 靜態文字，寬度隨文字。`text` 以 `#` 開頭時取語言檔字串。對應 `addStatic(x, y, text, size, highlighted)`。
-    pub fn add_static(&mut self, env: &UiEnv, x: i32, y: i32, text: &str, size: FontSize, highlighted: bool) -> WidgetId {
+    pub fn add_static(
+        &mut self,
+        env: &UiEnv,
+        x: i32,
+        y: i32,
+        text: &str,
+        size: FontSize,
+        highlighted: bool,
+    ) -> WidgetId {
         let y = map_y(y);
         let id = self.next_widget_id();
         self.statics.push(MenuText::new(env, id, x, y, text, size, highlighted, true));
@@ -229,7 +239,16 @@ impl MenuBase {
     }
 
     /// 固定寬度、置中的靜態文字。對應 `addStatic(x, y, width, text, size, highlighted)`。
-    pub fn add_static_width(&mut self, env: &UiEnv, x: i32, y: i32, width: i32, text: &str, size: FontSize, highlighted: bool) -> WidgetId {
+    pub fn add_static_width(
+        &mut self,
+        env: &UiEnv,
+        x: i32,
+        y: i32,
+        width: i32,
+        text: &str,
+        size: FontSize,
+        highlighted: bool,
+    ) -> WidgetId {
         let y = map_y(y);
         let id = self.next_widget_id();
         self.statics.push(MenuText::with_width(env, id, x, y, width, text, size, highlighted, true, true));
@@ -238,7 +257,17 @@ impl MenuBase {
 
     /// 按鈕，可見、文字置中、沒有圖示。對應 `addOption(x, y, width, height, text, size, to)`；
     /// `to` 為 [`MENU_ID_NO_MENU`] 時按下不切換選單。
-    pub fn add_option(&mut self, env: &UiEnv, x: i32, y: i32, width: i32, height: i32, text: &str, size: FontSize, to: i32) -> WidgetId {
+    pub fn add_option(
+        &mut self,
+        env: &UiEnv,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        text: &str,
+        size: FontSize,
+        to: i32,
+    ) -> WidgetId {
         self.add_option_ex(env, x, y, width, height, text, size, to, true, true, 0, 0)
     }
 
@@ -262,7 +291,22 @@ impl MenuBase {
         let y = map_y(y);
         let id = self.next_widget_id();
         let text_id = self.next_widget_id();
-        let option = OptionWidget::new(env, id, text_id, x, y, width, height, text, size, to, visible, centered, dark_widget, light_widget);
+        let option = OptionWidget::new(
+            env,
+            id,
+            text_id,
+            x,
+            y,
+            width,
+            height,
+            text,
+            size,
+            to,
+            visible,
+            centered,
+            dark_widget,
+            light_widget,
+        );
         if option.is_hot_key_defined() {
             // 標籤已經帶快速鍵
             self.register_hot_key(option.hot_key_code(), id);
@@ -272,24 +316,57 @@ impl MenuBase {
     }
 
     /// 只有圖示沒有文字的按鈕，大小取暗色圖示放大兩倍。對應 `addImageOption`。
-    pub fn add_image_option(&mut self, env: &UiEnv, x: i32, y: i32, dark_widget: i32, light_widget: i32, visible: bool) -> WidgetId {
+    pub fn add_image_option(
+        &mut self,
+        env: &UiEnv,
+        x: i32,
+        y: i32,
+        dark_widget: i32,
+        light_widget: i32,
+        visible: bool,
+    ) -> WidgetId {
         let y = map_y(y);
         // C++ 對不存在的 sprite 取值會當機；Rust 版寬高記為 0。
         let (w, h) = env.res.menu_sprites().sprite(dark_widget).map_or((0, 0), |s| (s.width() * 2, s.height() * 2));
         let id = self.next_widget_id();
         let text_id = self.next_widget_id();
-        let option =
-            OptionWidget::new(env, id, text_id, x, y, w, h, "", FontSize::Size1, MENU_ID_NO_MENU, visible, true, dark_widget, light_widget);
+        let option = OptionWidget::new(
+            env,
+            id,
+            text_id,
+            x,
+            y,
+            w,
+            h,
+            "",
+            FontSize::Size1,
+            MENU_ID_NO_MENU,
+            visible,
+            true,
+            dark_widget,
+            light_widget,
+        );
         self.actions.push(ActionWidget::Option(option));
         id
     }
 
     /// 切換鈕，加入本選單的群組。對應 `addToggleAction`。
-    pub fn add_toggle_action(&mut self, env: &UiEnv, x: i32, y: i32, width: i32, height: i32, text: &str, size: FontSize, selected: bool) -> WidgetId {
+    pub fn add_toggle_action(
+        &mut self,
+        env: &UiEnv,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        text: &str,
+        size: FontSize,
+        selected: bool,
+    ) -> WidgetId {
         let y = map_y(y);
         let id = self.next_widget_id();
         let text_id = self.next_widget_id();
-        self.actions.push(ActionWidget::Toggle(ToggleAction::new(env, id, text_id, x, y, width, height, text, size, selected)));
+        self.actions
+            .push(ActionWidget::Toggle(ToggleAction::new(env, id, text_id, x, y, width, height, text, size, selected)));
         self.group.push(id);
         id
     }
@@ -303,11 +380,29 @@ impl MenuBase {
     }
 
     /// 隊伍清單，字型 SIZE_1。對應 `addTeamListBox`。
-    pub fn add_team_list_box(&mut self, env: &UiEnv, x: i32, y: i32, width: i32, height: i32, visible: bool) -> WidgetId {
+    pub fn add_team_list_box(
+        &mut self,
+        env: &UiEnv,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        visible: bool,
+    ) -> WidgetId {
         let y = map_y(y);
         let id = self.next_widget_id();
         let title_id = self.next_widget_id();
-        self.actions.push(ActionWidget::TeamListBox(TeamListBox::new(env, id, title_id, x, y, width, height, FontSize::Size1, visible)));
+        self.actions.push(ActionWidget::TeamListBox(TeamListBox::new(
+            env,
+            id,
+            title_id,
+            x,
+            y,
+            width,
+            height,
+            FontSize::Size1,
+            visible,
+        )));
         id
     }
 
@@ -327,7 +422,19 @@ impl MenuBase {
         let y = map_y(y);
         let id = self.next_widget_id();
         let text_id = self.next_widget_id();
-        self.actions.push(ActionWidget::TextField(TextField::new(env, id, text_id, x, y, width, height, size, max_size, display_empty, visible)));
+        self.actions.push(ActionWidget::TextField(TextField::new(
+            env,
+            id,
+            text_id,
+            x,
+            y,
+            width,
+            height,
+            size,
+            max_size,
+            display_empty,
+            visible,
+        )));
         id
     }
 

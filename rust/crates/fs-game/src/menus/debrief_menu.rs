@@ -189,10 +189,20 @@ impl DebriefMenu {
 
         // C++ 以 %i 印 size_t
         self.set_static_formated(ctx, self.txt_used_id, "%i", &[FormatArg::Int(stats.nb_agents() as i64)]);
-        self.set_static_formated(ctx, self.txt_agent_captured_id, "%i", &[FormatArg::Int(stats.nb_agent_captured() as i64)]);
+        self.set_static_formated(
+            ctx,
+            self.txt_agent_captured_id,
+            "%i",
+            &[FormatArg::Int(stats.nb_agent_captured() as i64)],
+        );
 
         let (days, hours) = ctx.game.ctrl.session().current_time().get_day_hour_from_period(stats.mission_duration());
-        self.set_static_formated(ctx, self.txt_time_id, "#DEBRIEF_TIME_FORMAT", &[FormatArg::from(hours), FormatArg::from(days)]);
+        self.set_static_formated(
+            ctx,
+            self.txt_time_id,
+            "#DEBRIEF_TIME_FORMAT",
+            &[FormatArg::from(hours), FormatArg::from(days)],
+        );
 
         self.set_static_formated(ctx, self.txt_agent_killed_id, "%i", &[FormatArg::from(stats.enemy_killed())]);
         self.set_static_formated(ctx, self.txt_crim_killed_id, "%i", &[FormatArg::from(stats.criminal_killed())]);

@@ -102,11 +102,7 @@ pub fn screen_height() -> i32 {
 /// Classic 設定檔下為恆等映射。
 pub fn map_y(y: i32) -> i32 {
     let h = screen_height();
-    if h == LEGACY_SCREEN_HEIGHT {
-        y
-    } else {
-        y * h / LEGACY_SCREEN_HEIGHT
-    }
+    if h == LEGACY_SCREEN_HEIGHT { y } else { y * h / LEGACY_SCREEN_HEIGHT }
 }
 
 /// 顏色，對應 C++ `FSColor`。

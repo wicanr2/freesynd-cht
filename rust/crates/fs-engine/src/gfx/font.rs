@@ -182,7 +182,12 @@ impl Font {
     /// `offset` 是字型在 sprite 集中的第一個 sprite，`base` 是它對應的第一個字元，`valid_chars` 是可顯示的字元範圍。
     ///
     /// 預設寬高取 `A` 的 sprite；sprite 集裡找不到時回傳 `InitializationFailed`（C++ 對空指標取值）。
-    pub fn new(sprites: &SpriteManager, offset: i32, base: u8, valid_chars: &str) -> Result<Font, InitializationFailed> {
+    pub fn new(
+        sprites: &SpriteManager,
+        offset: i32,
+        base: u8,
+        valid_chars: &str,
+    ) -> Result<Font, InitializationFailed> {
         let mut f = Font {
             offset: offset - base as i32,
             range: FontRange::new(valid_chars),
@@ -252,7 +257,16 @@ impl Font {
     ///
     /// 換行符把游標移回起始 x，並下移 `text_height(true) - sc`：C++ 呼叫 `textHeight()` 時用預設引數
     /// `x2 = true`，不管 `x2` 參數是什麼，照搬。
-    pub fn draw_text(&self, canvas: &mut Canvas, sprites: &SpriteManager, cjk: Option<&SpriteManager>, x: i32, y: i32, text: &str, x2: bool) {
+    pub fn draw_text(
+        &self,
+        canvas: &mut Canvas,
+        sprites: &SpriteManager,
+        cjk: Option<&SpriteManager>,
+        x: i32,
+        y: i32,
+        text: &str,
+        x2: bool,
+    ) {
         let sc = if x2 { 2 } else { 1 };
         let ox = x;
         let (mut x, mut y) = (x, y);
@@ -305,7 +319,14 @@ impl Font {
     }
 
     /// 同 [`text_width`](Self::text_width)，CJK 字形另以 `cjk_x2` 決定是否放大。C++ 沒有這個分別（Rust 版新增）。
-    pub fn text_width_scaled(&self, sprites: &SpriteManager, cjk: Option<&SpriteManager>, text: &str, x2: bool, cjk_x2: bool) -> i32 {
+    pub fn text_width_scaled(
+        &self,
+        sprites: &SpriteManager,
+        cjk: Option<&SpriteManager>,
+        text: &str,
+        x2: bool,
+        cjk_x2: bool,
+    ) -> i32 {
         let sc = if x2 { 2 } else { 1 };
         let csc = if cjk_x2 { 2 } else { 1 };
         let mut x = 0;
@@ -387,12 +408,26 @@ fn menu_style_y_offset(font: &Font, code_point: u32, sc: i32, sprite: &Sprite, u
 
 impl MenuFont {
     /// `dark_offset` 與 `light_offset` 是暗、亮兩組 sprite 的起點。
-    pub fn new(sprites: &SpriteManager, dark_offset: i32, light_offset: i32, base: u8, valid_chars: &str) -> Result<MenuFont, InitializationFailed> {
-        Ok(MenuFont { font: Font::new(sprites, dark_offset, base, valid_chars)?, light_offset: light_offset - base as i32 })
+    pub fn new(
+        sprites: &SpriteManager,
+        dark_offset: i32,
+        light_offset: i32,
+        base: u8,
+        valid_chars: &str,
+    ) -> Result<MenuFont, InitializationFailed> {
+        Ok(MenuFont {
+            font: Font::new(sprites, dark_offset, base, valid_chars)?,
+            light_offset: light_offset - base as i32,
+        })
     }
 
     /// 取得碼位對應的 sprite，`highlighted` 選亮或暗那組。
-    fn get_sprite_for_codepoint_hl(&self, sprites: &SpriteManager, code_point: u32, highlighted: bool) -> Option<Sprite> {
+    fn get_sprite_for_codepoint_hl(
+        &self,
+        sprites: &SpriteManager,
+        code_point: u32,
+        highlighted: bool,
+    ) -> Option<Sprite> {
         let char_cp437 = unicode_to_cp437(code_point)?;
         let off = if highlighted { self.light_offset } else { self.font.offset };
 
@@ -407,7 +442,17 @@ impl MenuFont {
     /// 畫 UTF-8 文字。`highlighted` 為真時用亮色那組，`x2` 為真時放大 2 倍。
     ///
     /// CJK 字形只有一種，沒有暗亮之分（亮暗由選單的選取列底色表達）。
-    pub fn draw_text(&self, canvas: &mut Canvas, sprites: &SpriteManager, cjk: Option<&SpriteManager>, x: i32, y: i32, text: &str, highlighted: bool, x2: bool) {
+    pub fn draw_text(
+        &self,
+        canvas: &mut Canvas,
+        sprites: &SpriteManager,
+        cjk: Option<&SpriteManager>,
+        x: i32,
+        y: i32,
+        text: &str,
+        highlighted: bool,
+        x2: bool,
+    ) {
         self.draw_text_scaled(canvas, sprites, cjk, x, y, text, highlighted, x2, x2);
     }
 
@@ -558,14 +603,28 @@ impl std::ops::DerefMut for GameFont {
 }
 
 impl GameFont {
-    pub fn new(sprites: &SpriteManager, offset: i32, base: u8, valid_chars: &str) -> Result<GameFont, InitializationFailed> {
+    pub fn new(
+        sprites: &SpriteManager,
+        offset: i32,
+        base: u8,
+        valid_chars: &str,
+    ) -> Result<GameFont, InitializationFailed> {
         Ok(GameFont { font: Font::new(sprites, offset, base, valid_chars)? })
     }
 
     /// 在 `(x, y)` 畫文字，顏色為 `to_color`。
     ///
     /// 畫完把 CJK 圖集的色彩調變還原成白色（C++ 不還原，見模組說明）。
-    pub fn draw_text(&self, canvas: &mut Canvas, sprites: &mut SpriteManager, mut cjk: Option<&mut SpriteManager>, x: i32, y: i32, text: &str, to_color: Color) {
+    pub fn draw_text(
+        &self,
+        canvas: &mut Canvas,
+        sprites: &mut SpriteManager,
+        mut cjk: Option<&mut SpriteManager>,
+        x: i32,
+        y: i32,
+        text: &str,
+        to_color: Color,
+    ) {
         let sc = 1;
         let ox = x;
         let (mut x, mut y) = (x, y);
@@ -908,7 +967,11 @@ mod tests {
         let mut c = Canvas::new(40, 20);
         mf.draw_text_tinted(&mut c, &mut m, Some(&mut atlas), 0, 0, "A", grey, false);
         let base = pixel_color(&m, 15);
-        let want = Color::rgb((base.r as u32 * 104 / 255) as u8, (base.g as u32 * 124 / 255) as u8, (base.b as u32 * 104 / 255) as u8);
+        let want = Color::rgb(
+            (base.r as u32 * 104 / 255) as u8,
+            (base.g as u32 * 124 / 255) as u8,
+            (base.b as u32 * 104 / 255) as u8,
+        );
         assert_eq!(c.get(0, 0), Some(want));
         let mut c = Canvas::new(40, 20);
         mf.draw_text(&mut c, &m, None, 0, 0, "A", true, false);

@@ -97,10 +97,7 @@ pub fn parse_voc(file: &[u8]) -> Result<VocSample, VocError> {
     if file.len() < SIGNATURE.len() + 2 || &file[..SIGNATURE.len()] != SIGNATURE {
         return Err(VocError::NotVoc);
     }
-    let mut r = Reader {
-        buf: file,
-        pos: SIGNATURE.len(),
-    };
+    let mut r = Reader { buf: file, pos: SIGNATURE.len() };
     let data_block_ofs = usize::from(r.u16().ok_or(VocError::Truncated)?);
     if data_block_ofs > file.len() {
         return Err(VocError::Truncated);
@@ -171,10 +168,8 @@ pub fn parse_voc(file: &[u8]) -> Result<VocSample, VocError> {
             8 => {
                 // 擴充區塊：後面的資料區塊沿用這裡的取樣率。
                 has_extended = true;
-                let new_rate = u16::from_le_bytes([
-                    r.u8().ok_or(VocError::Truncated)?,
-                    r.u8().ok_or(VocError::Truncated)?,
-                ]);
+                let new_rate =
+                    u16::from_le_bytes([r.u8().ok_or(VocError::Truncated)?, r.u8().ok_or(VocError::Truncated)?]);
                 if new_rate == 0 {
                     return Err(VocError::RateIsZero);
                 }
@@ -200,11 +195,7 @@ pub fn parse_voc(file: &[u8]) -> Result<VocSample, VocError> {
     if !got_data || freq == 0 {
         return Err(VocError::NoData);
     }
-    Ok(VocSample {
-        rate: freq,
-        channels,
-        data: out,
-    })
+    Ok(VocSample { rate: freq, channels, data: out })
 }
 
 #[cfg(test)]
@@ -223,11 +214,7 @@ pub(crate) mod tests {
     fn block(kind: u8, body: &[u8]) -> Vec<u8> {
         let mut v = vec![kind];
         let n = body.len();
-        v.extend_from_slice(&[
-            (n & 0xff) as u8,
-            ((n >> 8) & 0xff) as u8,
-            ((n >> 16) & 0xff) as u8,
-        ]);
+        v.extend_from_slice(&[(n & 0xff) as u8, ((n >> 8) & 0xff) as u8, ((n >> 16) & 0xff) as u8]);
         v.extend_from_slice(body);
         v
     }

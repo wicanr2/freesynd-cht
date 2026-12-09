@@ -180,7 +180,13 @@ impl FontManager {
         intro_sprites: Option<SpriteManager>,
     ) -> Result<(), InitializationFailed> {
         // 有效字元：' , - / A-Z 反斜線(0x5c) ` 0x80-DCS
-        let size4 = MenuFont::new(menu_sprites, 1076, 939, b'A', "0x27,0x2c-0x2f,0x41-0x5a,0x5c,0x60,0x80-0x90,0x93-0x9a,0xa0-0xa7")?;
+        let size4 = MenuFont::new(
+            menu_sprites,
+            1076,
+            939,
+            b'A',
+            "0x27,0x2c-0x2f,0x41-0x5a,0x5c,0x60,0x80-0x90,0x93-0x9a,0xa0-0xa7",
+        )?;
         let size3 = MenuFont::new(menu_sprites, 802, 665, b'A', "0x21-0x5a,0x80-0x90,0x93-0x9a,0xa0-0xa8")?;
         let size2 = MenuFont::new(menu_sprites, 528, 391, b'A', "0x21-0x60,0x80-0xa8")?;
         let size1 = MenuFont::new(menu_sprites, 254, 117, b'A', "0x21-0x60,0x80-0xa8")?;
@@ -411,7 +417,14 @@ impl FontManager {
     }
 
     /// 同 [`menu_text_width`](Self::menu_text_width)，CJK 字形另以 `cjk_x2` 決定是否放大（Rust 版新增）。
-    pub fn menu_text_width_scaled(&self, menu_sprites: &SpriteManager, size: FontSize, text: &str, x2: bool, cjk_x2: bool) -> i32 {
+    pub fn menu_text_width_scaled(
+        &self,
+        menu_sprites: &SpriteManager,
+        size: FontSize,
+        text: &str,
+        x2: bool,
+        cjk_x2: bool,
+    ) -> i32 {
         let Some(font) = self.menu_font(size) else { return 0 };
         let cjk = font.cjk_atlas().and_then(|id| self.cjk_atlas(id));
         font.text_width_scaled(menu_sprites, cjk, text, x2, cjk_x2)
@@ -419,7 +432,9 @@ impl FontManager {
 
     /// 以戰場字型畫文字，顏色為 `to_color`。色彩調變畫完不還原（見 [`crate::gfx::font`]）。
     pub fn draw_game_text(&mut self, canvas: &mut Canvas, x: i32, y: i32, text: &str, to_color: Color) -> bool {
-        let (Some(font), Some(sprites)) = (self.game_font.as_ref(), self.game_font_sprites.as_mut()) else { return false };
+        let (Some(font), Some(sprites)) = (self.game_font.as_ref(), self.game_font_sprites.as_mut()) else {
+            return false;
+        };
         let cjk = match font.cjk_atlas() {
             Some(CjkAtlasId::Px16) => self.cjk_sprites.as_mut(),
             Some(CjkAtlasId::Px12) => self.cjk_sprites12.as_mut(),
@@ -438,7 +453,9 @@ impl FontManager {
 
     /// 以 intro 字型畫文字。字型尚未載入時回傳 `false`。
     pub fn draw_intro_text(&self, canvas: &mut Canvas, x: i32, y: i32, text: &str, x2: bool) -> bool {
-        let (Some(font), Some(sprites)) = (self.intro_font.as_ref(), self.intro_font_sprites.as_ref()) else { return false };
+        let (Some(font), Some(sprites)) = (self.intro_font.as_ref(), self.intro_font_sprites.as_ref()) else {
+            return false;
+        };
         let cjk = font.cjk_atlas().and_then(|id| self.cjk_atlas(id));
         font.draw_text(canvas, sprites, cjk, x, y, text, x2);
         true
@@ -446,7 +463,9 @@ impl FontManager {
 
     /// intro 字型的文字寬度。字型尚未載入時為 0。
     pub fn intro_text_width(&self, text: &str, x2: bool) -> i32 {
-        let (Some(font), Some(sprites)) = (self.intro_font.as_ref(), self.intro_font_sprites.as_ref()) else { return 0 };
+        let (Some(font), Some(sprites)) = (self.intro_font.as_ref(), self.intro_font_sprites.as_ref()) else {
+            return 0;
+        };
         let cjk = font.cjk_atlas().and_then(|id| self.cjk_atlas(id));
         font.text_width(sprites, cjk, text, x2)
     }
@@ -760,7 +779,10 @@ mod tests {
         assert!(fm.load_cjk_font(asset("chinese-16.fnt"), &missing, &pal));
         // 小字型改用 16 像素字形：寬度 16
         assert_eq!(fm.menu_text_width(&menu, FontSize::Size1, "中", false), 16);
-        assert_eq!(fm.cjk_atlas(CjkAtlasId::Px12).unwrap().sprite_count(), fm.cjk_atlas(CjkAtlasId::Px16).unwrap().sprite_count());
+        assert_eq!(
+            fm.cjk_atlas(CjkAtlasId::Px12).unwrap().sprite_count(),
+            fm.cjk_atlas(CjkAtlasId::Px16).unwrap().sprite_count()
+        );
         // 16 像素包缺失：失敗，不動任何東西
         let (mut fm, _, pal) = synthetic_fonts(false);
         assert!(!fm.load_cjk_font(&missing, asset("chinese-12.fnt"), &pal));

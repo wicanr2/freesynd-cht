@@ -39,10 +39,7 @@ pub(crate) type TestSong = (Vec<(u8, u8)>, Vec<u8>);
 
 /// `FORM XDIR` 加 `CAT XMID`，每首曲子由 [`TestSong`] 給定。
 pub(crate) fn build_xmi(songs: &[TestSong]) -> Vec<u8> {
-    let mut out = iff_form(
-        b"XDIR",
-        &iff_chunk(b"INFO", &(songs.len() as u16).to_le_bytes()),
-    );
+    let mut out = iff_form(b"XDIR", &iff_chunk(b"INFO", &(songs.len() as u16).to_le_bytes()));
     let mut cat_body = b"XMID".to_vec();
     for (timb, evnt) in songs {
         let mut body = Vec::new();
@@ -89,11 +86,7 @@ fn timbre2(transpose: u8, seed: u8) -> Vec<u8> {
 
 /// 合成音色庫：三個 2-op 旋律音色。
 pub(crate) fn synthetic_gtl() -> Vec<u8> {
-    build_gtl(&[
-        (0, 0, timbre2(0, 1)),
-        (1, 0, timbre2(0, 0)),
-        (2, 0, timbre2(0, 0)),
-    ])
+    build_gtl(&[(0, 0, timbre2(0, 1)), (1, 0, timbre2(0, 0)), (2, 0, timbre2(0, 0))])
 }
 
 /// 合成 XMI：兩首。第 0 首 1 秒（C4 持續 0.5 秒），第 1 首約 0.083 秒。
@@ -121,12 +114,7 @@ pub(crate) fn temp_dir(name: &str) -> PathBuf {
 // ---- WAV 輸出（供 #[ignore] 的聽測使用） ----
 
 /// 寫 16 位元交錯 PCM 的 WAV。`samples` 範圍 -1.0 到 1.0。
-pub(crate) fn write_wav(
-    path: &Path,
-    rate: u32,
-    channels: u16,
-    samples: &[f32],
-) -> std::io::Result<()> {
+pub(crate) fn write_wav(path: &Path, rate: u32, channels: u16, samples: &[f32]) -> std::io::Result<()> {
     let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
     let data_len = (samples.len() * 2) as u32;
     f.write_all(b"RIFF")?;
@@ -176,10 +164,7 @@ impl FakeAudio {
     pub fn new(initialized: bool) -> FakeAudio {
         FakeAudio {
             initialized: AtomicBool::new(initialized),
-            state: Arc::new(Mutex::new(FakeState {
-                open_file_result: true,
-                ..Default::default()
-            })),
+            state: Arc::new(Mutex::new(FakeState { open_file_result: true, ..Default::default() })),
         }
     }
 
@@ -199,26 +184,17 @@ struct FakeSound {
 
 impl Sound for FakeSound {
     fn play(&self, channel: i32, loops: i32) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("play #{} {channel} {loops}", self.index));
+        self.state.lock().unwrap().log.push(format!("play #{} {channel} {loops}", self.index));
     }
 
     fn stop(&self, channel: i32) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("sound_stop #{} {channel}", self.index));
+        self.state.lock().unwrap().log.push(format!("sound_stop #{} {channel}", self.index));
     }
 
     fn set_volume(&mut self, volume: i32) -> bool {
         let mut s = self.state.lock().unwrap();
         s.sample_volumes[self.index] = Some(volume);
-        s.log
-            .push(format!("sample_volume #{} {volume}", self.index));
+        s.log.push(format!("sample_volume #{} {volume}", self.index));
         true
     }
 
@@ -271,11 +247,7 @@ impl Audio for FakeAudio {
     }
 
     fn stop_sound(&self, channel: i32) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("stop_sound {channel}"));
+        self.state.lock().unwrap().log.push(format!("stop_sound {channel}"));
     }
 
     fn create_sound(&self) -> Box<dyn Sound> {
@@ -283,10 +255,7 @@ impl Audio for FakeAudio {
         let index = s.loaded.len();
         s.loaded.push(Vec::new());
         s.sample_volumes.push(None);
-        Box::new(FakeSound {
-            index,
-            state: self.state.clone(),
-        })
+        Box::new(FakeSound { index, state: self.state.clone() })
     }
 
     fn open_file(&self, xmi: &[u8], _bank: &Bank) -> bool {
@@ -297,34 +266,18 @@ impl Audio for FakeAudio {
     }
 
     fn play_music(&self, song_nb: i32, loop_song: bool) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("play_music {song_nb} {loop_song}"));
+        self.state.lock().unwrap().log.push(format!("play_music {song_nb} {loop_song}"));
     }
 
     fn stop_music(&self) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push("stop_music".to_string());
+        self.state.lock().unwrap().log.push("stop_music".to_string());
     }
 
     fn pause_music(&self) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push("pause_music".to_string());
+        self.state.lock().unwrap().log.push("pause_music".to_string());
     }
 
     fn resume_music(&self) {
-        self.state
-            .lock()
-            .unwrap()
-            .log
-            .push("resume_music".to_string());
+        self.state.lock().unwrap().log.push("resume_music".to_string());
     }
 }

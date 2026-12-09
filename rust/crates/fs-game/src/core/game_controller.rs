@@ -165,7 +165,9 @@ impl GameController {
     }
 
     /// 同時取得幹員（可變）、武器與 id 計數器，供隊伍裝備選單買賣武器。
-    pub fn agents_weapons_counters(&mut self) -> (&mut AgentManager, &WeaponManager, &mut IdCounters, &mut GameSession) {
+    pub fn agents_weapons_counters(
+        &mut self,
+    ) -> (&mut AgentManager, &WeaponManager, &mut IdCounters, &mut GameSession) {
         (&mut self.agents, &self.weapon_mgr, &mut self.counters, &mut self.session)
     }
 
@@ -291,7 +293,11 @@ impl GameController {
     /// 以 `create_mission` 建立選取地區的任務並換成任務調色盤，不建立地表（`set_surfaces` 由 kernel-sim 第二段移植）。
     /// C++ 沒有對應函式；測試戰場畫面用。
     #[cfg(test)]
-    pub(crate) fn create_selected_mission_without_surfaces(&mut self, ctx: &AppContext, anim_mgr: &AnimationManager) -> bool {
+    pub(crate) fn create_selected_mission_without_surfaces(
+        &mut self,
+        ctx: &AppContext,
+        anim_mgr: &AnimationManager,
+    ) -> bool {
         let block = self.session.selected_block();
         let (mis_id, palette_id) = (block.mis_id, i32::from(block.palette_id));
         let Some(level_data) = MissionManager::load_level_data(mis_id, ctx) else {
@@ -618,7 +624,8 @@ impl GameController {
         for i in 0..MAX_AGENT {
             if let Some(agent) = self.agents.agent_mut(i) {
                 agent.mods.clear_slots();
-                for mt in [ModType::Legs, ModType::Arms, ModType::Eyes, ModType::Brain, ModType::Chest, ModType::Heart] {
+                for mt in [ModType::Legs, ModType::Arms, ModType::Eyes, ModType::Brain, ModType::Chest, ModType::Heart]
+                {
                     agent.mods.add_mod(self.mods.get_mod(mt, ModVersion::V3));
                 }
             }

@@ -106,10 +106,62 @@ impl SelectMenu {
         // 可買的改造
         let mods_lbox = base.add_list_box(504, 110, 122, 230, tab == Tab::Mods);
 
-        let cancel_but_id = base.add_option_ex(&env, 500, 270, 127, 22, "#MENU_CANCEL_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
-        let reload_but_id = base.add_option_ex(&env, 500, 295, 127, 22, "#SELECT_RELOAD_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
-        let purchase_but_id = base.add_option_ex(&env, 500, 320, 127, 22, "#SELECT_BUY_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
-        let sell_but_id = base.add_option_ex(&env, 500, 320, 127, 22, "#SELECT_SELL_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let cancel_but_id = base.add_option_ex(
+            &env,
+            500,
+            270,
+            127,
+            22,
+            "#MENU_CANCEL_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
+        let reload_but_id = base.add_option_ex(
+            &env,
+            500,
+            295,
+            127,
+            22,
+            "#SELECT_RELOAD_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
+        let purchase_but_id = base.add_option_ex(
+            &env,
+            500,
+            320,
+            127,
+            22,
+            "#SELECT_BUY_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
+        let sell_but_id = base.add_option_ex(
+            &env,
+            500,
+            320,
+            127,
+            22,
+            "#SELECT_SELL_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
 
         // 選取的隊員名稱
         let txt_agent_id = base.add_static(&env, 158, 86, "", FontSize::Size2, true);
@@ -194,7 +246,9 @@ impl SelectMenu {
     /// 顯示隊員名稱，格子是空的就清空。
     fn update_agent_name(&mut self, ctx: &MenuCtx<'_, GameState>, slot: usize) {
         match ctx.game.ctrl.agents().squad_member(slot).map(|a| a.get_name().to_string()) {
-            Some(name) => self.set_static_formated(ctx, self.txt_agent_id, "#SELECT_SUBTITLE", &[FormatArg::Str(&name)]),
+            Some(name) => {
+                self.set_static_formated(ctx, self.txt_agent_id, "#SELECT_SUBTITLE", &[FormatArg::Str(&name)])
+            }
             None => self.set_static(ctx, self.txt_agent_id, ""),
         }
     }
@@ -819,7 +873,8 @@ impl Menu<GameState> for SelectMenu {
             }
         } else if id == self.mods_lbox {
             let model = ctx.game.ctrl.mods().get_available_mods();
-            self.selected_mod = Self::line(action).and_then(|l| model.get_element(l).ok()).map(|e| (e.mod_type, e.version));
+            self.selected_mod =
+                Self::line(action).and_then(|l| model.get_element(l).ok()).map(|e| (e.mod_type, e.version));
             self.show_mod_weapon_panel();
         } else if id == self.weapons_lbox {
             let model = ctx.game.ctrl.weapon_manager().get_available_weapons();

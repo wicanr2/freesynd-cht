@@ -169,7 +169,15 @@ impl Texture {
     }
 
     /// 對應 `renderStretch`：整數倍放大。
-    pub fn render_stretch(&self, dst_canvas: &mut Canvas, src: Point2D, dst: Point2D, width: i32, height: i32, ratio: i32) {
+    pub fn render_stretch(
+        &self,
+        dst_canvas: &mut Canvas,
+        src: Point2D,
+        dst: Point2D,
+        width: i32,
+        height: i32,
+        ratio: i32,
+    ) {
         self.render_scaled(dst_canvas, src, width, height, dst, width * ratio, height * ratio, false);
     }
 

@@ -93,7 +93,11 @@ impl AppContext {
         Ok(())
     }
 
-    fn read_or_create_user_conf(&mut self, user_conf_folder: &str, system_language: Lang) -> Result<(), InitializationFailed> {
+    fn read_or_create_user_conf(
+        &mut self,
+        user_conf_folder: &str,
+        system_language: Lang,
+    ) -> Result<(), InitializationFailed> {
         self.paths.get_or_create_user_conf_folder(user_conf_folder).map_err(|_| {
             InitializationFailed(format!("Failed to read user configuration in folder: {user_conf_folder}"))
         })?;

@@ -86,10 +86,7 @@ pub enum FileError {
 
 /// 可執行檔所在的資料夾；取不到時回傳 `.`。對應 C++ Windows 版的 `exeFolder()`。
 pub fn exe_folder() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(Path::to_path_buf))
-        .unwrap_or_else(|| PathBuf::from("."))
+    std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn install_prefix() -> &'static str {
@@ -98,11 +95,7 @@ fn install_prefix() -> &'static str {
 
 /// Unix 的 `freesynd.ini` 資料夾：`<prefix>/etc/freesynd`（前綴為 `/usr` 時依 GNUInstallDirs 是 `/etc/freesynd`）。
 pub fn unix_etc_dir(prefix: &Path) -> PathBuf {
-    if prefix == Path::new("/usr") {
-        PathBuf::from("/etc/freesynd")
-    } else {
-        prefix.join("etc").join("freesynd")
-    }
+    if prefix == Path::new("/usr") { PathBuf::from("/etc/freesynd") } else { prefix.join("etc").join("freesynd") }
 }
 
 /// Unix 的 FreeSynd 資料夾：`<prefix>/share/freesynd`。
@@ -139,11 +132,7 @@ fn current_macos_resource_dir() -> Option<PathBuf> {
 
 /// `freesynd.ini` 所在資料夾的預設值。Windows 為執行檔資料夾，其餘為 `<prefix>/etc/freesynd`。
 pub fn default_ini_folder() -> PathBuf {
-    if cfg!(windows) {
-        exe_folder()
-    } else {
-        unix_etc_dir(Path::new(install_prefix()))
-    }
+    if cfg!(windows) { exe_folder() } else { unix_etc_dir(Path::new(install_prefix())) }
 }
 
 /// FreeSynd 自有資料夾的預設值。Windows 為執行檔資料夾下的 `data`，macOS 為封包的資源資料夾，其餘為 `<prefix>/share/freesynd`。
@@ -160,9 +149,7 @@ pub fn default_freesynd_data_dir() -> PathBuf {
 /// 原版資料夾的預設值。macOS 為封包資源資料夾下的 `data`，其餘與 FreeSynd 自有資料夾相同。
 pub fn default_original_data_dir(freesynd_data_dir: &Path) -> PathBuf {
     if cfg!(target_os = "macos") {
-        current_macos_resource_dir()
-            .unwrap_or_default()
-            .join("data")
+        current_macos_resource_dir().unwrap_or_default().join("data")
     } else {
         freesynd_data_dir.to_path_buf()
     }
@@ -187,11 +174,7 @@ pub fn user_conf_dir_in_home(home: Option<&Path>) -> Result<PathBuf, FileError> 
 
 /// `freesynd.ini` 的完整路徑。`ini_folder` 為空時使用 [`default_ini_folder`]。
 pub fn get_ini_full_path(ini_folder: &str) -> PathBuf {
-    let dir = if ini_folder.is_empty() {
-        default_ini_folder()
-    } else {
-        PathBuf::from(ini_folder)
-    };
+    let dir = if ini_folder.is_empty() { default_ini_folder() } else { PathBuf::from(ini_folder) };
     dir.join("freesynd.ini")
 }
 
@@ -210,9 +193,7 @@ pub fn get_freesynd_conf(ini_folder: &str) -> Result<ConfigFile, FileError> {
     let ini_path = get_ini_full_path(ini_folder);
     if !ini_path.exists() {
         log::error!(target: "File", "Cannot find configuration file {}.", ini_path.display());
-        return Err(FileError::ConfNotFound {
-            path: ini_path.display().to_string(),
-        });
+        return Err(FileError::ConfNotFound { path: ini_path.display().to_string() });
     }
     log::info!(target: "File", "Reading configuration from file {}.", ini_path.display());
     Ok(ConfigFile::from_file(&ini_path)?)
@@ -246,10 +227,7 @@ fn stoul_hex(s: &str) -> Option<u64> {
         Some(b'+') => (false, &t[1..]),
         _ => (false, t),
     };
-    let t = t
-        .strip_prefix("0x")
-        .or_else(|| t.strip_prefix("0X"))
-        .unwrap_or(t);
+    let t = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")).unwrap_or(t);
     let end = t.find(|c: char| !c.is_ascii_hexdigit()).unwrap_or(t.len());
     if end == 0 {
         return None;
@@ -315,21 +293,14 @@ impl FilePaths {
 
     /// 設定 FreeSynd 自有資料夾；`path` 為空時使用 [`default_freesynd_data_dir`]。
     pub fn set_freesynd_data_folder(&mut self, path: &str) {
-        self.freesynd_data_dir = if path.is_empty() {
-            default_freesynd_data_dir()
-        } else {
-            PathBuf::from(path)
-        };
+        self.freesynd_data_dir = if path.is_empty() { default_freesynd_data_dir() } else { PathBuf::from(path) };
         log::debug!(target: "File", "set our data path to {}", self.freesynd_data_dir.display());
     }
 
     /// 設定原版資料夾；`path` 為空時使用 [`default_original_data_dir`]。
     pub fn set_original_data_folder(&mut self, path: &str) {
-        self.original_data_dir = if path.is_empty() {
-            default_original_data_dir(&self.freesynd_data_dir)
-        } else {
-            PathBuf::from(path)
-        };
+        self.original_data_dir =
+            if path.is_empty() { default_original_data_dir(&self.freesynd_data_dir) } else { PathBuf::from(path) };
         log::debug!(target: "File", "set data path to {}", self.original_data_dir.display());
     }
 
@@ -337,17 +308,12 @@ impl FilePaths {
     ///
     /// `user_conf_folder` 非空（命令列指定）時直接使用，資料夾不存在就回傳錯誤；
     /// 為空時用 [`default_user_conf_dir`]，不存在就建立。
-    pub fn get_or_create_user_conf_folder(
-        &mut self,
-        user_conf_folder: &str,
-    ) -> Result<(), FileError> {
+    pub fn get_or_create_user_conf_folder(&mut self, user_conf_folder: &str) -> Result<(), FileError> {
         if !user_conf_folder.is_empty() {
             self.user_conf_dir = PathBuf::from(user_conf_folder);
             if !self.user_conf_dir.exists() {
                 log::error!(target: "File", "Directory does not exist: {}.", user_conf_folder);
-                return Err(FileError::DirNotFound {
-                    path: user_conf_folder.to_string(),
-                });
+                return Err(FileError::DirNotFound { path: user_conf_folder.to_string() });
             }
             return Ok(());
         }
@@ -357,10 +323,7 @@ impl FilePaths {
             log::debug!(target: "File", "Creating user config folder {}", self.user_conf_dir.display());
             fs::create_dir_all(&self.user_conf_dir).map_err(|source| {
                 log::error!(target: "File", "Could not create user conf folder.");
-                FileError::CannotCreateDir {
-                    path: self.user_conf_dir.display().to_string(),
-                    source,
-                }
+                FileError::CannotCreateDir { path: self.user_conf_dir.display().to_string(), source }
             })?;
         }
         Ok(())
@@ -374,10 +337,7 @@ impl FilePaths {
         } else {
             fs::create_dir_all(&self.save_dir).map_err(|source| {
                 log::error!(target: "File", "Could not create save folder.");
-                FileError::CannotCreateDir {
-                    path: path.to_string(),
-                    source,
-                }
+                FileError::CannotCreateDir { path: path.to_string(), source }
             })
         };
         log::debug!(target: "File", "set save path to {path}");
@@ -398,11 +358,7 @@ impl FilePaths {
 
     /// 原版資料檔的完整路徑：原版資料夾加上整個檔名轉成大寫或小寫。不檢查檔案是否存在。
     pub fn get_original_data_full_path(&self, filename: &str, uppercase: bool) -> PathBuf {
-        let second_part = if uppercase {
-            filename.to_ascii_uppercase()
-        } else {
-            filename.to_ascii_lowercase()
-        };
+        let second_part = if uppercase { filename.to_ascii_uppercase() } else { filename.to_ascii_lowercase() };
         self.original_data_dir.join(second_part)
     }
 
@@ -413,11 +369,7 @@ impl FilePaths {
 
     /// 存檔欄位（0 到 9）的檔案路徑，檔名為兩位數字加 `.fsg`。
     pub fn get_full_path_for_save_slot(&self, slot: i32) -> PathBuf {
-        let name = if slot < 10 {
-            format!("0{slot}.fsg")
-        } else {
-            format!("{slot}.fsg")
-        };
+        let name = if slot < 10 { format!("0{slot}.fsg") } else { format!("{slot}.fsg") };
         self.save_dir.join(name)
     }
 
@@ -452,22 +404,15 @@ impl FilePaths {
         if !dernc::is_rnc_compressed(&data) {
             return Ok(data);
         }
-        if dernc::unpacked_length(&data).map_err(|source| FileError::Rnc {
-            filename: filename.to_string(),
-            source,
-        })? == 0
+        if dernc::unpacked_length(&data).map_err(|source| FileError::Rnc { filename: filename.to_string(), source })?
+            == 0
         {
-            let e = FileError::ZeroLength {
-                filename: filename.to_string(),
-            };
+            let e = FileError::ZeroLength { filename: filename.to_string() };
             log::error!(target: "File", "{e}");
             return Err(e);
         }
         dernc::unpack_to_vec(&data).map_err(|source| {
-            let e = FileError::Rnc {
-                filename: filename.to_string(),
-                source,
-            };
+            let e = FileError::Rnc { filename: filename.to_string(), source };
             log::error!(target: "File", "{e}");
             e
         })
@@ -483,10 +428,8 @@ impl FilePaths {
     /// 讀存檔資料夾中的存檔名稱，回傳 [`SAVE_SLOT_COUNT`] 個欄位，沒有存檔的欄位為空字串。
     pub fn get_game_saved_names(&self) -> Result<Vec<String>, FileError> {
         let mut files = vec![String::new(); SAVE_SLOT_COUNT];
-        let entries = fs::read_dir(&self.save_dir).map_err(|source| FileError::CannotReadDir {
-            path: self.save_dir.display().to_string(),
-            source,
-        })?;
+        let entries = fs::read_dir(&self.save_dir)
+            .map_err(|source| FileError::CannotReadDir { path: self.save_dir.display().to_string(), source })?;
         for entry in entries.flatten() {
             Self::add_save_filename_at_index(&entry.path(), &mut files);
         }
@@ -500,10 +443,7 @@ impl FilePaths {
         if filename.extension().is_none_or(|e| e != "fsg") {
             return;
         }
-        let stem = filename
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let stem = filename.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let index = u64::from_config_str(&stem);
         if index < files.len() as u64 {
             let mut infile = PortableFile::new();
@@ -513,8 +453,7 @@ impl FilePaths {
                 let v_min = infile.read8();
                 let v = FormatVersion::new(v_maj, v_min);
                 // 再讀存檔名稱
-                files[index as usize] =
-                    infile.read_string_n_lossy(if v == 0x0100 { 25 } else { 31 }, true);
+                files[index as usize] = infile.read_string_n_lossy(if v == 0x0100 { 25 } else { 31 }, true);
             }
         }
     }
@@ -602,72 +541,32 @@ mod tests {
 
     #[test]
     fn platform_default_functions() {
+        assert_eq!(unix_etc_dir(Path::new("/usr/local")), PathBuf::from("/usr/local/etc/freesynd"));
+        assert_eq!(unix_etc_dir(Path::new("/usr")), PathBuf::from("/etc/freesynd"));
+        assert_eq!(unix_etc_dir(Path::new("/opt/fs")), PathBuf::from("/opt/fs/etc/freesynd"));
+        assert_eq!(unix_data_dir(Path::new("/usr/local")), PathBuf::from("/usr/local/share/freesynd"));
+        assert_eq!(windows_data_dir(Path::new("C:/極道梟雄")), PathBuf::from("C:/極道梟雄/data"));
         assert_eq!(
-            unix_etc_dir(Path::new("/usr/local")),
-            PathBuf::from("/usr/local/etc/freesynd")
+            macos_resource_dir(Path::new("/Applications/FreeSynd.app/Contents/MacOS/freesynd")),
+            Some(PathBuf::from("/Applications/FreeSynd.app/Contents/Resources"))
         );
-        assert_eq!(
-            unix_etc_dir(Path::new("/usr")),
-            PathBuf::from("/etc/freesynd")
-        );
-        assert_eq!(
-            unix_etc_dir(Path::new("/opt/fs")),
-            PathBuf::from("/opt/fs/etc/freesynd")
-        );
-        assert_eq!(
-            unix_data_dir(Path::new("/usr/local")),
-            PathBuf::from("/usr/local/share/freesynd")
-        );
-        assert_eq!(
-            windows_data_dir(Path::new("C:/極道梟雄")),
-            PathBuf::from("C:/極道梟雄/data")
-        );
-        assert_eq!(
-            macos_resource_dir(Path::new(
-                "/Applications/FreeSynd.app/Contents/MacOS/freesynd"
-            )),
-            Some(PathBuf::from(
-                "/Applications/FreeSynd.app/Contents/Resources"
-            ))
-        );
-        assert_eq!(
-            macos_resource_dir(Path::new("/usr/local/bin/freesynd")),
-            None
-        );
-        assert_eq!(
-            macos_resource_dir(Path::new("/x/Foo/Contents/MacOS/freesynd")),
-            None
-        );
+        assert_eq!(macos_resource_dir(Path::new("/usr/local/bin/freesynd")), None);
+        assert_eq!(macos_resource_dir(Path::new("/x/Foo/Contents/MacOS/freesynd")), None);
         assert_eq!(macos_resource_dir(Path::new("freesynd")), None);
-        assert_eq!(
-            user_conf_dir_in_home(Some(Path::new("/home/u"))).unwrap(),
-            PathBuf::from("/home/u/.freesynd")
-        );
-        assert!(matches!(
-            user_conf_dir_in_home(None),
-            Err(FileError::HomeNotSet)
-        ));
-        assert!(matches!(
-            user_conf_dir_in_home(Some(Path::new(""))),
-            Err(FileError::HomeNotSet)
-        ));
+        assert_eq!(user_conf_dir_in_home(Some(Path::new("/home/u"))).unwrap(), PathBuf::from("/home/u/.freesynd"));
+        assert!(matches!(user_conf_dir_in_home(None), Err(FileError::HomeNotSet)));
+        assert!(matches!(user_conf_dir_in_home(Some(Path::new(""))), Err(FileError::HomeNotSet)));
         // 目前平台的預設值至少要非空
         assert!(!default_ini_folder().as_os_str().is_empty());
         assert!(get_ini_full_path("/etc/x").ends_with("freesynd.ini"));
-        assert_eq!(
-            get_ini_full_path("/etc/x"),
-            PathBuf::from("/etc/x/freesynd.ini")
-        );
+        assert_eq!(get_ini_full_path("/etc/x"), PathBuf::from("/etc/x/freesynd.ini"));
         assert!(!exe_folder().as_os_str().is_empty());
     }
 
     #[test]
     fn android_layout() {
         let p = FilePaths::for_android("/data/user/0/app/files");
-        assert_eq!(
-            p.freesynd_data_dir,
-            PathBuf::from("/data/user/0/app/files/data")
-        );
+        assert_eq!(p.freesynd_data_dir, PathBuf::from("/data/user/0/app/files/data"));
         assert_eq!(p.original_data_dir, p.freesynd_data_dir);
         assert_eq!(p.user_conf_dir, PathBuf::from("/data/user/0/app/files"));
         assert_eq!(p.get_default_save_folder(), p.save_dir);
@@ -683,51 +582,26 @@ mod tests {
         p.set_freesynd_data_folder("");
         assert_eq!(p.freesynd_data_dir, default_freesynd_data_dir());
         p.set_original_data_folder("");
-        assert_eq!(
-            p.original_data_dir,
-            default_original_data_dir(&p.freesynd_data_dir)
-        );
+        assert_eq!(p.original_data_dir, default_original_data_dir(&p.freesynd_data_dir));
     }
 
     #[test]
     fn path_composition() {
         let p = FilePaths::new("/fs", "/orig", "/home/u/.freesynd", "/saves");
-        assert_eq!(
-            p.get_original_data_full_path("Game01.Dat", false),
-            PathBuf::from("/orig/game01.dat")
-        );
-        assert_eq!(
-            p.get_original_data_full_path("Game01.Dat", true),
-            PathBuf::from("/orig/GAME01.DAT")
-        );
-        assert_eq!(
-            p.get_original_data_full_path("sub/Dir.dat", true),
-            PathBuf::from("/orig/SUB/DIR.DAT")
-        );
-        assert_eq!(
-            p.get_freesynd_data_full_path("ref/weapons.dat"),
-            PathBuf::from("/fs/ref/weapons.dat")
-        );
-        assert_eq!(
-            p.get_full_path_for_save_slot(3),
-            PathBuf::from("/saves/03.fsg")
-        );
-        assert_eq!(
-            p.get_full_path_for_save_slot(10),
-            PathBuf::from("/saves/10.fsg")
-        );
-        assert_eq!(
-            p.get_default_save_folder(),
-            PathBuf::from("/home/u/.freesynd/save")
-        );
+        assert_eq!(p.get_original_data_full_path("Game01.Dat", false), PathBuf::from("/orig/game01.dat"));
+        assert_eq!(p.get_original_data_full_path("Game01.Dat", true), PathBuf::from("/orig/GAME01.DAT"));
+        assert_eq!(p.get_original_data_full_path("sub/Dir.dat", true), PathBuf::from("/orig/SUB/DIR.DAT"));
+        assert_eq!(p.get_freesynd_data_full_path("ref/weapons.dat"), PathBuf::from("/fs/ref/weapons.dat"));
+        assert_eq!(p.get_full_path_for_save_slot(3), PathBuf::from("/saves/03.fsg"));
+        assert_eq!(p.get_full_path_for_save_slot(10), PathBuf::from("/saves/10.fsg"));
+        assert_eq!(p.get_default_save_folder(), PathBuf::from("/home/u/.freesynd/save"));
     }
 
     #[test]
     fn user_conf_folder_given_or_created() {
         let dir = temp_dir("userconf");
         let mut p = FilePaths::default();
-        p.get_or_create_user_conf_folder(dir.to_str().unwrap())
-            .unwrap();
+        p.get_or_create_user_conf_folder(dir.to_str().unwrap()).unwrap();
         assert_eq!(p.user_conf_dir, dir);
         let (conf, exists) = p.get_user_conf_full_path();
         assert_eq!(conf, dir.join("user.conf"));
@@ -773,14 +647,8 @@ mod tests {
         assert_eq!(p.load_original_file("lower.dat").unwrap(), b"lower");
         let e = p.load_original_file_to_mem("none.dat").unwrap_err();
         assert!(matches!(e, FileError::CannotOpen { .. }));
-        assert!(
-            e.to_string()
-                .starts_with("Couldn't open file 'none.dat' in path ")
-        );
-        assert!(matches!(
-            p.load_original_file_to_mem("empty.dat"),
-            Err(FileError::Empty { .. })
-        ));
+        assert!(e.to_string().starts_with("Couldn't open file 'none.dat' in path "));
+        assert!(matches!(p.load_original_file_to_mem("empty.dat"), Err(FileError::Empty { .. })));
         assert!(p.open_original_file("upper.dat").is_some());
         assert!(p.open_original_file("none.dat").is_none());
         let _ = fs::remove_dir_all(&dir);
@@ -803,25 +671,13 @@ mod tests {
         bad[last] ^= 0xFF;
         fs::write(dir.join("BAD.DAT"), &bad).unwrap();
         let e = p.load_original_file("bad.dat").unwrap_err();
-        assert!(matches!(
-            e,
-            FileError::Rnc {
-                source: RncError::PackedCrcError,
-                ..
-            }
-        ));
-        assert_eq!(
-            e.to_string(),
-            "Error loading file 'bad.dat': CRC error in packed data"
-        );
+        assert!(matches!(e, FileError::Rnc { source: RncError::PackedCrcError, .. }));
+        assert_eq!(e.to_string(), "Error loading file 'bad.dat': CRC error in packed data");
         // 解壓後長度為 0
         let mut zero = vec![0u8; 18];
         zero[..4].copy_from_slice(b"RNC\x01");
         fs::write(dir.join("ZERO.DAT"), &zero).unwrap();
-        assert!(matches!(
-            p.load_original_file("zero.dat"),
-            Err(FileError::ZeroLength { .. })
-        ));
+        assert!(matches!(p.load_original_file("zero.dat"), Err(FileError::ZeroLength { .. })));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -851,10 +707,7 @@ mod tests {
         assert_eq!(names[9], "last");
         assert!(names[1].is_empty() && names[2].is_empty());
         let missing = FilePaths::new(&dir, &dir, &dir, dir.join("nope"));
-        assert!(matches!(
-            missing.get_game_saved_names(),
-            Err(FileError::CannotReadDir { .. })
-        ));
+        assert!(matches!(missing.get_game_saved_names(), Err(FileError::CannotReadDir { .. })));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -897,10 +750,7 @@ mod tests {
         assert!(p.test_original_data());
         // 清單不存在
         let none = FilePaths::new(root.join("nowhere"), &orig, &root, &root);
-        assert!(matches!(
-            none.check_original_data(),
-            Err(FileError::ChecksumFileNotFound { .. })
-        ));
+        assert!(matches!(none.check_original_data(), Err(FileError::ChecksumFileNotFound { .. })));
         assert!(!none.test_original_data());
         let _ = fs::remove_dir_all(&root);
     }
@@ -913,15 +763,9 @@ mod tests {
             return;
         }
         let dir = temp_dir("ini");
-        assert!(matches!(
-            get_freesynd_conf(dir.to_str().unwrap()),
-            Err(FileError::ConfNotFound { .. })
-        ));
-        fs::write(
-            dir.join("freesynd.ini"),
-            "# ini\nfreesynd_data_dir = /x/y\ndata_dir =\ntime_for_click = 80\n",
-        )
-        .unwrap();
+        assert!(matches!(get_freesynd_conf(dir.to_str().unwrap()), Err(FileError::ConfNotFound { .. })));
+        fs::write(dir.join("freesynd.ini"), "# ini\nfreesynd_data_dir = /x/y\ndata_dir =\ntime_for_click = 80\n")
+            .unwrap();
         let c = get_freesynd_conf(dir.to_str().unwrap()).unwrap();
         assert_eq!(c.read::<String>("freesynd_data_dir").unwrap(), "/x/y");
         assert_eq!(c.read::<String>("data_dir").unwrap(), "");
@@ -965,10 +809,7 @@ mod tests {
         let p = FilePaths::new(testdata::freesynd_data_dir(), &orig, ".", ".");
         let list = include_str!("../../tests/fixtures/rnc_oracle_sha256.txt");
         let (mut compared, mut skipped) = (0, 0);
-        for line in list
-            .lines()
-            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-        {
+        for line in list.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
             let f: Vec<&str> = line.split_whitespace().collect();
             let (name, raw_sha, size, sha) = (f[0], f[2], f[3], f[4]);
             // 資料夾裡的檔案與 oracle 當時不同（例如使用者換過資料）就略過
@@ -980,9 +821,7 @@ mod tests {
                 skipped += 1;
                 continue;
             }
-            let got = p
-                .load_original_file(&name.to_ascii_lowercase())
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let got = p.load_original_file(&name.to_ascii_lowercase()).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(got.len().to_string(), size, "{name}");
             assert_eq!(testdata::sha256::sha256_hex(&got), sha, "{name}");
             compared += 1;

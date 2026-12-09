@@ -9,8 +9,8 @@
 use fs_engine::common::{Color, Point2D, map_y};
 use fs_engine::io::keys::{Key, KeyCode, key_mod};
 use fs_engine::menus::menu::{
-    MOUSE_LEFT_BUTTON, MOUSE_MIDDLE_BUTTON, MOUSE_MIDDLE_BUTTON_MASK, key_event, key_up_event, leave, mouse_down_event, mouse_motion_event,
-    mouse_up_event, render,
+    MOUSE_LEFT_BUTTON, MOUSE_MIDDLE_BUTTON, MOUSE_MIDDLE_BUTTON_MASK, key_event, key_up_event, leave, mouse_down_event,
+    mouse_motion_event, mouse_up_event, render,
 };
 use fs_engine::menus::{FormatArg, Menu, MenuCtx, WidgetId, c_format};
 use fs_engine::system::{CursorKind, System};
@@ -295,7 +295,11 @@ fn debrief_status_for_failed_and_aborted() {
 
 /// 冷凍艙中第 `slot` 格幹員身上的武器種類。
 fn cryo_weapon_types(h: &Harness, slot: usize) -> Vec<WeaponType> {
-    h.game.ctrl.agents().squad_member(slot).map_or(Vec::new(), |a| a.weapons.weapons().iter().map(|w| w.get_class().get_type()).collect())
+    h.game
+        .ctrl
+        .agents()
+        .squad_member(slot)
+        .map_or(Vec::new(), |a| a.weapons.weapons().iter().map(|w| w.get_class().get_type()).collect())
 }
 
 fn nb_agents(h: &Harness) -> usize {
@@ -445,8 +449,16 @@ fn gameplay_input_and_rendering() {
         let (agents, wm, counters, _) = h.game.ctrl.agents_weapons_counters();
         let a = agents.squad_member_mut(0).unwrap();
         while a.weapons.remove_weapon_at_index(0).is_some() {}
-        a.weapons.add_weapon(WeaponInstance::create_instance(wm.get_weapon(WeaponType::AccessCard).unwrap(), -1, counters));
-        a.weapons.add_weapon(WeaponInstance::create_instance(wm.get_weapon(WeaponType::Scanner).unwrap(), -1, counters));
+        a.weapons.add_weapon(WeaponInstance::create_instance(
+            wm.get_weapon(WeaponType::AccessCard).unwrap(),
+            -1,
+            counters,
+        ));
+        a.weapons.add_weapon(WeaponInstance::create_instance(
+            wm.get_weapon(WeaponType::Scanner).unwrap(),
+            -1,
+            counters,
+        ));
     }
     install_mission(&mut h);
     let mut menu = GameplayMenu::new(&mut h.ctx());
@@ -647,7 +659,6 @@ fn gameplay_wasd_pan_and_escape() {
     leave(&mut menu, &mut h.ctx());
 }
 
-
 /// 載入選取地區的任務（含地表），回傳顯示好的戰場選單。
 fn load_gameplay(h: &mut Harness) -> GameplayMenu {
     select_first_available_block(h);
@@ -756,12 +767,20 @@ fn squad_suicide_ends_mission_once() {
     // 先讓一名平民（不是暗殺目標）死亡，結算的統計會計入它
     let m = mission(&h);
     let is_target = |p: PedId| m.objectives().iter().any(|o| o.target() == Some(ObjRef::Ped(p)));
-    let civilian = (0..m.num_peds()).map(|i| PedId(i as u16)).find(|&p| m.ped(p).ped_type() == PedType::Civilian && !is_target(p)).unwrap();
+    let civilian = (0..m.num_peds())
+        .map(|i| PedId(i as u16))
+        .find(|&p| m.ped(p).ped_type() == PedType::Civilian && !is_target(p))
+        .unwrap();
     {
         let GameState { ctrl, anim, .. } = &mut h.game;
         let (Some(m), _, counters) = ctrl.mission_weapons_counters() else { panic!() };
         let mut env = fs_kernel::model::mission::SimEnv { anim_mgr: anim, counters };
-        let mut d = DamageToInflict { dtype: DamageType::Bullet, dvalue: 1000, d_owner: Some(ObjRef::Ped(member(m, 0))), ..Default::default() };
+        let mut d = DamageToInflict {
+            dtype: DamageType::Bullet,
+            dvalue: 1000,
+            d_owner: Some(ObjRef::Ped(member(m, 0))),
+            ..Default::default()
+        };
         m.ped_handle_hit(civilian, &mut d, &mut env);
     }
     for _ in 0..50 {

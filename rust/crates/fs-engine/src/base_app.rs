@@ -130,7 +130,12 @@ enum CliError {
 
 impl CliParam {
     pub fn new() -> CliParam {
-        CliParam { disable_sound: false, log_mask: "ALL".to_string(), ini_path: String::new(), user_conf_path: String::new() }
+        CliParam {
+            disable_sound: false,
+            log_mask: "ALL".to_string(),
+            ini_path: String::new(),
+            user_conf_path: String::new(),
+        }
     }
 
     /// 對應 `isSoundDisabled`。
@@ -188,7 +193,12 @@ impl CliParam {
 
     /// 說明文字。
     pub fn help_text(program: &str, ext: &dyn CliExtension) -> String {
-        let mut all = vec![CliOptionSpec { short: Some('h'), long: "help", value_name: None, help: "Print this help message and exit" }];
+        let mut all = vec![CliOptionSpec {
+            short: Some('h'),
+            long: "help",
+            value_name: None,
+            help: "Print this help message and exit",
+        }];
         all.extend(Self::base_options());
         all.extend(ext.options());
         let mut out = format!("Usage: {program} [OPTIONS]\n\nOptions:\n");
@@ -216,7 +226,11 @@ impl CliParam {
 
     /// 解析命令列，對應 `parseCommandLine`。`args` 的第一個元素是程式名稱。
     /// 說明輸出到標準輸出，錯誤輸出到標準錯誤（與 CLI11 的 `app.exit(e)` 相同）。
-    pub fn parse_command_line<I: IntoIterator<Item = String>>(&mut self, args: I, ext: &mut dyn CliExtension) -> CliOutcome {
+    pub fn parse_command_line<I: IntoIterator<Item = String>>(
+        &mut self,
+        args: I,
+        ext: &mut dyn CliExtension,
+    ) -> CliOutcome {
         let mut it = args.into_iter();
         let program = it.next().unwrap_or_else(|| "freesynd".to_string());
         let rest: Vec<String> = it.collect();
@@ -245,7 +259,10 @@ impl CliParam {
             }
             if let Some(body) = arg.strip_prefix("--") {
                 if body.is_empty() {
-                    return Err(CliError::Msg(format!("The following arguments were not expected: {}", args[i..].join(" "))));
+                    return Err(CliError::Msg(format!(
+                        "The following arguments were not expected: {}",
+                        args[i..].join(" ")
+                    )));
                 }
                 let (name, inline) = match body.split_once('=') {
                     Some((n, v)) => (n, Some(v.to_string())),
@@ -261,7 +278,12 @@ impl CliParam {
                     match inline {
                         Some(v) => Some(v),
                         None => {
-                            let v = args.get(i).cloned().ok_or_else(|| CliError::Msg(format!("--{name}: 1 required {} missing", spec.value_name.unwrap_or("value"))))?;
+                            let v = args.get(i).cloned().ok_or_else(|| {
+                                CliError::Msg(format!(
+                                    "--{name}: 1 required {} missing",
+                                    spec.value_name.unwrap_or("value")
+                                ))
+                            })?;
                             i += 1;
                             Some(v)
                         }
@@ -295,7 +317,12 @@ impl CliParam {
                             k = chars.len();
                             v
                         } else {
-                            let v = args.get(i).cloned().ok_or_else(|| CliError::Msg(format!("-{c}: 1 required {} missing", spec.value_name.unwrap_or("value"))))?;
+                            let v = args.get(i).cloned().ok_or_else(|| {
+                                CliError::Msg(format!(
+                                    "-{c}: 1 required {} missing",
+                                    spec.value_name.unwrap_or("value")
+                                ))
+                            })?;
                             i += 1;
                             v
                         };
@@ -311,7 +338,13 @@ impl CliParam {
         Ok(())
     }
 
-    fn apply(&mut self, base: &[CliOptionSpec], spec: CliOptionSpec, value: Option<&str>, ext: &mut dyn CliExtension) -> Result<(), CliError> {
+    fn apply(
+        &mut self,
+        base: &[CliOptionSpec],
+        spec: CliOptionSpec,
+        value: Option<&str>,
+        ext: &mut dyn CliExtension,
+    ) -> Result<(), CliError> {
         if base.iter().any(|b| b.long == spec.long) {
             let v = value.unwrap_or_default().to_string();
             match spec.long {
@@ -339,7 +372,12 @@ pub trait AppHooks: MenuAudio {
     /// 選單資源載入後呼叫：載入動畫並檢查、初始化音效與音樂。對應 `initialize` 中
     /// `OriginalFilesAnimationLoader::loadAnimations`、`checkLoadIsOk`、`soundManager_.initialize`、
     /// `music_.initialize` 四步。`disable_sound` 是 `-n`，`load_intro` 是 [`is_load_intro_resources`](Self::is_load_intro_resources)。
-    fn initialize_engine(&mut self, _app: &mut AppContext, _disable_sound: bool, _load_intro: bool) -> Result<(), InitializationFailed> {
+    fn initialize_engine(
+        &mut self,
+        _app: &mut AppContext,
+        _disable_sound: bool,
+        _load_intro: bool,
+    ) -> Result<(), InitializationFailed> {
         Ok(())
     }
 
@@ -389,7 +427,11 @@ pub struct BaseApp<G: AppHooks> {
 
 impl<G: AppHooks> std::fmt::Debug for BaseApp<G> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("BaseApp").field("menus", &self.menus).field("cli", &self.cli).field("running", &self.running).finish()
+        f.debug_struct("BaseApp")
+            .field("menus", &self.menus)
+            .field("cli", &self.cli)
+            .field("running", &self.running)
+            .finish()
     }
 }
 
@@ -433,7 +475,12 @@ impl<G: AppHooks> BaseApp<G> {
     }
 
     /// 同 [`read_configuration`](Self::read_configuration)，但直接指定資料夾（Android 與測試用）。
-    pub fn read_configuration_with_paths(&mut self, paths: FilePaths, user_conf_folder: &str, system_language: Lang) -> Result<(), InitializationFailed> {
+    pub fn read_configuration_with_paths(
+        &mut self,
+        paths: FilePaths,
+        user_conf_folder: &str,
+        system_language: Lang,
+    ) -> Result<(), InitializationFailed> {
         self.context.read_configuration_with_paths(paths, user_conf_folder, system_language)?;
         self.check_original_data()
     }
@@ -571,13 +618,28 @@ mod tests {
     impl CliExtension for GameCli {
         fn options(&self) -> Vec<CliOptionSpec> {
             vec![
-                CliOptionSpec { short: Some('m'), long: "mission", value_name: Some("<mission>"), help: "Jump directly to the specified mission." },
-                CliOptionSpec { short: Some('c'), long: "cheat", value_name: Some("<codes>"), help: "Set the list of cheatcodes separated by colon." },
+                CliOptionSpec {
+                    short: Some('m'),
+                    long: "mission",
+                    value_name: Some("<mission>"),
+                    help: "Jump directly to the specified mission.",
+                },
+                CliOptionSpec {
+                    short: Some('c'),
+                    long: "cheat",
+                    value_name: Some("<codes>"),
+                    help: "Set the list of cheatcodes separated by colon.",
+                },
             ]
         }
         fn set_option(&mut self, long: &str, value: Option<&str>) -> Result<(), String> {
             match long {
-                "mission" => self.mission = value.unwrap_or_default().parse().map_err(|_| format!("--mission: Value {} could not be converted", value.unwrap_or_default()))?,
+                "mission" => {
+                    self.mission = value
+                        .unwrap_or_default()
+                        .parse()
+                        .map_err(|_| format!("--mission: Value {} could not be converted", value.unwrap_or_default()))?
+                }
                 "cheat" => self.cheats = value.unwrap_or_default().to_string(),
                 _ => unreachable!(),
             }
@@ -593,7 +655,10 @@ mod tests {
     fn parses_engine_and_extension_options() {
         let mut p = CliParam::new();
         let mut ext = GameCli::default();
-        assert_eq!(p.parse_command_line(args(&["-n", "-i", "/a", "--user=/b", "-m12", "--cheat", "DO IT"]), &mut ext), CliOutcome::Run);
+        assert_eq!(
+            p.parse_command_line(args(&["-n", "-i", "/a", "--user=/b", "-m12", "--cheat", "DO IT"]), &mut ext),
+            CliOutcome::Run
+        );
         assert!(p.is_sound_disabled());
         assert_eq!((p.ini_path(), p.user_conf_dir(), p.log_mask()), ("/a", "/b", "ALL"));
         assert_eq!((ext.mission, ext.cheats.as_str()), (12, "DO IT"));

@@ -34,14 +34,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let mut msgs = Vec::new();
             seq.service(&mut |m| msgs.push(m));
             for m in msgs {
-                writeln!(
-                    out,
-                    "E {tick} {:02X} {} {} {}",
-                    m.status & 0xF0,
-                    m.channel(),
-                    m.data1,
-                    m.data2
-                )?;
+                writeln!(out, "E {tick} {:02X} {} {} {}", m.status & 0xF0, m.channel(), m.data1, m.data2)?;
                 let mut w: Vec<(u16, u8)> = Vec::new();
                 drv.send(m, &mut w);
                 for (reg, val) in w {

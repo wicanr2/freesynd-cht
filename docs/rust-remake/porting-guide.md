@@ -97,6 +97,7 @@ C++ 參考版是規格。移植不改遊戲行為；C++ 的已知 bug 照搬，�
 cd ~/syndicates/freesynd-cht/rust
 ./docker/cargo.sh --tgt <代號> test -p fs-utils          # 各代理用自己的 target 目錄
 ./docker/cargo.sh --tgt <代號> clippy -p fs-utils -- -D warnings
+./docker/cargo.sh --tgt <代號> fmt --all               # 格式設定在 rust/rustfmt.toml（寬度 120）
 ./docker/cargo.sh --net fetch                            # 只有新增相依時才需要網路
 ```
 

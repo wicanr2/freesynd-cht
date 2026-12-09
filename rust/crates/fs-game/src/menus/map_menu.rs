@@ -165,9 +165,11 @@ impl MapMenu {
 
         // 稅率增減鈕
         let txt_tax_pct_id = base.add_static(&env, 350, 346, "@   30%", FontSize::Size1, true);
-        let decr_tax_but_id = base.add_image_option(&env, 375, 346, Sprite::MSPR_TAX_DECR, Sprite::MSPR_TAX_DECR, false);
+        let decr_tax_but_id =
+            base.add_image_option(&env, 375, 346, Sprite::MSPR_TAX_DECR, Sprite::MSPR_TAX_DECR, false);
         base.register_hot_key(KeyCode::Down, decr_tax_but_id);
-        let incr_tax_but_id = base.add_image_option(&env, 435, 346, Sprite::MSPR_TAX_INCR, Sprite::MSPR_TAX_INCR, false);
+        let incr_tax_but_id =
+            base.add_image_option(&env, 435, 346, Sprite::MSPR_TAX_INCR, Sprite::MSPR_TAX_INCR, false);
         base.register_hot_key(KeyCode::Up, incr_tax_but_id);
 
         MapMenu {
@@ -236,7 +238,11 @@ impl MapMenu {
             };
             self.set_static(ctx, self.txt_own_id, st);
 
-            self.set_static(ctx, self.txt_tax_value_id, &format!("{}", GameSession::get_tax_revenue(blk.population, tax)));
+            self.set_static(
+                ctx,
+                self.txt_tax_value_id,
+                &format!("{}", GameSession::get_tax_revenue(blk.population, tax)),
+            );
             self.set_option_visible(self.decr_tax_but_id, true);
             self.set_option_visible(self.incr_tax_but_id, true);
             self.set_static(ctx, self.txt_tax_pct_id, &format!("@   {tax}%"));
@@ -441,10 +447,19 @@ impl Menu<GameState> for MapMenu {
                 for &country_id in countries {
                     let status = ctx.game.ctrl.session().block(country_id).status;
                     // 可玩的地區閃爍，選取中的地區不閃
-                    if (country_id == selected || (status == StatusBlk::Avail && blink_on) || status != StatusBlk::Avail)
+                    if (country_id == selected
+                        || (status == StatusBlk::Avail && blink_on)
+                        || status != StatusBlk::Avail)
                         && let Some(&src) = self.country_sprite_positions.get(country_id)
                     {
-                        tex.render_stretch(ctx.canvas, src, BLOCKS_DISPLAY[country_id].pos, COUNTRY_SPRITE_WIDTH, COUNTRY_SPRITE_HEIGHT, 2);
+                        tex.render_stretch(
+                            ctx.canvas,
+                            src,
+                            BLOCKS_DISPLAY[country_id].pos,
+                            COUNTRY_SPRITE_WIDTH,
+                            COUNTRY_SPRITE_HEIGHT,
+                            2,
+                        );
                     }
                 }
             }
@@ -464,7 +479,11 @@ impl Menu<GameState> for MapMenu {
                 && point.x < p.x + 64
                 && point.y > p.y
                 && point.y < p.y + 44
-                && data.get(i * 64 * 44 + ((point.y - p.y) / 2 * 64 + (point.x - p.x) / 2) as usize).copied().unwrap_or(0) != 0
+                && data
+                    .get(i * 64 * 44 + ((point.y - p.y) / 2 * 64 + (point.x - p.x) / 2) as usize)
+                    .copied()
+                    .unwrap_or(0)
+                    != 0
         });
         let Some(i) = hit else {
             return false;

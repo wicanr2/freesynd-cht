@@ -70,7 +70,13 @@ pub struct MinimapCommon {
 impl MinimapCommon {
     fn new(screen_pos: Point2D) -> MinimapCommon {
         // C++ 建構子不初始化縮放與 tile 數，init 時才設定
-        MinimapCommon { pixpertile: 0, mm_maxtile: 0, zoom: Zoom::X4, world: TilePoint::default(), top_left_corner_pos: screen_pos }
+        MinimapCommon {
+            pixpertile: 0,
+            mm_maxtile: 0,
+            zoom: Zoom::X4,
+            world: TilePoint::default(),
+            top_left_corner_pos: screen_pos,
+        }
     }
 
     /// `setZoom` 中與子類別無關的部分。
@@ -234,7 +240,10 @@ impl BriefMinimapRenderer {
                     // 一般的 tile
                     0 => col = minimap.get_colour_at(tx, ty),
                     // 我方幹員
-                    1 => col = if self.timer_mini_map_blink.state() { menu_color::ORANGE } else { menu_color::WHITE_BLUE },
+                    1 => {
+                        col =
+                            if self.timer_mini_map_blink.state() { menu_color::ORANGE } else { menu_color::WHITE_BLUE }
+                    }
                     // 敵人
                     2 => {
                         col = if self.draw_enemies {
@@ -386,17 +395,26 @@ impl GamePlayMinimapRenderer {
         use game_color::*;
         // 每種圓圈三個顏色：填色、兩種閃爍的邊框色
         let colors: [u8; 12] = [
-            YELLOW, BLACK, LIGHT_GREEN, // 0：我方幹員或被說服的行人
-            LIGHT_RED, BLACK, DARK_RED, // 1：敵方幹員
-            BLUE, BLACK, BLUE_GREY, // 2：警察
-            LIGHT_GREY, WHITE, BLACK, // 3：守衛
+            YELLOW,
+            BLACK,
+            LIGHT_GREEN, // 0：我方幹員或被說服的行人
+            LIGHT_RED,
+            BLACK,
+            DARK_RED, // 1：敵方幹員
+            BLUE,
+            BLACK,
+            BLUE_GREY, // 2：警察
+            LIGHT_GREY,
+            WHITE,
+            BLACK, // 3：守衛
         ];
         const NUM_OF_CIRCLE_PER_ROW: i32 = 4;
         for circle in 0..NUM_OF_CIRCLE_PER_ROW {
             // 圓圈在材質中的起點（左上角）
             let offset_dest1 = circle * (CIRCLE_SPRITE_SIZE + 1);
             // 第二格的起點
-            let offset_dest2 = circle * (CIRCLE_SPRITE_SIZE + 1) + (CIRCLE_TEXTURE_WIDTH * CIRCLE_SPRITE_SIZE) + CIRCLE_TEXTURE_WIDTH;
+            let offset_dest2 =
+                circle * (CIRCLE_SPRITE_SIZE + 1) + (CIRCLE_TEXTURE_WIDTH * CIRCLE_SPRITE_SIZE) + CIRCLE_TEXTURE_WIDTH;
             for j in 0..CIRCLE_SPRITE_SIZE {
                 let line_offset_dest = j * CIRCLE_TEXTURE_WIDTH;
                 for i in 0..CIRCLE_SPRITE_SIZE {
@@ -540,7 +558,9 @@ impl GamePlayMinimapRenderer {
             self.signal_radius = self.signal_radius.wrapping_add(16);
             let signal_pos = self.signal_loc_to_mini_map();
 
-            if self.signal_type == SignalType::Evacuation && self.is_evacuation_circle_on_minimap(signal_pos.x, signal_pos.y) {
+            if self.signal_type == SignalType::Evacuation
+                && self.is_evacuation_circle_on_minimap(signal_pos.x, signal_pos.y)
+            {
                 // 撤離圈完全在小地圖內：固定大小的紅圈
                 self.signal_color = game_color::DARK_RED;
                 self.signal_radius = EVACUATION_RADIUS as u16;
@@ -558,7 +578,8 @@ impl GamePlayMinimapRenderer {
                 // 到右下角的距離
                 let dist4 = (max_px - sx) * (max_px - sx) + (max_px - sy) * (max_px - sy);
                 // 四個角都在圓內才停止擴大
-                if signal_radius2 > dist1 && signal_radius2 > dist2 && signal_radius2 > dist3 && signal_radius2 > dist4 {
+                if signal_radius2 > dist1 && signal_radius2 > dist2 && signal_radius2 > dist3 && signal_radius2 > dist4
+                {
                     self.signal_radius = 0;
                     // 目標可能在移動，更新訊號源
                     if self.signal_type == SignalType::Target
@@ -600,7 +621,10 @@ impl GamePlayMinimapRenderer {
     /// 物件是否在小地圖範圍內，對應 `isVisible`。
     fn is_visible(&self, pt: &TilePoint) -> bool {
         let c = &self.common;
-        pt.tx >= c.world.tx && pt.tx < c.world.tx + c.mm_maxtile && pt.ty >= c.world.ty && pt.ty < c.world.ty + c.mm_maxtile
+        pt.tx >= c.world.tx
+            && pt.tx < c.world.tx + c.mm_maxtile
+            && pt.ty >= c.world.ty
+            && pt.ty < c.world.ty + c.mm_maxtile
     }
 
     /// 畫小地圖。`palette` 是任務調色盤。對應 `render`。

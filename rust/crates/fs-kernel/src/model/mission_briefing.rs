@@ -118,7 +118,9 @@ impl MissionBriefing {
         data[size - 1] = 0;
         let data = c_str(&data).to_vec();
         let at = |p: usize| -> u8 { data.get(p).copied().unwrap_or(0) };
-        let next_line = |p: usize| -> Option<usize> { data[p.min(data.len())..].iter().position(|&b| b == b'\n').map(|n| p + n + 1) };
+        let next_line = |p: usize| -> Option<usize> {
+            data[p.min(data.len())..].iter().position(|&b| b == b'\n').map(|n| p + n + 1)
+        };
 
         let mut cur = 0usize;
         // 情報價格

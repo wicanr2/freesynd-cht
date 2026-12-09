@@ -122,7 +122,11 @@ impl KeyCode {
     /// 0..4 的數字值。
     pub fn digit_value(self) -> Option<u8> {
         let v = self as i32;
-        if (KeyCode::Key0 as i32..=KeyCode::Key4 as i32).contains(&v) { Some((v - KeyCode::Key0 as i32) as u8) } else { None }
+        if (KeyCode::Key0 as i32..=KeyCode::Key4 as i32).contains(&v) {
+            Some((v - KeyCode::Key0 as i32) as u8)
+        } else {
+            None
+        }
     }
 }
 

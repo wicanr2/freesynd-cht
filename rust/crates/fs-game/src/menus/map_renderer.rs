@@ -157,8 +157,10 @@ impl MapRenderer {
                         // 畫這一格上的物件
                         if tile_z >= 1 {
                             let current_tile = TilePoint::new(tile_x, tile_y, tile_z - 1);
-                            let screen_pos =
-                                Point2D::new(screen_w - cmx + TILE_WIDTH / 2, coord_h - viewport.y + TILE_HEIGHT / 3 * 2);
+                            let screen_pos = Point2D::new(
+                                screen_w - cmx + TILE_WIDTH / 2,
+                                coord_h - viewport.y + TILE_HEIGHT / 3 * 2,
+                            );
                             self.draw_objects_on_tile(canvas, anim_mgr, mission, &current_tile, &screen_pos);
                         }
                     }
@@ -176,7 +178,9 @@ impl MapRenderer {
     fn list_objects_to_draw(&mut self, mission: &Mission, viewport: Point2D, game_w: i32, game_h: i32) {
         // 行人
         for (i, p) in mission.peds().iter().enumerate() {
-            if p.base().is_drawable() && Self::is_object_inside_drawing_area(mission, p.base(), viewport, game_w, game_h) {
+            if p.base().is_drawable()
+                && Self::is_object_inside_drawing_area(mission, p.base(), viewport, game_w, game_h)
+            {
                 self.add_object_to_draw(mission, DrawRef::Ped(PedId(i as u16)));
             }
         }
@@ -189,7 +193,9 @@ impl MapRenderer {
         // 地上的武器
         for &wid in mission.weapons_on_ground() {
             let w = mission.weapon(wid);
-            if w.base().is_drawable() && Self::is_object_inside_drawing_area(mission, w.base(), viewport, game_w, game_h) {
+            if w.base().is_drawable()
+                && Self::is_object_inside_drawing_area(mission, w.base(), viewport, game_w, game_h)
+            {
                 self.add_object_to_draw(mission, DrawRef::Weapon(wid));
             }
         }
@@ -201,14 +207,22 @@ impl MapRenderer {
         }
         // sfx 物件
         for (i, s) in mission.sfx_objects().iter().enumerate() {
-            if s.base().is_drawable() && Self::is_object_inside_drawing_area(mission, s.base(), viewport, game_w, game_h) {
+            if s.base().is_drawable()
+                && Self::is_object_inside_drawing_area(mission, s.base(), viewport, game_w, game_h)
+            {
                 self.add_object_to_draw(mission, DrawRef::Sfx(i));
             }
         }
     }
 
     /// 物件是否出現在畫面上。範圍比畫面大，物件進出畫面時才不會突然出現。對應 `isObjectInsideDrawingArea`。
-    fn is_object_inside_drawing_area(mission: &Mission, object: &MapObjectBase, viewport: Point2D, game_w: i32, game_h: i32) -> bool {
+    fn is_object_inside_drawing_area(
+        mission: &Mission,
+        object: &MapObjectBase,
+        viewport: Point2D,
+        game_w: i32,
+        game_h: i32,
+    ) -> bool {
         let ov = mission.get_map().tile_to_screen_point(object.position());
         ov.x > viewport.x - GAMEPLAY_PANEL_WIDTH - TILE_WIDTH / 2
             && ov.y > viewport.y

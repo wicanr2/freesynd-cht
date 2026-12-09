@@ -19,14 +19,17 @@ use std::collections::BTreeMap;
 use fs_utils::log::LastError;
 
 use crate::app_context::AppContext;
-use crate::common::{Color, InitializationFailed, Lang, PALETTE_MAX_COLOR, Palette, Point2D, SCREEN_WIDTH, LEGACY_SCREEN_HEIGHT, menu_color, screen_height};
+use crate::common::{
+    Color, InitializationFailed, LEGACY_SCREEN_HEIGHT, Lang, PALETTE_MAX_COLOR, Palette, Point2D, SCREEN_WIDTH,
+    menu_color, screen_height,
+};
 use crate::gfx::canvas::Canvas;
 use crate::gfx::font_manager::{FontManager, FontSize};
 use crate::gfx::logo_manager::LogoManager;
 use crate::gfx::palette::palette_from_6bit;
 use crate::gfx::sprite_manager::SpriteManager;
 use crate::gfx::texture::Texture;
-use crate::menus::audio::{MenuAudio, SampleType, MUSIC_SONG_NO_SONG};
+use crate::menus::audio::{MUSIC_SONG_NO_SONG, MenuAudio, SampleType};
 use crate::menus::fli_menu::{FliMenu, TRANSITION_LEAVE_EVENT, TRANSITION_SHOW_EVENT};
 use crate::menus::logout_menu::LogoutMenu;
 use crate::menus::menu::{self, CursorType, MENU_ID_FLI_TRANSITION, MENU_ID_LOGOUT, Menu, MenuCtx};
@@ -112,7 +115,9 @@ impl MenuResources {
 
         // 選單調色盤
         log::debug!(target: "MenuManager", "Loading menu palette");
-        let data = paths.load_original_file("mselect.pal").map_err(|_| InitializationFailed("Could not read mselect.pal".to_string()))?;
+        let data = paths
+            .load_original_file("mselect.pal")
+            .map_err(|_| InitializationFailed("Could not read mselect.pal".to_string()))?;
         self.set_menu_palette(palette_from_6bit(&data));
 
         // 選單 sprite
@@ -139,7 +144,12 @@ impl MenuResources {
     }
 
     /// 以已建好的 sprite 與字型組成資源（測試以合成資料使用；`initialize` 讀檔後也走同樣的設定）。
-    pub fn from_parts(menu_palette: Palette, menu_sprites: SpriteManager, fonts: FontManager, logos: LogoManager) -> MenuResources {
+    pub fn from_parts(
+        menu_palette: Palette,
+        menu_sprites: SpriteManager,
+        fonts: FontManager,
+        logos: LogoManager,
+    ) -> MenuResources {
         let mut res = MenuResources::new();
         res.set_menu_palette(menu_palette);
         res.menu_sprites = menu_sprites;
@@ -189,12 +199,30 @@ impl MenuResources {
     }
 
     /// 以選單字型畫文字，對應 `getMenuFont(size)->drawText(x, y, text, highlighted, x2)`。
-    pub fn draw_menu_text(&self, canvas: &mut Canvas, size: FontSize, x: i32, y: i32, text: &str, highlighted: bool, x2: bool) {
+    pub fn draw_menu_text(
+        &self,
+        canvas: &mut Canvas,
+        size: FontSize,
+        x: i32,
+        y: i32,
+        text: &str,
+        highlighted: bool,
+        x2: bool,
+    ) {
         self.fonts.draw_menu_text(canvas, &self.menu_sprites, size, x, y, text, highlighted, x2);
     }
 
     /// 以選單字型畫上色的文字，對應 `getMenuFont(size)->drawText(x, y, text, color, x2)`。
-    pub fn draw_menu_text_tinted(&mut self, canvas: &mut Canvas, size: FontSize, x: i32, y: i32, text: &str, color: Color, x2: bool) {
+    pub fn draw_menu_text_tinted(
+        &mut self,
+        canvas: &mut Canvas,
+        size: FontSize,
+        x: i32,
+        y: i32,
+        text: &str,
+        color: Color,
+        x2: bool,
+    ) {
         self.fonts.draw_menu_text_tinted(canvas, &mut self.menu_sprites, size, x, y, text, color, x2);
     }
 
@@ -204,12 +232,32 @@ impl MenuResources {
     }
 
     /// 以選單字型畫文字，ASCII 字形照 `x2`、CJK 字形照 `cjk_x2` 放大（Rust 版新增，見 [`MenuText::set_cjk_double_size`](crate::menus::MenuText::set_cjk_double_size)）。
-    pub fn draw_menu_text_scaled(&self, canvas: &mut Canvas, size: FontSize, x: i32, y: i32, text: &str, highlighted: bool, x2: bool, cjk_x2: bool) {
+    pub fn draw_menu_text_scaled(
+        &self,
+        canvas: &mut Canvas,
+        size: FontSize,
+        x: i32,
+        y: i32,
+        text: &str,
+        highlighted: bool,
+        x2: bool,
+        cjk_x2: bool,
+    ) {
         self.fonts.draw_menu_text_scaled(canvas, &self.menu_sprites, size, x, y, text, highlighted, x2, cjk_x2);
     }
 
     /// 上色的 [`draw_menu_text_scaled`](Self::draw_menu_text_scaled)。
-    pub fn draw_menu_text_tinted_scaled(&mut self, canvas: &mut Canvas, size: FontSize, x: i32, y: i32, text: &str, color: Color, x2: bool, cjk_x2: bool) {
+    pub fn draw_menu_text_tinted_scaled(
+        &mut self,
+        canvas: &mut Canvas,
+        size: FontSize,
+        x: i32,
+        y: i32,
+        text: &str,
+        color: Color,
+        x2: bool,
+        cjk_x2: bool,
+    ) {
         self.fonts.draw_menu_text_tinted_scaled(canvas, &mut self.menu_sprites, size, x, y, text, color, x2, cjk_x2);
     }
 
@@ -345,7 +393,14 @@ impl<G> std::fmt::Debug for MenuManager<G> {
 /// 以拆開的欄位組出情境，讓選單與管理器的其他欄位可以同時借用。
 macro_rules! ctx {
     ($res:expr, $nav:expr, $host:expr) => {
-        MenuCtx { res: $res, app: &mut *$host.app, game: &mut *$host.game, sys: &mut *$host.sys, canvas: &mut *$host.canvas, nav: $nav }
+        MenuCtx {
+            res: $res,
+            app: &mut *$host.app,
+            game: &mut *$host.game,
+            sys: &mut *$host.sys,
+            canvas: &mut *$host.canvas,
+            nav: $nav,
+        }
     };
 }
 
@@ -353,7 +408,13 @@ impl<G> MenuManager<G> {
     /// 對應 `MenuManager(pFactory)`。資源尚未載入，要再呼叫 [`initialize`](Self::initialize)
     /// 或直接設定 [`res`](Self::res)。
     pub fn new(factory: Box<dyn MenuFactory<G>>) -> MenuManager<G> {
-        MenuManager { res: MenuResources::new(), nav: Navigation::new(), factory, menus: BTreeMap::new(), current: Current::None }
+        MenuManager {
+            res: MenuResources::new(),
+            nav: Navigation::new(),
+            factory,
+            menus: BTreeMap::new(),
+            current: Current::None,
+        }
     }
 
     /// 讀原版資料建立共用資源，對應 `initialize`。
@@ -423,7 +484,11 @@ impl<G> MenuManager<G> {
 
 impl<G: MenuAudio> MenuManager<G> {
     /// 以目前的選單與一個情境執行 `f`。沒有目前選單時回傳 `None`。
-    fn with_current<R>(&mut self, host: &mut MenuHost<'_, G>, f: impl FnOnce(&mut dyn Menu<G>, &mut MenuCtx<'_, G>) -> R) -> Option<R> {
+    fn with_current<R>(
+        &mut self,
+        host: &mut MenuHost<'_, G>,
+        f: impl FnOnce(&mut dyn Menu<G>, &mut MenuCtx<'_, G>) -> R,
+    ) -> Option<R> {
         let MenuManager { res, nav, menus, current, .. } = self;
         let menu: &mut dyn Menu<G> = match current {
             Current::None => return None,
@@ -489,7 +554,12 @@ impl<G: MenuAudio> MenuManager<G> {
     }
 
     /// 設定轉場動畫：前往 `next` 之前播放 `anims`（檔名與事件表）。
-    fn setup_transition(&mut self, host: &mut MenuHost<'_, G>, next: i32, anims: &[(String, &'static [crate::menus::fli_menu::FrameEvent])]) {
+    fn setup_transition(
+        &mut self,
+        host: &mut MenuHost<'_, G>,
+        next: i32,
+        anims: &[(String, &'static [crate::menus::fli_menu::FrameEvent])],
+    ) {
         let Some(fli) = self.fli_transition_menu(host) else {
             log::error!(target: "MenuManager", "Transition FLI menu unavailable");
             return;

@@ -84,9 +84,7 @@ fn scan_integer(s: &str) -> Option<(bool, u128)> {
     let mut found = false;
     while i < b.len() && b[i].is_ascii_digit() {
         found = true;
-        mag = mag
-            .saturating_mul(10)
-            .saturating_add(u128::from(b[i] - b'0'));
+        mag = mag.saturating_mul(10).saturating_add(u128::from(b[i] - b'0'));
         i += 1;
     }
     found.then_some((negative, mag))
@@ -268,11 +266,7 @@ fn format_g(v: f64) -> String {
 }
 
 fn strip_trailing_zeros(s: &str) -> String {
-    if s.contains('.') {
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        s.to_string()
-    }
+    if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s.to_string() }
 }
 
 impl ConfigWrite for f64 {
@@ -331,11 +325,7 @@ struct LineStream<'a> {
 
 impl<'a> LineStream<'a> {
     fn new(text: &'a str) -> Self {
-        LineStream {
-            rest: text,
-            eof: false,
-            fail: false,
-        }
+        LineStream { rest: text, eof: false, fail: false }
     }
 
     /// 對應 `if (is)`。
@@ -381,19 +371,11 @@ fn trim(s: &mut String) {
 
 /// Windows 的文字模式串流：讀入時 `\r\n` 轉 `\n`，寫出時 `\n` 轉 `\r\n`。
 fn text_mode_read(text: String, windows: bool) -> String {
-    if windows {
-        text.replace("\r\n", "\n")
-    } else {
-        text
-    }
+    if windows { text.replace("\r\n", "\n") } else { text }
 }
 
 fn text_mode_write(text: String, windows: bool) -> String {
-    if windows {
-        text.replace('\n', "\r\n")
-    } else {
-        text
-    }
+    if windows { text.replace('\n', "\r\n") } else { text }
 }
 
 /// `key = value` 設定檔。
@@ -464,9 +446,8 @@ impl ConfigFile {
     /// 讀取檔案並併入目前的內容，對應 `ifstream in(path); in >> cf`。
     pub fn read_from_file(&mut self, path: impl AsRef<Path>) -> Result<(), ConfigError> {
         let path = path.as_ref();
-        let bytes = std::fs::read(path).map_err(|_| ConfigError::FileNotFound {
-            filename: path.display().to_string(),
-        })?;
+        let bytes =
+            std::fs::read(path).map_err(|_| ConfigError::FileNotFound { filename: path.display().to_string() })?;
         let text = String::from_utf8_lossy(&bytes).into_owned();
         self.read_from_text(&text_mode_read(text, cfg!(windows)));
         Ok(())
@@ -565,9 +546,7 @@ impl ConfigFile {
     pub fn read<T: ConfigRead>(&self, key: &str) -> Result<T, ConfigError> {
         match self.contents.get(key) {
             Some(v) => Ok(T::from_config_str(v)),
-            None => Err(ConfigError::KeyNotFound {
-                key: key.to_string(),
-            }),
+            None => Err(ConfigError::KeyNotFound { key: key.to_string() }),
         }
     }
 
@@ -698,10 +677,8 @@ impl ConfigFile {
     pub fn write_to_file(&self, path: impl AsRef<Path>) -> Result<(), ConfigError> {
         let path = path.as_ref();
         let text = text_mode_write(self.to_text(), cfg!(windows));
-        std::fs::write(path, text.as_bytes()).map_err(|source| ConfigError::Write {
-            filename: path.display().to_string(),
-            source,
-        })
+        std::fs::write(path, text.as_bytes())
+            .map_err(|source| ConfigError::Write { filename: path.display().to_string(), source })
     }
 }
 
@@ -726,9 +703,7 @@ mod tests {
                     '\r' => o.push_str("\\r"),
                     '\t' => o.push_str("\\t"),
                     '\\' => o.push_str("\\\\"),
-                    c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                        o.push_str(&format!("\\x{:02x}", c as u32))
-                    }
+                    c if (c as u32) < 0x20 || c as u32 == 0x7f => o.push_str(&format!("\\x{:02x}", c as u32)),
                     c => o.push(c),
                 }
             }
@@ -736,12 +711,7 @@ mod tests {
         }
         let mut out = format!("KEYS {}\n", cf.len());
         for (k, v) in cf.iter() {
-            out.push_str(&format!(
-                "K[{}] V[{}] L{}\n",
-                esc(k),
-                esc(v),
-                cf.line_number(k).unwrap()
-            ));
+            out.push_str(&format!("K[{}] V[{}] L{}\n", esc(k), esc(v), cf.line_number(k).unwrap()));
         }
         out.push_str("OUT[");
         out.push_str(&esc(&cf.to_text()));
@@ -751,24 +721,16 @@ mod tests {
 
     #[test]
     fn parses_basic_pairs_comments_and_whitespace() {
-        let cf = ConfigFile::from_text(
-            "atoms  = 25\nlength = 8.0  # nanometers\nname = Reece Surcher\n",
-        );
+        let cf = ConfigFile::from_text("atoms  = 25\nlength = 8.0  # nanometers\nname = Reece Surcher\n");
         assert_eq!(cf.read::<i32>("atoms").unwrap(), 25);
         assert_eq!(cf.read_or("length", 10.0), 8.0);
         assert_eq!(cf.read::<String>("name").unwrap(), "Reece Surcher");
         assert!(cf.key_exists("atoms"));
         assert!(!cf.key_exists("nope"));
         assert_eq!(cf.read_or("nope", 7), 7);
-        assert!(matches!(
-            cf.read::<i32>("nope"),
-            Err(ConfigError::KeyNotFound { .. })
-        ));
+        assert!(matches!(cf.read::<i32>("nope"), Err(ConfigError::KeyNotFound { .. })));
         // 值之後的註解在寫回時消失（C++ 讀下一行判斷延續時就把註解截掉了，見 tests/fixtures/config/basic.out）
-        assert_eq!(
-            cf.to_text(),
-            "atoms  = 25\nlength = 8.0  \nname = Reece Surcher\n"
-        );
+        assert_eq!(cf.to_text(), "atoms  = 25\nlength = 8.0  \nname = Reece Surcher\n");
     }
 
     #[test]
@@ -843,10 +805,7 @@ mod tests {
         assert!(!cf.key_exists("b"));
         cf.remove("nope");
         // a 改寫在原位；b 的那一行留空；c、d、e、f 接在後面（tests/fixtures/config_ops/add_existing_and_new.out）
-        assert_eq!(
-            cf.to_text(),
-            "a = 10\n\nc = three\nd = true\ne = 0.9\nf = 5\n"
-        );
+        assert_eq!(cf.to_text(), "a = 10\n\nc = three\nd = true\ne = 0.9\nf = 5\n");
         // 再 add 一次 b 會接在最後（line_numbers 已清掉）
         cf.add("b", 3);
         assert!(cf.to_text().ends_with("f = 5\nb = 3\n"));
@@ -903,14 +862,10 @@ mod tests {
 
     #[test]
     fn typed_bool_reads() {
-        for s in [
-            "false", "FALSE", "False", "f", "F", "no", "No", "n", "N", "0", "none", "None",
-        ] {
+        for s in ["false", "FALSE", "False", "f", "F", "no", "No", "n", "N", "0", "none", "None"] {
             assert!(!bool::from_config_str(s), "{s}");
         }
-        for s in [
-            "true", "T", "yes", "y", "1", "-1", "anything", "", "00", " 0",
-        ] {
+        for s in ["true", "T", "yes", "y", "1", "-1", "anything", "", "00", " 0"] {
             assert!(bool::from_config_str(s), "{s:?}");
         }
     }
@@ -942,10 +897,7 @@ mod tests {
     #[test]
     fn windows_text_mode_translation() {
         assert_eq!(text_mode_read("a\r\nb\r\n".to_string(), true), "a\nb\n");
-        assert_eq!(
-            text_mode_read("a\r\nb\r\n".to_string(), false),
-            "a\r\nb\r\n"
-        );
+        assert_eq!(text_mode_read("a\r\nb\r\n".to_string(), false), "a\r\nb\r\n");
         assert_eq!(text_mode_write("a\nb\n".to_string(), true), "a\r\nb\r\n");
         assert_eq!(text_mode_write("a\nb\n".to_string(), false), "a\nb\n");
         // CRLF 檔在非 Windows 上：值被 trim 吃掉 \r，但原始行保留
@@ -971,10 +923,7 @@ mod tests {
         // 最後一行是鍵，讀回再寫出不會多空行（tests/fixtures/config/userconf_roundtrip.out）
         assert_eq!(back.to_text(), cf.to_text());
         let missing = dir.join("none.conf");
-        assert!(matches!(
-            ConfigFile::from_file(&missing),
-            Err(ConfigError::FileNotFound { .. })
-        ));
+        assert!(matches!(ConfigFile::from_file(&missing), Err(ConfigError::FileNotFound { .. })));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -989,8 +938,7 @@ mod tests {
     /// 結果與 C++ 傾印比對。每行 `操作<TAB>鍵[<TAB>值]`。
     #[test]
     fn add_and_remove_match_cpp_oracle() {
-        let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/config_ops");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/config_ops");
         let mut scripts: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .filter_map(|e| e.ok())
@@ -1003,10 +951,8 @@ mod tests {
                 Ok(bytes) => ConfigFile::from_text(&String::from_utf8_lossy(&bytes)),
                 Err(_) => ConfigFile::new(),
             };
-            for line in std::fs::read_to_string(script)
-                .unwrap()
-                .lines()
-                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            for line in
+                std::fs::read_to_string(script).unwrap().lines().filter(|l| !l.is_empty() && !l.starts_with('#'))
             {
                 let f: Vec<&str> = line.split('\t').collect();
                 let (op, key, val) = (f[0], f[1], f.get(2).copied().unwrap_or(""));
@@ -1033,10 +979,7 @@ mod tests {
         let list = include_str!("../../tests/fixtures/config_oracle_sha256.txt");
         let root = testdata::freesynd_data_dir();
         let mut n = 0;
-        for line in list
-            .lines()
-            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-        {
+        for line in list.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
             let (rel, sha) = line.split_once(' ').unwrap();
             let cf = ConfigFile::from_file(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
             let got = testdata::sha256::sha256_hex(dump(&cf).as_bytes());
@@ -1103,10 +1046,7 @@ mod tests {
             o
         }
         let mut n = 0;
-        for line in cases
-            .lines()
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        {
+        for line in cases.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
             let parts: Vec<&str> = line.split('\t').collect();
             let (ty, input, want) = (parts[0], unesc(parts[1]), parts[2]);
             let got = match ty {

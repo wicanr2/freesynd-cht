@@ -20,8 +20,8 @@
 use fs_engine::io::keys::KeyCode;
 
 use crate::consts::{
-    MOTION_MIN_INTERVAL_MS, OVERLAY_ALPHA_FADED, OVERLAY_ALPHA_IDLE, OVERLAY_ALPHA_PRESSED,
-    REPEAT_DELAY_MS, REPEAT_INTERVAL_MS, TOUCH_SLOP_DP, UI_LONG_PRESS_MS,
+    MOTION_MIN_INTERVAL_MS, OVERLAY_ALPHA_FADED, OVERLAY_ALPHA_IDLE, OVERLAY_ALPHA_PRESSED, REPEAT_DELAY_MS,
+    REPEAT_INTERVAL_MS, TOUCH_SLOP_DP, UI_LONG_PRESS_MS,
 };
 use crate::geometry::{Insets, PxRect, Viewport};
 use crate::input::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, EngineInput, KeyMods, MouseButton};
@@ -114,7 +114,11 @@ pub(crate) enum PressAct {
     /// 面板幹員格：放開 `Click(Left, 中心)`，長按 `Ctrl{ Click(Left, 中心) }`。
     Slot((i32, i32)),
     /// 武器格：放開 `Click(Left, 中心)`，長按開動作表。
-    Weapon { i: u8, center: (i32, i32), in_panel: bool },
+    Weapon {
+        i: u8,
+        center: (i32, i32),
+        in_panel: bool,
+    },
     IpaAgent(u8),
     IpaFull,
     Close,
@@ -143,8 +147,15 @@ pub(crate) enum Capture {
     Menu,
     /// 戰場地圖區，狀態在 `TouchTranslator::map`。
     Map,
-    Press { hit: HitArea, act: PressAct, long_done: bool },
-    Slider { zone: Rect, track: SliderTrack },
+    Press {
+        hit: HitArea,
+        act: PressAct,
+        long_done: bool,
+    },
+    Slider {
+        zone: Rect,
+        track: SliderTrack,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -662,7 +673,13 @@ impl TouchTranslator {
         self.frame.widgets.iter().rev().find(|w| w.enabled && hit(w.shape, &w.rect, pos)).map(|w| (w.kind, w.rect))
     }
 
-    fn widget_press(&mut self, kind: WidgetKind, rect: PxRect, snap: &TouchSnapshot, out: &mut Vec<EngineInput>) -> Capture {
+    fn widget_press(
+        &mut self,
+        kind: WidgetKind,
+        rect: PxRect,
+        snap: &TouchSnapshot,
+        out: &mut Vec<EngineInput>,
+    ) -> Capture {
         let mut wp = WidgetPress {
             kind,
             shortcut: None,
@@ -804,7 +821,14 @@ impl TouchTranslator {
         }
     }
 
-    fn press_action(&mut self, hit: HitArea, act: PressAct, pos: (f64, f64), snap: &TouchSnapshot, out: &mut Vec<EngineInput>) {
+    fn press_action(
+        &mut self,
+        hit: HitArea,
+        act: PressAct,
+        pos: (f64, f64),
+        snap: &TouchSnapshot,
+        out: &mut Vec<EngineInput>,
+    ) {
         if let PressAct::Minimap(r) = act {
             let p = r.clamp(self.vp.to_logical(pos));
             self.click(MouseButton::Left, p, out);
@@ -848,7 +872,13 @@ impl TouchTranslator {
     }
 
     /// IPA 滑桿按下：`Move(b)`、`MouseDown(Left, b)`。
-    pub(crate) fn slider_press(&mut self, zone: Rect, track: SliderTrack, pos: (f64, f64), out: &mut Vec<EngineInput>) -> Capture {
+    pub(crate) fn slider_press(
+        &mut self,
+        zone: Rect,
+        track: SliderTrack,
+        pos: (f64, f64),
+        out: &mut Vec<EngineInput>,
+    ) -> Capture {
         let b = self.slider_point(zone, track, pos);
         self.pending_abs = None;
         self.emit_move(b, out);
@@ -1152,7 +1182,9 @@ impl TouchTranslator {
     pub(crate) fn force_reset_inner(&mut self, out: &mut Vec<EngineInput>) {
         self.pending_abs = None;
         let c = self.cursor;
-        for (mask, b) in [(BTN_RIGHT, MouseButton::Right), (BTN_MIDDLE, MouseButton::Middle), (BTN_LEFT, MouseButton::Left)] {
+        for (mask, b) in
+            [(BTN_RIGHT, MouseButton::Right), (BTN_MIDDLE, MouseButton::Middle), (BTN_LEFT, MouseButton::Left)]
+        {
             if self.buttons & mask != 0 {
                 self.mouse_up(b, c, out);
             }
@@ -1218,9 +1250,11 @@ impl TouchTranslator {
                     WidgetKind::SelectAll => ("全選".into(), false, true),
                     WidgetKind::Ipa => ("IPA".into(), self.panel == Some(PanelKind::Ipa), true),
                     WidgetKind::Pause => ("暫停".into(), b.paused, true),
-                    WidgetKind::Weapons => {
-                        ("武器".into(), matches!(self.panel, Some(PanelKind::Weapons | PanelKind::WeaponActions(_))), true)
-                    }
+                    WidgetKind::Weapons => (
+                        "武器".into(),
+                        matches!(self.panel, Some(PanelKind::Weapons | PanelKind::WeaponActions(_))),
+                        true,
+                    ),
                     WidgetKind::Queue => ("接續".into(), self.queue_on, true),
                     WidgetKind::Fire => {
                         let label = if fire_state == FireState::Latched { "鎖定" } else { "開火" };

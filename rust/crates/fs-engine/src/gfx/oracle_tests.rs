@@ -42,7 +42,12 @@ impl Diffs {
 
     fn finish(self, name: &str) {
         eprintln!("{name}：比對 {} 項，不一致 {} 項", self.checked, self.items.len());
-        assert!(self.items.is_empty(), "{name} 有 {} 項與 C++ 參考版不一致，前 20 項：\n{}", self.items.len(), self.items.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
+        assert!(
+            self.items.is_empty(),
+            "{name} 有 {} 項與 C++ 參考版不一致，前 20 項：\n{}",
+            self.items.len(),
+            self.items.iter().take(20).cloned().collect::<Vec<_>>().join("\n")
+        );
     }
 }
 
@@ -115,17 +120,35 @@ fn check_sprite_set(json_name: &str, tab_file: &str, dat_file: &str, rle: bool, 
 
 #[test]
 fn oracle_sprites_mspr_0() {
-    check_sprite_set("sprites-mspr-0.json", "mspr-0.tab", "mspr-0.dat", true, SpriteManager::MENU_SPRITES_TEXTURE_WIDTH);
+    check_sprite_set(
+        "sprites-mspr-0.json",
+        "mspr-0.tab",
+        "mspr-0.dat",
+        true,
+        SpriteManager::MENU_SPRITES_TEXTURE_WIDTH,
+    );
 }
 
 #[test]
 fn oracle_sprites_mfnt_0() {
-    check_sprite_set("sprites-mfnt-0.json", "mfnt-0.tab", "mfnt-0.dat", true, SpriteManager::MENU_SPRITES_TEXTURE_WIDTH);
+    check_sprite_set(
+        "sprites-mfnt-0.json",
+        "mfnt-0.tab",
+        "mfnt-0.dat",
+        true,
+        SpriteManager::MENU_SPRITES_TEXTURE_WIDTH,
+    );
 }
 
 #[test]
 fn oracle_sprites_hspr_0() {
-    check_sprite_set("sprites-hspr-0.json", "hspr-0.tab", "hspr-0.dat", false, AnimationManager::ANIM_SPRITES_TEXTURE_WIDTH);
+    check_sprite_set(
+        "sprites-hspr-0.json",
+        "hspr-0.tab",
+        "hspr-0.dat",
+        false,
+        AnimationManager::ANIM_SPRITES_TEXTURE_WIDTH,
+    );
 }
 
 #[test]
@@ -149,7 +172,11 @@ fn oracle_tiles() {
             let off = (row * th + y) * 1024 + col * tw;
             region.extend_from_slice(&atlas[off..off + tw]);
         }
-        d.check(format!("tile #{id}"), &format!("{}:{}", tile.type_().value(), sha256_hex(&region)), jstr(&json, &id.to_string()));
+        d.check(
+            format!("tile #{id}"),
+            &format!("{}:{}", tile.type_().value(), sha256_hex(&region)),
+            jstr(&json, &id.to_string()),
+        );
         not_alpha.push(if tile.not_transparent() { '1' } else { '0' });
     }
     d.check("not_alpha", &not_alpha, jstr(&json, "not_alpha"));

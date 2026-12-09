@@ -90,20 +90,10 @@ impl ResearchManager {
 
     /// 重設成新遊戲的研究清單：四項武器研究（Uzi、雷射、火焰槍、通行證）與六項改造研究（第二版）。
     /// 任何一項載入失敗就回傳 false。
-    pub fn reset(
-        &mut self,
-        ctx: &AppContext,
-        weapons: &WeaponManager,
-        counters: &mut IdCounters,
-    ) -> bool {
+    pub fn reset(&mut self, ctx: &AppContext, weapons: &WeaponManager, counters: &mut IdCounters) -> bool {
         self.destroy();
 
-        let def_weapons = [
-            WeaponType::Uzi,
-            WeaponType::Laser,
-            WeaponType::Flamer,
-            WeaponType::AccessCard,
-        ];
+        let def_weapons = [WeaponType::Uzi, WeaponType::Laser, WeaponType::Flamer, WeaponType::AccessCard];
 
         for wt in def_weapons {
             let Some(id) = self.load_research_weapon(ctx, weapons, counters, wt) else {
@@ -160,10 +150,7 @@ impl ResearchManager {
     }
 
     fn list_item(&self, id: ResearchId) -> ResearchListItem {
-        let name = self
-            .research(id)
-            .map(|r| r.get_name().to_string())
-            .unwrap_or_default();
+        let name = self.research(id).map(|r| r.get_name().to_string()).unwrap_or_default();
         ResearchListItem { research: id, name }
     }
 
@@ -365,49 +352,26 @@ impl ResearchManager {
     fn find_in_list(&self, list: &VectorModel<ResearchListItem>, old: ResearchId) -> Option<usize> {
         let old_id = self.research(old)?.get_id();
         (0..list.size()).find(|&i| {
-            list.get(i as u32)
-                .ok()
-                .and_then(|it| self.research(it.research))
-                .is_some_and(|r| r.get_id() == old_id)
+            list.get(i as u32).ok().and_then(|it| self.research(it.research)).is_some_and(|r| r.get_id() == old_id)
         })
     }
 
     fn replace_search(&mut self, old: ResearchId, new: ResearchId) {
-        let is_equips = self
-            .research(old)
-            .is_some_and(|r| r.get_type() == ResType::Equips);
-        let list = if is_equips {
-            &self.available_weapons_search
-        } else {
-            &self.available_mods_search
-        };
+        let is_equips = self.research(old).is_some_and(|r| r.get_type() == ResType::Equips);
+        let list = if is_equips { &self.available_weapons_search } else { &self.available_mods_search };
         if let Some(i) = self.find_in_list(list, old) {
             let item = self.list_item(new);
-            let list = if is_equips {
-                &mut self.available_weapons_search
-            } else {
-                &mut self.available_mods_search
-            };
+            let list = if is_equips { &mut self.available_weapons_search } else { &mut self.available_mods_search };
             let _ = list.set_at(i as u32, item);
         }
     }
 
     /// 這個領域已經沒有研究了。
     fn remove_search(&mut self, old: ResearchId) {
-        let is_equips = self
-            .research(old)
-            .is_some_and(|r| r.get_type() == ResType::Equips);
-        let list = if is_equips {
-            &self.available_weapons_search
-        } else {
-            &self.available_mods_search
-        };
+        let is_equips = self.research(old).is_some_and(|r| r.get_type() == ResType::Equips);
+        let list = if is_equips { &self.available_weapons_search } else { &self.available_mods_search };
         if let Some(i) = self.find_in_list(list, old) {
-            let list = if is_equips {
-                &mut self.available_weapons_search
-            } else {
-                &mut self.available_mods_search
-            };
+            let list = if is_equips { &mut self.available_weapons_search } else { &mut self.available_mods_search };
             let _ = list.remove(i as u32);
         }
     }
@@ -438,19 +402,13 @@ impl ResearchManager {
                 continue;
             };
             let rid = item.research;
-            if self
-                .research(rid)
-                .is_some_and(|r| r.get_search_weapon() == weapon_type)
-            {
+            if self.research(rid).is_some_and(|r| r.get_search_weapon() == weapon_type) {
                 // 目前就有這種武器的研究
                 if let Some(r) = self.research_mut(rid) {
                     r.improve(&weapon);
                 }
 
-                if self
-                    .research(rid)
-                    .is_some_and(|r| r.get_status() == ResStatus::Finished)
-                {
+                if self.research(rid).is_some_and(|r| r.get_status() == ResStatus::Finished) {
                     // 加成後研究完成
                     self.complete(rid, ctx, weapons, mods, counters, events);
                 } else {
@@ -488,10 +446,7 @@ impl ResearchManager {
         }
 
         // 進行中的研究
-        let cur_id = self
-            .curr_research
-            .and_then(|c| self.research(c))
-            .map_or(0, |r| r.get_id());
+        let cur_id = self.curr_research.and_then(|c| self.research(c)).map_or(0, |r| r.get_id());
         file.write32(cur_id as u32);
 
         true
@@ -550,9 +505,7 @@ impl ResearchManager {
         if id != 0 {
             for i in 0..self.available_mods_search.size() {
                 if let Ok(item) = self.available_mods_search.get(i as u32)
-                    && self
-                        .research(item.research)
-                        .is_some_and(|r| r.get_id() == id)
+                    && self.research(item.research).is_some_and(|r| r.get_id() == id)
                 {
                     self.curr_research = Some(item.research);
                     return true;
@@ -561,9 +514,7 @@ impl ResearchManager {
 
             for i in 0..self.available_weapons_search.size() {
                 if let Ok(item) = self.available_weapons_search.get(i as u32)
-                    && self
-                        .research(item.research)
-                        .is_some_and(|r| r.get_id() == id)
+                    && self.research(item.research).is_some_and(|r| r.get_id() == id)
                 {
                     self.curr_research = Some(item.research);
                     return true;
@@ -599,14 +550,7 @@ mod tests {
         let mut counters = IdCounters::default();
         let mut rm = ResearchManager::new();
         assert!(rm.reset(&ctx, &wm, &mut counters));
-        Env {
-            ctx,
-            counters,
-            wm,
-            mm,
-            rm,
-            events: Vec::new(),
-        }
+        Env { ctx, counters, wm, mm, rm, events: Vec::new() }
     }
 
     impl Env {
@@ -619,15 +563,7 @@ mod tests {
         }
 
         fn process(&mut self, hours: i32, money: i32) -> i32 {
-            self.rm.process(
-                hours,
-                money,
-                &self.ctx,
-                &mut self.wm,
-                &mut self.mm,
-                &mut self.counters,
-                &mut self.events,
-            )
+            self.rm.process(hours, money, &self.ctx, &mut self.wm, &mut self.mm, &mut self.counters, &mut self.events)
         }
 
         fn discover(&mut self, t: WeaponType) -> bool {
@@ -645,11 +581,7 @@ mod tests {
     fn weapon_types(rm: &ResearchManager) -> Vec<WeaponType> {
         let list = rm.get_available_weapons_search();
         (0..list.size())
-            .map(|i| {
-                rm.research(list.get(i as u32).unwrap().research)
-                    .unwrap()
-                    .get_search_weapon()
-            })
+            .map(|i| rm.research(list.get(i as u32).unwrap().research).unwrap().get_search_weapon())
             .collect()
     }
 
@@ -658,21 +590,13 @@ mod tests {
         let e = env();
         assert_eq!(
             weapon_types(&e.rm),
-            [
-                WeaponType::Uzi,
-                WeaponType::Laser,
-                WeaponType::Flamer,
-                WeaponType::AccessCard
-            ]
+            [WeaponType::Uzi, WeaponType::Laser, WeaponType::Flamer, WeaponType::AccessCard]
         );
         let mods = e.rm.get_available_mods_search();
         assert_eq!(mods.size(), 6);
         for (i, t) in ModType::ALL.into_iter().enumerate() {
             let r = e.rm.research(mods.get(i as u32).unwrap().research).unwrap();
-            assert_eq!(
-                (r.get_search_mod_type(), r.get_search_mod_version()),
-                (t, ModVersion::V2)
-            );
+            assert_eq!((r.get_search_mod_type(), r.get_search_mod_version()), (t, ModVersion::V2));
             assert!(r.get_min_funding() > 0);
         }
         // id 依建立順序：4 項武器研究、6 項改造研究
@@ -680,10 +604,7 @@ mod tests {
         assert!(e.rm.get_active_search().is_none());
         // 顯示名稱取自語言檔，列表元素帶同一個名稱
         let first = e.rm.get_available_weapons_search().get(0).unwrap();
-        assert_eq!(
-            first.name,
-            e.rm.research(first.research).unwrap().get_name()
-        );
+        assert_eq!(first.name, e.rm.research(first.research).unwrap().get_name());
         assert_ne!(first.name, "?");
     }
 
@@ -697,14 +618,8 @@ mod tests {
         assert_eq!(e.rm.research(uzi).unwrap().get_status(), ResStatus::Started);
         e.rm.start(laser);
         assert_eq!(e.rm.get_active_search(), Some(laser));
-        assert_eq!(
-            e.rm.research(uzi).unwrap().get_status(),
-            ResStatus::Suspended
-        );
-        assert_eq!(
-            e.rm.research(laser).unwrap().get_status(),
-            ResStatus::Started
-        );
+        assert_eq!(e.rm.research(uzi).unwrap().get_status(), ResStatus::Suspended);
+        assert_eq!(e.rm.research(laser).unwrap().get_status(), ResStatus::Started);
     }
 
     #[test]
@@ -740,10 +655,7 @@ mod tests {
         assert!(e.rm.get_active_search().is_none());
         // 完成的研究仍可讀取，狀態是已完成
         let done = e.rm.research(uzi).unwrap();
-        assert_eq!(
-            (done.get_status(), done.get_search_weapon()),
-            (ResStatus::Finished, WeaponType::Uzi)
-        );
+        assert_eq!((done.get_status(), done.get_search_weapon()), (ResStatus::Finished, WeaponType::Uzi));
         // 清單第一格換成下一項武器研究（Uzi 的下一項不是未知），總數不變
         let types = weapon_types(&e.rm);
         assert_eq!(types.len(), 4);
@@ -767,10 +679,7 @@ mod tests {
         // 第二版研究完成後，同一格換成第三版研究
         let replaced = e.rm.get_available_mods_search().get(0).unwrap().research;
         let r = e.rm.research(replaced).unwrap();
-        assert_eq!(
-            (r.get_search_mod_type(), r.get_search_mod_version()),
-            (ModType::Legs, ModVersion::V3)
-        );
+        assert_eq!((r.get_search_mod_type(), r.get_search_mod_version()), (ModType::Legs, ModVersion::V3));
         // 第三版研究完成後沒有下一項，該項從清單移除
         e.rm.start(replaced);
         for _ in 0..9 {
@@ -795,10 +704,7 @@ mod tests {
         assert_ne!(r.get_name(), "?");
         // 清單項目的名稱同步更新成武器名稱
         let item = e.rm.get_available_weapons_search().get(0).unwrap();
-        assert_eq!(
-            item.name,
-            e.wm.get_weapon(WeaponType::Uzi).unwrap().get_name()
-        );
+        assert_eq!(item.name, e.wm.get_weapon(WeaponType::Uzi).unwrap().get_name());
         assert!(e.wm.was_submitted_to_search(WeaponType::Uzi));
         // 沒有對應研究的武器：標記已送出，清單不變
         assert!(e.discover(WeaponType::Pistol));
@@ -824,9 +730,7 @@ mod tests {
     fn research_loaded_after_discovery_is_improved_immediately() {
         let mut e = env();
         e.wm.submit_to_search(WeaponType::GaussGun);
-        let id =
-            e.rm.load_research_weapon(&e.ctx, &e.wm, &mut e.counters, WeaponType::GaussGun)
-                .unwrap();
+        let id = e.rm.load_research_weapon(&e.ctx, &e.wm, &mut e.counters, WeaponType::GaussGun).unwrap();
         let r = e.rm.research(id).unwrap();
         assert_eq!(r.get_progress_list().last().unwrap().percentage, 25.0);
     }
@@ -853,10 +757,7 @@ mod tests {
         assert!(ok);
         let active = fresh.get_active_search().expect("進行中的研究");
         let r = fresh.research(active).unwrap();
-        assert_eq!(
-            (r.get_search_weapon(), r.get_status()),
-            (WeaponType::Laser, ResStatus::Started)
-        );
+        assert_eq!((r.get_search_weapon(), r.get_status()), (WeaponType::Laser, ResStatus::Started));
         assert_eq!(r.get_id(), e.rm.research(laser).unwrap().get_id());
         assert_eq!(
             save_bytes(|f| {

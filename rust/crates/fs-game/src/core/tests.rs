@@ -101,8 +101,16 @@ fn session_round_trip_keeps_blocks_and_copies_time_bug() {
     assert_eq!(loaded.money(), 123_456);
     for i in 0..NB_MISSION {
         let (a, b) = (c.session().block(i), loaded.block(i));
-        assert_eq!((a.population, a.tax, a.pop_status, a.status), (b.population, b.tax, b.pop_status, b.status), "地區 {i}");
-        assert_eq!((a.syndicate_owner, a.info_level, a.enhance_level), (b.syndicate_owner, b.info_level, b.enhance_level), "地區 {i}");
+        assert_eq!(
+            (a.population, a.tax, a.pop_status, a.status),
+            (b.population, b.tax, b.pop_status, b.status),
+            "地區 {i}"
+        );
+        assert_eq!(
+            (a.syndicate_owner, a.info_level, a.enhance_level),
+            (b.syndicate_owner, b.info_level, b.enhance_level),
+            "地區 {i}"
+        );
     }
     // C++ setTime(read32(), read32(), read32()) 由右至左求值：小時欄收到年份（85），set_time 拒絕，時間不變
     assert!(saved_time.current_year() >= 85);

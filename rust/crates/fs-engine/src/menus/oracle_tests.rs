@@ -13,8 +13,9 @@ use crate::menus::fli_player::FliPlayer;
 
 /// 參考版收錄的 22 個 FLI。
 const FLI_FILES: [&str; 22] = [
-    "intro", "mtitle", "mscrenup", "mgamewin", "mendlose", "mlosegam", "moption", "mbrief", "mconfup", "mdebrief", "mresrch", "mselect",
-    "mlosa", "mmap", "moptout", "mbrieout", "mconfout", "mdeout", "mresout", "mselout", "mlosaout", "mmapout",
+    "intro", "mtitle", "mscrenup", "mgamewin", "mendlose", "mlosegam", "moption", "mbrief", "mconfup", "mdebrief",
+    "mresrch", "mselect", "mlosa", "mmap", "moptout", "mbrieout", "mconfout", "mdeout", "mresout", "mselout",
+    "mlosaout", "mmapout",
 ];
 
 #[test]
@@ -67,6 +68,14 @@ fn oracle_fli_frames() {
         }
         checked_files += 1;
     }
-    eprintln!("FLI 對拍：{checked_files} 個檔、{checked_frames} 格，不一致 {} 項；全部影格雜湊的 SHA-256 = {}", diffs.len(), sha256_hex(all.as_bytes()));
-    assert!(diffs.is_empty(), "FLI 與 C++ 參考版不一致，前 20 項：\n{}", diffs.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
+    eprintln!(
+        "FLI 對拍：{checked_files} 個檔、{checked_frames} 格，不一致 {} 項；全部影格雜湊的 SHA-256 = {}",
+        diffs.len(),
+        sha256_hex(all.as_bytes())
+    );
+    assert!(
+        diffs.is_empty(),
+        "FLI 與 C++ 參考版不一致，前 20 項：\n{}",
+        diffs.iter().take(20).cloned().collect::<Vec<_>>().join("\n")
+    );
 }

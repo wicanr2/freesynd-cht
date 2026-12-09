@@ -41,8 +41,8 @@ use crate::model::ids::{ObjRef, PedId, VehicleId, WeaponId};
 use crate::model::mission::{Mission, SimEnv};
 use crate::model::path::DirMoveType;
 use crate::model::ped::{
-    PedType, PA_SM_DYING, PA_SM_FIRING, PA_SM_HIT, PA_SM_HIT_BY_LASER, PA_SM_HIT_BY_PERSUADOTRON, PA_SM_NONE, PA_SM_PICK_UP,
-    PA_SM_PUT_DOWN, PA_SM_STANDING, PA_SM_WALKING, PA_SM_WALKING_BURNING,
+    PA_SM_DYING, PA_SM_FIRING, PA_SM_HIT, PA_SM_HIT_BY_LASER, PA_SM_HIT_BY_PERSUADOTRON, PA_SM_NONE, PA_SM_PICK_UP,
+    PA_SM_PUT_DOWN, PA_SM_STANDING, PA_SM_WALKING, PA_SM_WALKING_BURNING, PedType,
 };
 use crate::model::position::{TilePoint, WorldPoint};
 use crate::model::vehicle::VehicleKind;
@@ -215,7 +215,12 @@ pub struct MovementAction {
 
 impl MovementAction {
     /// 對應 `MovementAction(type, isExclusive = false, canExecVehicle = false)`。
-    pub fn new(kind: MovementActionKind, action_type: ActionType, is_exclusive: bool, can_exec_in_vehicle: bool) -> MovementAction {
+    pub fn new(
+        kind: MovementActionKind,
+        action_type: ActionType,
+        is_exclusive: bool,
+        can_exec_in_vehicle: bool,
+    ) -> MovementAction {
         MovementAction {
             kind,
             action_type,
@@ -282,7 +287,12 @@ impl MovementAction {
 
     /// `ReplaceCurrentAction(newAction)`。
     pub fn replace_current(target_action: ActionId) -> MovementAction {
-        MovementAction::new(MovementActionKind::ReplaceCurrent { target_action }, ActionType::ReplaceCurrent, false, true)
+        MovementAction::new(
+            MovementActionKind::ReplaceCurrent { target_action },
+            ActionType::ReplaceCurrent,
+            false,
+            true,
+        )
     }
 
     /// `FollowAction(pTarget)`。`targetLastPos_` 在 `doStart` 才設定。
@@ -295,7 +305,8 @@ impl MovementAction {
 
     /// `FollowToShootAction(pTarget)`。
     pub fn follow_to_shoot(target: PedId) -> MovementAction {
-        let kind = MovementActionKind::FollowToShoot { target, target_last_pos_w: WorldPoint::default(), follow_distance: 0 };
+        let kind =
+            MovementActionKind::FollowToShoot { target, target_last_pos_w: WorldPoint::default(), follow_distance: 0 };
         let mut a = MovementAction::new(kind, ActionType::FollowToShoot, false, false);
         a.target_state = PA_SM_WALKING;
         a
@@ -303,7 +314,8 @@ impl MovementAction {
 
     /// `PutdownWeaponAction(weaponIdx)`。
     pub fn putdown_weapon(weapon_idx: u8) -> MovementAction {
-        let mut a = MovementAction::new(MovementActionKind::PutdownWeapon { weapon_idx }, ActionType::Drop, true, false);
+        let mut a =
+            MovementAction::new(MovementActionKind::PutdownWeapon { weapon_idx }, ActionType::Drop, true, false);
         a.target_state = PA_SM_PUT_DOWN;
         a
     }
@@ -332,7 +344,12 @@ impl MovementAction {
 
     /// `WaitAction(waitFor, duration)`；`WaitAction(waitFor)` 的時間為 0。
     pub fn wait(wait_type: WaitType, duration: u32) -> MovementAction {
-        MovementAction::new(MovementActionKind::Wait { wait_type, wait_timer: Timer::new(duration) }, ActionType::Wait, true, true)
+        MovementAction::new(
+            MovementActionKind::Wait { wait_type, wait_timer: Timer::new(duration) },
+            ActionType::Wait,
+            true,
+            true,
+        )
     }
 
     /// `WaitBeforeShootingAction(pPed)`：等 2 秒。
@@ -561,7 +578,13 @@ pub struct UseWeaponAction {
 
 impl UseWeaponAction {
     fn new(kind: UseWeaponKind, action_type: ActionType, weapon: WeaponId) -> UseWeaponAction {
-        UseWeaponAction { kind, action_type, source: ActionSource::NotScripted, status: ActionStatus::NotStarted, weapon }
+        UseWeaponAction {
+            kind,
+            action_type,
+            source: ActionSource::NotScripted,
+            status: ActionStatus::NotStarted,
+            weapon,
+        }
     }
 
     /// `ShootAction(aimedAt, pWeapon)`。
@@ -571,7 +594,8 @@ impl UseWeaponAction {
 
     /// `AutomaticShootAction(aimedAt, pWeapon)`：射速計時器取武器的 `fireRate()`。
     pub fn automatic_shoot(aimed_at: WorldPoint, weapon: WeaponId, fire_rate: i32) -> UseWeaponAction {
-        let kind = UseWeaponKind::AutomaticShoot { aimed_at, time_to_wait: 0, fire_rate_timer: Timer::new(fire_rate as u32) };
+        let kind =
+            UseWeaponKind::AutomaticShoot { aimed_at, time_to_wait: 0, fire_rate_timer: Timer::new(fire_rate as u32) };
         UseWeaponAction::new(kind, ActionType::Shoot, weapon)
     }
 
@@ -622,7 +646,13 @@ impl Mission {
 
     /// 對應虛擬函式 `execute(elapsed, pMission, pPed)`：`MovementAction::execute`，`HitAction` 另有覆寫。
     /// 回傳畫面是否需要更新。
-    pub(crate) fn movement_action_execute(&mut self, pid: PedId, aid: ActionId, elapsed: u32, env: &mut SimEnv<'_>) -> bool {
+    pub(crate) fn movement_action_execute(
+        &mut self,
+        pid: PedId,
+        aid: ActionId,
+        elapsed: u32,
+        env: &mut SimEnv<'_>,
+    ) -> bool {
         if matches!(self.act(pid, aid).kind, MovementActionKind::Hit { .. }) {
             return self.hit_action_execute(pid, aid, elapsed, env);
         }
@@ -705,7 +735,8 @@ impl Mission {
                 if let MovementActionKind::Follow { target_last_pos, .. } = &mut self.act_mut(pid, aid).kind {
                     *target_last_pos = target_pos;
                 }
-                let close = self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, FOLLOW_DISTANCE);
+                let close =
+                    self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, FOLLOW_DISTANCE);
                 if !close {
                     if !self.ped_init_movement_to_destination(pid, &target_pos) {
                         self.act_mut(pid, aid).set_failed();
@@ -722,7 +753,9 @@ impl Mission {
                 };
                 let fd = (self.weapons[w.index()].range() / 3) * 2;
                 let target_pos = *self.peds[target.index()].base.position();
-                if let MovementActionKind::FollowToShoot { target_last_pos_w, follow_distance, .. } = &mut self.act_mut(pid, aid).kind {
+                if let MovementActionKind::FollowToShoot { target_last_pos_w, follow_distance, .. } =
+                    &mut self.act_mut(pid, aid).kind
+                {
                     *follow_distance = fd;
                     target_last_pos_w.convert_from_tile_point(&target_pos);
                 }
@@ -783,7 +816,8 @@ impl Mission {
                 if self.peds[target.index()].shootable.is_dead() {
                     self.act_mut(pid, aid).set_failed();
                 } else {
-                    if let MovementActionKind::WaitBeforeShooting { wait_timer, .. } = &mut self.act_mut(pid, aid).kind {
+                    if let MovementActionKind::WaitBeforeShooting { wait_timer, .. } = &mut self.act_mut(pid, aid).kind
+                    {
                         wait_timer.reset();
                     }
                     self.peds[pid.index()].movable.clear_destination();
@@ -847,12 +881,23 @@ impl Mission {
                     let diffx = dest_loc_w.x - b.tile_x() * 256 - b.off_x();
                     let diffy = dest_loc_w.y - b.tile_y() * 256 - b.off_y();
                     // 這裡的距離是行人到目的地的距離
-                    let mut distance_to_walk = f64_to_i32(f64::from(diffx.wrapping_mul(diffx).wrapping_add(diffy.wrapping_mul(diffy))).sqrt());
+                    let mut distance_to_walk =
+                        f64_to_i32(f64::from(diffx.wrapping_mul(diffx).wrapping_add(diffy.wrapping_mul(diffy))).sqrt());
                     if distance_to_walk > 0 {
-                        self.ped_move_to_dir(pid, elapsed, &mut move_dirdesc, -1, dest_loc_w.x, dest_loc_w.y, Some(&mut distance_to_walk), false);
+                        self.ped_move_to_dir(
+                            pid,
+                            elapsed,
+                            &mut move_dirdesc,
+                            -1,
+                            dest_loc_w.x,
+                            dest_loc_w.y,
+                            Some(&mut distance_to_walk),
+                            false,
+                        );
                         let b = &self.peds[pid.index()].base;
                         // C++ 原樣：以 tileX() * 256 - offX() 比較（減號）
-                        if b.tile_x() * 256 - b.off_x() == dest_loc_w.x && b.tile_y() * 256 - b.off_y() == dest_loc_w.y {
+                        if b.tile_x() * 256 - b.off_x() == dest_loc_w.x && b.tile_y() * 256 - b.off_y() == dest_loc_w.y
+                        {
                             end_action = true;
                         }
                     } else {
@@ -860,14 +905,25 @@ impl Mission {
                     }
                 } else if max_distance_to_walk != 0 {
                     let mut distance_to_walk = max_distance_to_walk - dist_walked;
-                    self.ped_move_to_dir(pid, elapsed, &mut move_dirdesc, -1, -1, -1, Some(&mut distance_to_walk), true);
+                    self.ped_move_to_dir(
+                        pid,
+                        elapsed,
+                        &mut move_dirdesc,
+                        -1,
+                        -1,
+                        -1,
+                        Some(&mut distance_to_walk),
+                        true,
+                    );
                     new_dist_walked += distance_to_walk;
                     end_action = new_dist_walked >= max_distance_to_walk;
                 } else {
                     // 一直走
                     self.ped_move_to_dir(pid, elapsed, &mut move_dirdesc, -1, -1, -1, None, false);
                 }
-                if let MovementActionKind::WalkToDirection { move_dirdesc: md, dist_walked: dw, .. } = &mut self.act_mut(pid, aid).kind {
+                if let MovementActionKind::WalkToDirection { move_dirdesc: md, dist_walked: dw, .. } =
+                    &mut self.act_mut(pid, aid).kind
+                {
                     *md = move_dirdesc;
                     *dw = new_dist_walked;
                 }
@@ -878,7 +934,8 @@ impl Mission {
                 true
             }
             MovementActionKind::Trigger { center_loc, range } => {
-                let hit = self.squad.alive(&self.peds).any(|a| self.peds[a.index()].base.is_close_to(&center_loc, range));
+                let hit =
+                    self.squad.alive(&self.peds).any(|a| self.peds[a.index()].base.is_close_to(&center_loc, range));
                 if hit {
                     self.act_mut(pid, aid).set_succeeded();
                     return true;
@@ -899,7 +956,10 @@ impl Mission {
                     self.act_mut(pid, aid).set_failed();
                 } else {
                     if self.peds[pid.index()].movable.speed() != 0 {
-                        if self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, FOLLOW_DISTANCE) {
+                        if self.peds[pid.index()]
+                            .base
+                            .is_close_to_object(&self.peds[target.index()].base, FOLLOW_DISTANCE)
+                        {
                             // 追到了，暫時停下
                             self.peds[pid.index()].movable.clear_destination();
                             let ts = self.act(pid, aid).target_state;
@@ -929,12 +989,17 @@ impl Mission {
                 if self.peds[target.index()].shootable.is_dead() {
                     self.peds[pid.index()].movable.clear_destination();
                     self.act_mut(pid, aid).set_failed();
-                } else if self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, MELEE_AVOID_DISTANCE) {
+                } else if self.peds[pid.index()]
+                    .base
+                    .is_close_to_object(&self.peds[target.index()].base, MELEE_AVOID_DISTANCE)
+                {
                     // 太近了：往反方向退
                     self.peds[pid.index()].movable.clear_destination();
                     let ped_pos_w = WorldPoint::from_tile_point(self.peds[pid.index()].base.position());
                     let target_pos_w = WorldPoint::from_tile_point(self.peds[target.index()].base.position());
-                    self.peds[pid.index()].base.set_direction_xy(ped_pos_w.x - target_pos_w.x, ped_pos_w.y - target_pos_w.y);
+                    self.peds[pid.index()]
+                        .base
+                        .set_direction_xy(ped_pos_w.x - target_pos_w.x, ped_pos_w.y - target_pos_w.y);
                     self.ped_set_speed_to_max(pid);
                     self.act_mut(pid, aid).target_state = PA_SM_WALKING;
                     self.ped_go_to_state(pid, PA_SM_WALKING, env);
@@ -957,9 +1022,17 @@ impl Mission {
                     }
                     let ped_pos_w = WorldPoint::from_tile_point(self.peds[pid.index()].base.position());
                     // 目標在射程內且沒有東西擋住時停下（checkBlockedByTile 會更新 targetLastPosW_）
-                    let in_range = self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, follow_distance);
+                    let in_range = self.peds[pid.index()]
+                        .base
+                        .is_close_to_object(&self.peds[target.index()].base, follow_distance);
                     let clear = in_range && {
-                        let r = self.check_blocked_by_tile(&ped_pos_w, &mut target_last_pos_w, true, f64::from(follow_distance), None) == 1;
+                        let r = self.check_blocked_by_tile(
+                            &ped_pos_w,
+                            &mut target_last_pos_w,
+                            true,
+                            f64::from(follow_distance),
+                            None,
+                        ) == 1;
                         self.set_follow_to_shoot_last_pos(pid, aid, target_last_pos_w);
                         r
                     };
@@ -982,7 +1055,9 @@ impl Mission {
                             }
                         }
                         // C++ 解參考空指標
-                        None => log::error!(target: "PutdownWeaponAction", "ped {} has no weapon at index {weapon_idx}", pid.index()),
+                        None => {
+                            log::error!(target: "PutdownWeaponAction", "ped {} has no weapon at index {weapon_idx}", pid.index())
+                        }
                     }
                     self.act_mut(pid, aid).set_succeeded();
                 }
@@ -1043,7 +1118,8 @@ impl Mission {
                     *t = wait_timer;
                 }
                 if fired {
-                    if self.peds[pid.index()].ped_type() == PedType::Police && self.peds[target.index()].is_our_agent() {
+                    if self.peds[pid.index()].ped_type() == PedType::Police && self.peds[target.index()].is_our_agent()
+                    {
                         // 警察要求玩家幹員放下武器
                         self.events.push(KernelEvent::PoliceWarningEmitted);
                     }
@@ -1092,7 +1168,8 @@ impl Mission {
             let follow_distance = (self.weapons[w.index()].range() / 3) * 2;
             let ped_pos_w = WorldPoint::from_tile_point(self.peds[pid.index()].base.position());
             // 目標跑出射程或躲到掩體後就停火
-            let out_of_range = !self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, follow_distance);
+            let out_of_range =
+                !self.peds[pid.index()].base.is_close_to_object(&self.peds[target.index()].base, follow_distance);
             let blocked = out_of_range || {
                 let mut tl = target_loc_w;
                 self.check_blocked_by_tile(&ped_pos_w, &mut tl, false, f64::from(follow_distance), None) != 1
@@ -1115,7 +1192,9 @@ impl Mission {
     /// `DriveTrainAction::dropAgents`：在中間那節（車頭往後第二節）的位置放下各節車身的乘客。
     fn drive_train_drop_agents(&mut self, train: VehicleId, env: &mut SimEnv<'_>) {
         // 火車固定五節
-        let Some(second) = self.vehicles[train.index()].train_next().and_then(|b| self.vehicles[b.index()].train_next()) else {
+        let Some(second) =
+            self.vehicles[train.index()].train_next().and_then(|b| self.vehicles[b.index()].train_next())
+        else {
             log::error!(target: "DriveTrainAction", "train {} is shorter than 3 elements", train.index());
             return;
         };
@@ -1189,7 +1268,13 @@ impl Mission {
                 self.set_hit_kind(
                     pid,
                     aid,
-                    HitKind::WalkBurn { phase: BurnPhase::Walk, move_dirdesc, walked_dist: 0, move_direction, burn_timer },
+                    HitKind::WalkBurn {
+                        phase: BurnPhase::Walk,
+                        move_dirdesc,
+                        walked_dist: 0,
+                        move_direction,
+                        burn_timer,
+                    },
                 );
                 self.ped_set_speed_to_max(pid);
                 self.peds[pid.index()].play_walk_burn_animation(anim);
@@ -1251,7 +1336,16 @@ impl Mission {
             HitKind::WalkBurn { phase, mut move_dirdesc, walked_dist, move_direction, mut burn_timer } => match phase {
                 BurnPhase::Walk => {
                     let mut walk_dist_diff = 0;
-                    self.ped_move_to_dir(pid, elapsed, &mut move_dirdesc, move_direction, -1, -1, Some(&mut walk_dist_diff), true);
+                    self.ped_move_to_dir(
+                        pid,
+                        elapsed,
+                        &mut move_dirdesc,
+                        move_direction,
+                        -1,
+                        -1,
+                        Some(&mut walk_dist_diff),
+                        true,
+                    );
                     let walked_dist = walked_dist + walk_dist_diff;
                     let mut new_phase = BurnPhase::Walk;
                     let burnt = burn_timer.update(elapsed);
@@ -1273,7 +1367,13 @@ impl Mission {
                     self.set_hit_kind(
                         pid,
                         aid,
-                        HitKind::WalkBurn { phase: BurnPhase::Dead, move_dirdesc, walked_dist, move_direction, burn_timer },
+                        HitKind::WalkBurn {
+                            phase: BurnPhase::Dead,
+                            move_dirdesc,
+                            walked_dist,
+                            move_direction,
+                            burn_timer,
+                        },
                     );
                     self.peds[pid.index()].play_smoke_burn_animation(anim);
                     self.act_mut(pid, aid).set_waiting_for_animation();
@@ -1289,7 +1389,9 @@ impl Mission {
                     match damage.d_owner.and_then(|o| o.as_ped()) {
                         Some(agent) => self.ped_handle_persuaded_by(pid, agent),
                         // C++ 以 static_cast 轉成 PedInstance*
-                        None => log::error!(target: "PersuadedHitAction", "persuader of ped {} is not a ped", pid.index()),
+                        None => {
+                            log::error!(target: "PersuadedHitAction", "persuader of ped {} is not a ped", pid.index())
+                        }
                     }
                     self.ped_leave_state(pid, PA_SM_HIT_BY_PERSUADOTRON, env);
                     self.act_mut(pid, aid).set_succeeded();
@@ -1448,7 +1550,9 @@ impl Mission {
                     // C++ 註解掉了 playSound()
                     let mut dmg = DamageToInflict::default();
                     self.weapon_fire(wid, &mut dmg, elapsed, env);
-                } else if u.status == ActionStatus::Running && self.weapons[wid.index()].consume_ammo_for_energy_shield(elapsed) {
+                } else if u.status == ActionStatus::Running
+                    && self.weapons[wid.index()].consume_ammo_for_energy_shield(elapsed)
+                {
                     // 沒有彈藥了
                     self.peds[pid.index()].set_energy_activated(false);
                     self.uwa_mut(pid).status = ActionStatus::Succeeded;
@@ -1579,10 +1683,21 @@ mod tests {
             (MovementAction::pickup_weapon(w), ActionType::PickUp, true, false, PA_SM_PICK_UP),
             (MovementAction::wait_before_shooting(p), ActionType::WaitShoot, true, false, PA_SM_NONE),
             (MovementAction::fire_weapon(p), ActionType::Fire, false, false, PA_SM_NONE),
-            (MovementAction::hit(HitKind::Recoil, &DamageToInflict::default()), ActionType::Hit, false, false, PA_SM_NONE),
+            (
+                MovementAction::hit(HitKind::Recoil, &DamageToInflict::default()),
+                ActionType::Hit,
+                false,
+                false,
+                PA_SM_NONE,
+            ),
         ];
         for (a, t, excl, veh, ts) in cases {
-            assert_eq!((a.action_type, a.is_exclusive, a.can_exec_in_vehicle, a.target_state), (t, excl, veh, ts), "{:?}", a.kind);
+            assert_eq!(
+                (a.action_type, a.is_exclusive, a.can_exec_in_vehicle, a.target_state),
+                (t, excl, veh, ts),
+                "{:?}",
+                a.kind
+            );
             assert!(!a.warn_behaviour);
         }
         assert!(MovementAction::hit(HitKind::Persuaded, &DamageToInflict::default()).warn_behaviour);
@@ -1609,13 +1724,24 @@ mod tests {
         m.ped_mut(pid).base.set_position(1, 1, 0, 128, 128, 0);
         let origin = WorldPoint::from_tile_point(m.ped(pid).base.position());
         let aimed = WorldPoint::new(10, 20, 30);
-        let pistol = m.add_weapon_instance(WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Pistol), -1, &mut counters));
+        let pistol = m.add_weapon_instance(WeaponInstance::create_instance(
+            &weapon(&ctx, WeaponType::Pistol),
+            -1,
+            &mut counters,
+        ));
         let d = m.shoot_fill_damage_desc(pid, pistol, &aimed);
         let c = m.weapon(pistol).get_class().clone();
         assert_eq!((d.dtype, d.dvalue, d.range), (c.dmg_type(), c.damage_per_shot(), f64::from(c.range())));
-        assert_eq!((d.d_owner, d.weapon, d.aimed_loc_w, d.origin_loc_w), (Some(ObjRef::Ped(pid)), Some(pistol), aimed, origin));
+        assert_eq!(
+            (d.d_owner, d.weapon, d.aimed_loc_w, d.origin_loc_w),
+            (Some(ObjRef::Ped(pid)), Some(pistol), aimed, origin)
+        );
 
-        let flamer = m.add_weapon_instance(WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Flamer), -1, &mut counters));
+        let flamer = m.add_weapon_instance(WeaponInstance::create_instance(
+            &weapon(&ctx, WeaponType::Flamer),
+            -1,
+            &mut counters,
+        ));
         let half = m.ped(pid).base.size_z() >> 1;
         let expected = [(0, 200), (100, 100), (200, 0), (130, -120), (0, -200), (-100, -100), (-200, 0), (-130, 120)];
         for (dir8, (dx, dy)) in expected.into_iter().enumerate() {

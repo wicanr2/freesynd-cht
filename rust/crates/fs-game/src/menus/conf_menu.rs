@@ -70,11 +70,63 @@ impl ConfMenu {
 
         let panel_msg_id = base.add_static_width(&env, 280, 32, 330, "#CONF_MAIN_MSG", FontSize::Size2, true);
         let (bd, bl) = (Sprite::MSPR_BULLET_D, Sprite::MSPR_BULLET_L);
-        let logo_but_id = base.add_option_ex(&env, 325, 65, 240, 20, "#CONF_COL_LOGO_BUT", FontSize::Size2, MENU_ID_NO_MENU, true, false, bd, bl);
-        let comp_name_but_id = base.add_option_ex(&env, 325, 90, 240, 20, "#CONF_COM_NAME_BUT", FontSize::Size2, MENU_ID_NO_MENU, true, false, bd, bl);
-        let user_name_but_id = base.add_option_ex(&env, 325, 115, 240, 20, "#CONF_YOUR_NAME_BUT", FontSize::Size2, MENU_ID_NO_MENU, true, false, bd, bl);
+        let logo_but_id = base.add_option_ex(
+            &env,
+            325,
+            65,
+            240,
+            20,
+            "#CONF_COL_LOGO_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            bd,
+            bl,
+        );
+        let comp_name_but_id = base.add_option_ex(
+            &env,
+            325,
+            90,
+            240,
+            20,
+            "#CONF_COM_NAME_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            bd,
+            bl,
+        );
+        let user_name_but_id = base.add_option_ex(
+            &env,
+            325,
+            115,
+            240,
+            20,
+            "#CONF_YOUR_NAME_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            bd,
+            bl,
+        );
         // AI 模式（經典忠實 AI／加強版聰明 AI）
-        let ai_mode_but_id = base.add_option_ex(&env, 325, 140, 240, 20, ai_label(smart), FontSize::Size2, MENU_ID_NO_MENU, true, false, bd, bl);
+        let ai_mode_but_id = base.add_option_ex(
+            &env,
+            325,
+            140,
+            240,
+            20,
+            ai_label(smart),
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            bd,
+            bl,
+        );
         // 接受
         let accept_but_id = base.add_option(&env, 17, 347, 128, 25, "#MENU_ACC_BUT", FontSize::Size2, MENU_ID_MAIN);
         // 回主選單
@@ -85,11 +137,15 @@ impl ConfMenu {
         if let Some(s) = base.static_mut(col_static_id) {
             s.set_visible(false);
         }
-        let left_col_but_id = base.add_image_option(&env, 405, 58, Sprite::MSPR_LEFT_ARROW_D, Sprite::MSPR_LEFT_ARROW_L, false);
-        let right_col_but_id = base.add_image_option(&env, 435, 58, Sprite::MSPR_RIGHT_ARROW_D, Sprite::MSPR_RIGHT_ARROW_L, false);
+        let left_col_but_id =
+            base.add_image_option(&env, 405, 58, Sprite::MSPR_LEFT_ARROW_D, Sprite::MSPR_LEFT_ARROW_L, false);
+        let right_col_but_id =
+            base.add_image_option(&env, 435, 58, Sprite::MSPR_RIGHT_ARROW_D, Sprite::MSPR_RIGHT_ARROW_L, false);
         // logo 選擇
-        let left_logo_but_id = base.add_image_option(&env, 405, 94, Sprite::MSPR_LEFT_ARROW_D, Sprite::MSPR_LEFT_ARROW_L, false);
-        let right_logo_but_id = base.add_image_option(&env, 435, 94, Sprite::MSPR_RIGHT_ARROW_D, Sprite::MSPR_RIGHT_ARROW_L, false);
+        let left_logo_but_id =
+            base.add_image_option(&env, 405, 94, Sprite::MSPR_LEFT_ARROW_D, Sprite::MSPR_LEFT_ARROW_L, false);
+        let right_logo_but_id =
+            base.add_image_option(&env, 435, 94, Sprite::MSPR_RIGHT_ARROW_D, Sprite::MSPR_RIGHT_ARROW_L, false);
         let logo_static_id = base.add_static(&env, 475, 96, "#CONF_LOGO_TITLE", FontSize::Size2, true);
         if let Some(s) = base.static_mut(logo_static_id) {
             s.set_visible(false);
@@ -99,8 +155,34 @@ impl ConfMenu {
         let comp_name_tf = base.add_text_field(&env, 312, 79, 255, 21, FontSize::Size2, NAME_MAX_SIZE, false, false);
 
         // 子面板的確定與取消
-        let ok_but_id = base.add_option_ex(&env, 291, 122, 125, 23, "#CONF_OK_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
-        let cancel_but_id = base.add_option_ex(&env, 476, 122, 123, 23, "#MENU_CANCEL_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let ok_but_id = base.add_option_ex(
+            &env,
+            291,
+            122,
+            125,
+            23,
+            "#CONF_OK_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
+        let cancel_but_id = base.add_option_ex(
+            &env,
+            476,
+            122,
+            123,
+            23,
+            "#MENU_CANCEL_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
 
         let to_accept_cmp_name_txt_id = base.add_static(&env, 32, 93, "", FontSize::Size1, false);
         let to_accept_usr_name_txt_id = base.add_static(&env, 32, 115, "", FontSize::Size1, false);

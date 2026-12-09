@@ -190,7 +190,11 @@ impl GameMenuFactory {
 }
 
 impl MenuFactory<GameState> for GameMenuFactory {
-    fn create_custom_menu(&mut self, ctx: &mut MenuCtx<'_, GameState>, menu_id: i32) -> Option<Box<dyn Menu<GameState>>> {
+    fn create_custom_menu(
+        &mut self,
+        ctx: &mut MenuCtx<'_, GameState>,
+        menu_id: i32,
+    ) -> Option<Box<dyn Menu<GameState>>> {
         let menu: Box<dyn Menu<GameState>> = match menu_id {
             MENU_ID_MAIN => Box::new(MainMenu::new(ctx)),
             MENU_ID_BRIEF => Box::new(BriefMenu::new(ctx)),
@@ -202,9 +206,11 @@ impl MenuFactory<GameState> for GameMenuFactory {
             MENU_ID_SELECT => Box::new(SelectMenu::new(ctx)),
             MENU_ID_LD_SAVE => Box::new(LoadSaveMenu::new(ctx)),
             MENU_ID_MAP => Box::new(MapMenu::new(ctx)),
-            MENU_ID_FLI_SUCCESS | MENU_ID_FLI_FAILED_MISSION | MENU_ID_FLI_TITLE | MENU_ID_FLI_INTRO | MENU_ID_FLI_MISSION_ABORTED => {
-                Box::new(Self::create_fli_menu(menu_id))
-            }
+            MENU_ID_FLI_SUCCESS
+            | MENU_ID_FLI_FAILED_MISSION
+            | MENU_ID_FLI_TITLE
+            | MENU_ID_FLI_INTRO
+            | MENU_ID_FLI_MISSION_ABORTED => Box::new(Self::create_fli_menu(menu_id)),
             _ => {
                 log::error!(target: "GameMenuFactory", "Cannot create Menu : unknown id ({menu_id})");
                 return None;

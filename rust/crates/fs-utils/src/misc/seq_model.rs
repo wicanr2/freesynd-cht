@@ -117,10 +117,7 @@ pub struct VectorModel<T> {
 
 impl<T> Default for VectorModel<T> {
     fn default() -> Self {
-        VectorModel {
-            elements: Vec::new(),
-            listeners: ModelListeners::new(),
-        }
+        VectorModel { elements: Vec::new(), listeners: ModelListeners::new() }
     }
 }
 
@@ -188,10 +185,7 @@ impl<T: Clone + PartialEq + Labeled> VectorModel<T> {
 
     /// 取得指定位置的元素。
     pub fn get(&self, index: u32) -> Result<T, RangeError> {
-        self.elements
-            .get(index as usize)
-            .cloned()
-            .ok_or(RangeError("Erreur"))
+        self.elements.get(index as usize).cloned().ok_or(RangeError("Erreur"))
     }
 }
 
@@ -207,10 +201,7 @@ impl<T: Clone + PartialEq + Labeled> SequenceModel for VectorModel<T> {
     }
 
     fn get_line_for_element(&self, element: &T) -> i32 {
-        self.elements
-            .iter()
-            .position(|e| e == element)
-            .map_or(-1, |i| i as i32)
+        self.elements.iter().position(|e| e == element).map_or(-1, |i| i as i32)
     }
 
     fn size(&self) -> usize {

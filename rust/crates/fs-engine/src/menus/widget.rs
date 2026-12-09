@@ -133,7 +133,16 @@ impl std::ops::Deref for MenuText {
 
 impl MenuText {
     /// 靠左的文字，寬度隨文字。對應 `MenuText(peer, x, y, text, font, highlighted, visible)`。
-    pub fn new(env: &UiEnv, id: WidgetId, x: i32, y: i32, text: &str, size: FontSize, highlighted: bool, visible: bool) -> MenuText {
+    pub fn new(
+        env: &UiEnv,
+        id: WidgetId,
+        x: i32,
+        y: i32,
+        text: &str,
+        size: FontSize,
+        highlighted: bool,
+        visible: bool,
+    ) -> MenuText {
         let mut m = MenuText {
             w: WidgetBase::new(id, x, y, 0, 0, visible),
             text: String::new(),
@@ -264,13 +273,31 @@ impl MenuText {
 
     /// 對應 `MenuText::draw`。
     pub fn draw(&self, res: &MenuResources, canvas: &mut Canvas) {
-        res.draw_menu_text_scaled(canvas, self.size, self.anchor_x, self.anchor_y, &self.text, self.highlighted, self.double_size, self.cjk_x2());
+        res.draw_menu_text_scaled(
+            canvas,
+            self.size,
+            self.anchor_x,
+            self.anchor_y,
+            &self.text,
+            self.highlighted,
+            self.double_size,
+            self.cjk_x2(),
+        );
     }
 
     /// 變灰的文字（停用的按鈕），對應 `drawGreyed`。
     pub fn draw_greyed(&self, res: &mut MenuResources, canvas: &mut Canvas) {
         let grey = Color::rgba(104, 124, 104, 255);
-        res.draw_menu_text_tinted_scaled(canvas, self.size, self.anchor_x, self.anchor_y, &self.text, grey, self.double_size, self.cjk_x2());
+        res.draw_menu_text_tinted_scaled(
+            canvas,
+            self.size,
+            self.anchor_x,
+            self.anchor_y,
+            &self.text,
+            grey,
+            self.double_size,
+            self.cjk_x2(),
+        );
     }
 }
 
@@ -311,7 +338,10 @@ impl ActionBase {
 
     /// 游標是否在元件上，對應 `isMouseOver`：左邊界不含、上邊界含。
     pub fn is_mouse_over(&self, point: Point2D) -> bool {
-        point.x > self.w.x && point.x < self.w.x + self.w.width && point.y >= self.w.y && point.y < self.w.y + self.w.height
+        point.x > self.w.x
+            && point.x < self.w.x + self.w.width
+            && point.y >= self.w.y
+            && point.y < self.w.y + self.w.height
     }
 }
 
@@ -584,7 +614,8 @@ impl ListBox {
     pub fn set_model<M: SequenceModel>(&mut self, model: &M, is_present: impl Fn(&M::Element) -> bool) {
         let mut labels = Vec::new();
         model.get_labels(&mut labels);
-        let present = (0..model.size()).map(|i| model.get_element(i as u32).map(|e| is_present(&e)).unwrap_or(false)).collect();
+        let present =
+            (0..model.size()).map(|i| model.get_element(i as u32).map(|e| is_present(&e)).unwrap_or(false)).collect();
         self.set_model_lines(labels, present);
     }
 
@@ -614,7 +645,15 @@ impl ListBox {
     pub fn draw(&self, res: &MenuResources, canvas: &mut Canvas) {
         for (i, label) in self.labels.iter().enumerate() {
             let i = i as i32;
-            res.draw_menu_text(canvas, self.size, self.a.x(), self.a.y() + i * LIST_BOX_LINE_PITCH, label, self.focused_line == i, false);
+            res.draw_menu_text(
+                canvas,
+                self.size,
+                self.a.x(),
+                self.a.y() + i * LIST_BOX_LINE_PITCH,
+                label,
+                self.focused_line == i,
+                false,
+            );
         }
     }
 
@@ -686,7 +725,17 @@ impl TeamListBox {
     /// 標題、標題底線與內容起點相對 x、y 的位置照 C++。
     pub const LINE_OFFSET: i32 = 20;
 
-    pub(crate) fn new(env: &UiEnv, id: WidgetId, title_id: WidgetId, x: i32, y: i32, width: i32, height: i32, size: FontSize, visible: bool) -> TeamListBox {
+    pub(crate) fn new(
+        env: &UiEnv,
+        id: WidgetId,
+        title_id: WidgetId,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        size: FontSize,
+        visible: bool,
+    ) -> TeamListBox {
         let lb = ListBox::new(id, x, y, width, height, size, visible);
         let title = MenuText::with_width(env, title_id, x, y, width, "#SELECT_CRYO_TITLE", size, true, true, true);
         let l_underline = env.text_width(size, title.text());
@@ -707,7 +756,12 @@ impl TeamListBox {
     /// 對應 `TeamListBox::draw`。
     pub fn draw(&self, res: &MenuResources, canvas: &mut Canvas) {
         self.title.draw(res, canvas);
-        canvas.draw_fill_rect(Point2D::new(self.x_underline, self.y_underline), self.l_underline, 2, res.color_light_green);
+        canvas.draw_fill_rect(
+            Point2D::new(self.x_underline, self.y_underline),
+            self.l_underline,
+            2,
+            res.color_light_green,
+        );
 
         let lb = &self.lb;
         for (i, label) in lb.labels.iter().enumerate() {
@@ -817,7 +871,10 @@ impl TextField {
             is_display_empty: display_empty,
             caret_position: 0,
             caret_screen_pos: Point2D::new(0, caret_y),
-            caret_color: env.res.get_color_from_menu_palette(crate::common::menu_color::LIGHT_GREEN as usize).unwrap_or(Color::BLACK),
+            caret_color: env
+                .res
+                .get_color_from_menu_palette(crate::common::menu_color::LIGHT_GREEN as usize)
+                .unwrap_or(Color::BLACK),
             is_in_edition: false,
             max_size,
         }
@@ -859,7 +916,15 @@ impl TextField {
     pub fn draw(&self, res: &MenuResources, canvas: &mut Canvas) {
         if !self.is_in_edition && self.is_display_empty && self.text.text().is_empty() {
             // C++ 以四個引數呼叫 drawText，x2 用預設值 true
-            res.draw_menu_text(canvas, self.text.font_size(), self.a.x(), self.text.y(), &res.text_field_empty_label, false, true);
+            res.draw_menu_text(
+                canvas,
+                self.text.font_size(),
+                self.a.x(),
+                self.text.y(),
+                &res.text_field_empty_label,
+                false,
+                true,
+            );
         } else {
             self.text.draw(res, canvas);
             if self.is_in_edition {
@@ -888,7 +953,8 @@ impl TextField {
     fn handle_back_space(&mut self, env: &UiEnv) {
         if self.caret_position > 0 {
             let remove = self.caret_position - 1;
-            let new_text: String = self.text.text().chars().enumerate().filter(|(i, _)| *i != remove).map(|(_, c)| c).collect();
+            let new_text: String =
+                self.text.text().chars().enumerate().filter(|(i, _)| *i != remove).map(|(_, c)| c).collect();
             self.set_text(env, &new_text);
             self.caret_position -= 1;
         }
@@ -897,7 +963,8 @@ impl TextField {
     /// 刪掉游標後一個字元，對應 `handleDelete`。
     fn handle_delete(&mut self, env: &UiEnv) {
         let remove = self.caret_position;
-        let new_text: String = self.text.text().chars().enumerate().filter(|(i, _)| *i != remove).map(|(_, c)| c).collect();
+        let new_text: String =
+            self.text.text().chars().enumerate().filter(|(i, _)| *i != remove).map(|(_, c)| c).collect();
         self.set_text(env, &new_text);
     }
 

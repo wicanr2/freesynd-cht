@@ -93,7 +93,9 @@ impl Tile {
     /// 是不是道路類。
     pub fn is_road(&self) -> bool {
         let t = self.type_.value();
-        self.type_ == EType::RoadCurve || self.type_ == EType::RoadPedCross || (t > EType::Ground.value() && t < EType::Wall.value())
+        self.type_ == EType::RoadCurve
+            || self.type_ == EType::RoadPedCross
+            || (t > EType::Ground.value() && t < EType::Wall.value())
     }
 
     /// 是不是階梯類。

@@ -171,22 +171,14 @@ impl Default for PortableFile {
 
 impl PortableFile {
     pub fn new() -> Self {
-        PortableFile {
-            stream: Stream::Closed,
-            big_endian: true,
-        }
+        PortableFile { stream: Stream::Closed, big_endian: true }
     }
 
     /// 開啟檔案讀取。失敗時 [`PortableFile::good`] 為 false，同時回傳錯誤。
     pub fn open_to_read(&mut self, path: impl AsRef<Path>) -> std::io::Result<()> {
         match std::fs::read(path) {
             Ok(data) => {
-                self.stream = Stream::Read(ReadStream {
-                    data,
-                    pos: 0,
-                    eof: false,
-                    fail: false,
-                });
+                self.stream = Stream::Read(ReadStream { data, pos: 0, eof: false, fail: false });
                 Ok(())
             }
             Err(e) => {
@@ -210,10 +202,7 @@ impl PortableFile {
     fn open_write(&mut self, path: impl AsRef<Path>) -> std::io::Result<()> {
         match File::create(path) {
             Ok(f) => {
-                self.stream = Stream::Write(WriteStream {
-                    w: BufWriter::new(f),
-                    fail: false,
-                });
+                self.stream = Stream::Write(WriteStream { w: BufWriter::new(f), fail: false });
                 Ok(())
             }
             Err(e) => {
@@ -226,12 +215,7 @@ impl PortableFile {
     /// 以記憶體內容當作讀取來源（Rust 版新增，方便測試與嵌入資料）。
     pub fn from_bytes(data: Vec<u8>) -> Self {
         let mut f = PortableFile::new();
-        f.stream = Stream::Read(ReadStream {
-            data,
-            pos: 0,
-            eof: false,
-            fail: false,
-        });
+        f.stream = Stream::Read(ReadStream { data, pos: 0, eof: false, fail: false });
         f
     }
 
@@ -340,29 +324,17 @@ impl PortableFile {
     }
 
     pub fn write64(&mut self, value: u64) {
-        let b = if self.big_endian {
-            value.to_be_bytes()
-        } else {
-            value.to_le_bytes()
-        };
+        let b = if self.big_endian { value.to_be_bytes() } else { value.to_le_bytes() };
         self.write_raw(&b);
     }
 
     pub fn write32(&mut self, value: u32) {
-        let b = if self.big_endian {
-            value.to_be_bytes()
-        } else {
-            value.to_le_bytes()
-        };
+        let b = if self.big_endian { value.to_be_bytes() } else { value.to_le_bytes() };
         self.write_raw(&b);
     }
 
     pub fn write16(&mut self, value: u16) {
-        let b = if self.big_endian {
-            value.to_be_bytes()
-        } else {
-            value.to_le_bytes()
-        };
+        let b = if self.big_endian { value.to_be_bytes() } else { value.to_le_bytes() };
         self.write_raw(&b);
     }
 
@@ -429,21 +401,13 @@ impl PortableFile {
     pub fn read64(&mut self) -> u64 {
         let mut buf = [0u8; 8];
         self.read_raw(&mut buf);
-        if self.big_endian {
-            u64::from_be_bytes(buf)
-        } else {
-            u64::from_le_bytes(buf)
-        }
+        if self.big_endian { u64::from_be_bytes(buf) } else { u64::from_le_bytes(buf) }
     }
 
     pub fn read32(&mut self) -> u32 {
         let mut buf = [0u8; 4];
         self.read_raw(&mut buf);
-        if self.big_endian {
-            u32::from_be_bytes(buf)
-        } else {
-            u32::from_le_bytes(buf)
-        }
+        if self.big_endian { u32::from_be_bytes(buf) } else { u32::from_le_bytes(buf) }
     }
 
     /// 讀 32 位元有號整數。C++ 以較繁瑣的方式把無號值轉成有號，結果與 `value as i32` 相同。
@@ -461,11 +425,7 @@ impl PortableFile {
     pub fn read16(&mut self) -> u16 {
         let mut buf = [0u8; 2];
         self.read_raw(&mut buf);
-        if self.big_endian {
-            u16::from_be_bytes(buf)
-        } else {
-            u16::from_le_bytes(buf)
-        }
+        if self.big_endian { u16::from_be_bytes(buf) } else { u16::from_le_bytes(buf) }
     }
 
     pub fn read8(&mut self) -> u8 {
@@ -596,8 +556,8 @@ mod tests {
         assert_eq!(
             bytes,
             [
-                0xAB, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
-                0x0E, 1, 0, // 小端序
+                0xAB, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 1,
+                0, // 小端序
                 0x02, 0x01, 0x06, 0x05, 0x04, 0x03, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08, 0x07,
             ]
         );
@@ -677,10 +637,7 @@ mod tests {
         w.write_variable_string("z", false);
         w.write_zeros(3);
         drop(w);
-        assert_eq!(
-            std::fs::read(&path).unwrap(),
-            b"abc\0\0\0abcd\0\0\0xy\0z\0\0\0".to_vec()
-        );
+        assert_eq!(std::fs::read(&path).unwrap(), b"abc\0\0\0abcd\0\0\0xy\0z\0\0\0".to_vec());
 
         let mut r = PortableFile::new();
         r.open_to_read(&path).unwrap();
@@ -785,10 +742,7 @@ mod tests {
         w.skip(4);
         w.flush().unwrap();
         drop(w);
-        assert_eq!(
-            std::fs::read(&path).unwrap(),
-            [0x11, 0x11, 0x11, 0x11, 0xDE, 0xAD, 0xBE, 0xEF]
-        );
+        assert_eq!(std::fs::read(&path).unwrap(), [0x11, 0x11, 0x11, 0x11, 0xDE, 0xAD, 0xBE, 0xEF]);
         let _ = std::fs::remove_file(&path);
     }
 
@@ -866,10 +820,7 @@ mod tests {
     fn run_script(data: &[u8], script: &str) -> String {
         let mut f = PortableFile::from_bytes(data.to_vec());
         let mut out = format!("open good={}\n", u8::from(f.good()));
-        for line in script
-            .lines()
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        {
+        for line in script.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
             let mut parts = line.split(' ');
             let op = parts.next().unwrap();
             let arg = |p: Option<&str>| -> i64 { p.unwrap().parse().unwrap() };
@@ -1037,14 +988,8 @@ mod tests {
         out.push_str(&format!("after fail good={}\n", g(&w)));
         let _ = w.flush();
         drop(w);
-        assert_eq!(
-            out,
-            std::fs::read_to_string(fixture_dir().join("write2.expected")).unwrap()
-        );
-        assert_eq!(
-            std::fs::read(&path).unwrap(),
-            std::fs::read(fixture_dir().join("write2.bin")).unwrap()
-        );
+        assert_eq!(out, std::fs::read_to_string(fixture_dir().join("write2.expected")).unwrap());
+        assert_eq!(std::fs::read(&path).unwrap(), std::fs::read(fixture_dir().join("write2.bin")).unwrap());
         let _ = std::fs::remove_file(&path);
     }
 }

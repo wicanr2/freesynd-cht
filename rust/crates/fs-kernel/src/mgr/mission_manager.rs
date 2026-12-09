@@ -31,8 +31,8 @@ use crate::mgr::weapon_manager::WeaponManager;
 use crate::model::id_counters::IdCounters;
 use crate::model::ids::{PedId, VehicleId, WeaponId};
 use crate::model::level_data::{
-    LevelDataAll, PEOPLE_LOC_IN_VEHICLE, PEOPLE_STATE_WALKING, SCENARIO_TYPE_ESCAPE, SCENARIO_TYPE_RESET, SCENARIO_TYPE_TRIGGER,
-    SCENARIO_TYPE_USE_VEHICLE, Weapons, offsets,
+    LevelDataAll, PEOPLE_LOC_IN_VEHICLE, PEOPLE_STATE_WALKING, SCENARIO_TYPE_ESCAPE, SCENARIO_TYPE_RESET,
+    SCENARIO_TYPE_TRIGGER, SCENARIO_TYPE_USE_VEHICLE, Weapons, offsets,
 };
 use crate::model::mission::{Mission, SimEnv};
 use crate::model::mission_briefing::MissionBriefing;
@@ -375,7 +375,11 @@ impl MissionManager {
     }
 
     /// 對應 `createVehicleInstance`。
-    fn create_vehicle_instance(gamdata: &crate::model::level_data::Cars, id: u16, anim_mgr: &AnimationManager) -> Vehicle {
+    fn create_vehicle_instance(
+        gamdata: &crate::model::level_data::Cars,
+        id: u16,
+        anim_mgr: &AnimationManager,
+    ) -> Vehicle {
         let hp = read_le_int16(&gamdata.health) as i32;
         let dir = (gamdata.orientation >> 5) as i32;
         let mut cur_anim = (read_le_uint16(&gamdata.index_current_anim) as i32 - dir) as u16;
@@ -403,7 +407,14 @@ impl MissionManager {
         let z = (read_le_uint16(&gamdata.mapposz) >> 7) as i32;
         v.base.set_size(256, 256, 192);
         let oz = (gamdata.mapposz[0] & 0x7F) as i32;
-        v.base.set_position(gamdata.mapposx[1] as i32, gamdata.mapposy[1] as i32, z, gamdata.mapposx[0] as i32, gamdata.mapposy[0] as i32, oz);
+        v.base.set_position(
+            gamdata.mapposx[1] as i32,
+            gamdata.mapposy[1] as i32,
+            z,
+            gamdata.mapposx[0] as i32,
+            gamdata.mapposy[0] as i32,
+            oz,
+        );
         v.base.set_direction(gamdata.orientation as i32);
         v.set_animations(cur_anim);
         let a = if play_burn_animation { v.burnt_animation() } else { v.regular_animation() };
@@ -412,11 +423,17 @@ impl MissionManager {
     }
 
     /// 對應 `createPeds`：建立行人，放進車輛，我方幹員加入小隊，其他行人建立劇本動作。
-    fn create_peds(level_data: &LevelDataAll, di: &mut DataIndex, mission: &mut Mission, env: &mut LoadEnv<'_>) -> Result<(), &'static str> {
+    fn create_peds(
+        level_data: &LevelDataAll,
+        di: &mut DataIndex,
+        mission: &mut Mission,
+        env: &mut LoadEnv<'_>,
+    ) -> Result<(), &'static str> {
         let peds = PedManager::new();
         for (i, pedref) in level_data.people.iter().enumerate() {
             let next_id = PedId(mission.num_peds() as u16);
-            let Some(p) = peds.load_instance(pedref, i as u16, PLAYER_GROUP_ID, next_id, &mut mission.weapons, env) else {
+            let Some(p) = peds.load_instance(pedref, i as u16, PLAYER_GROUP_ID, next_id, &mut mission.weapons, env)
+            else {
                 continue;
             };
             di.pindx[i] = mission.num_peds() as u16;

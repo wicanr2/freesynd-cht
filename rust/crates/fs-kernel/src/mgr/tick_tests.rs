@@ -82,7 +82,18 @@ fn parse_int(s: &str) -> i32 {
 
 /// 情境檔可用的動詞，同 C++ `parseScenarios` 的 `kVerbs`。
 const VERBS: [&str; 13] = [
-    "give", "select", "putdown", "stop", "shoot", "walk", "follow", "pickup", "entercar", "drive", "shootcar", "bring",
+    "give",
+    "select",
+    "putdown",
+    "stop",
+    "shoot",
+    "walk",
+    "follow",
+    "pickup",
+    "entercar",
+    "drive",
+    "shootcar",
+    "bring",
     "shootfeet",
 ];
 
@@ -126,7 +137,8 @@ fn parse_scenarios(text: &str) -> Vec<Scenario> {
                 let (from, to, step) = match f[0].split_once('-') {
                     Some((a, rest)) => {
                         let (b, s) = rest.split_once('/').expect("tick 範圍格式");
-                        let r: (u32, u32, u32) = (a.parse().expect("tick"), b.parse().expect("tick"), s.parse().expect("間隔"));
+                        let r: (u32, u32, u32) =
+                            (a.parse().expect("tick"), b.parse().expect("tick"), s.parse().expect("間隔"));
                         assert!(r.2 > 0 && r.1 >= r.0, "情境檔第 {at} 行：tick 範圍格式");
                         r
                     }
@@ -362,8 +374,14 @@ fn run_trace(d: &mut Data, mm: &mut MissionManager, spec: &TraceSpec<'_>, dump_d
     let rng = GameRng::with_seeds(spec.seed_rand, spec.seed_mt);
     let n = spec.mission;
     let m = {
-        let mut env =
-            LoadEnv { ctx: &d.ctx, anim_mgr: &d.anim, weapon_mgr: &wm, mod_mgr: &modm, agent_mgr: &mut am, counters: &mut counters };
+        let mut env = LoadEnv {
+            ctx: &d.ctx,
+            anim_mgr: &d.anim,
+            weapon_mgr: &wm,
+            mod_mgr: &modm,
+            agent_mgr: &mut am,
+            counters: &mut counters,
+        };
         mm.load_mission(n, 1, &mut d.tiles, rng, &mut env).unwrap_or_else(|| panic!("mission {n}"))
     };
     m.start(&wm, &mut counters);
@@ -397,13 +415,17 @@ fn run_trace(d: &mut Data, mm: &mut MissionManager, spec: &TraceSpec<'_>, dump_d
         for c in TICK_CATEGORIES {
             let text = m.dump_category(c);
             if let Some(dir) = dump_dir {
-                std::fs::write(dir.join(format!("{}.tick{t:03}.{c}.txt", spec.prefix)), &text).expect("寫入 FSR_KERNEL_DUMP_DIR");
+                std::fs::write(dir.join(format!("{}.tick{t:03}.{c}.txt", spec.prefix)), &text)
+                    .expect("寫入 FSR_KERNEL_DUMP_DIR");
             }
             if spec.combined {
                 counts.push(text.lines().count().to_string());
                 all.push_str(&text);
             } else {
-                samples.push((format!("tick{t:03}.{c}"), format!("{}:{}", text.lines().count(), sha256_hex(text.as_bytes()))));
+                samples.push((
+                    format!("tick{t:03}.{c}"),
+                    format!("{}:{}", text.lines().count(), sha256_hex(text.as_bytes())),
+                ));
             }
         }
         if spec.combined {
@@ -457,7 +479,13 @@ fn json_u32(name: &str, j: &BTreeMap<String, String>, k: &str) -> u32 {
 const KNOWN_DIFFS: &[(&str, &str, &str)] = &[];
 
 /// 逐項比對一條軌跡。`key_prefix` 加在取樣鍵前（`kernel-ticks-all` 為 `missionNN.`）。回傳不一致的說明。
-fn compare_trace(name: &str, label: &str, key_prefix: &str, expected: &BTreeMap<String, String>, r: &TraceResult) -> Vec<String> {
+fn compare_trace(
+    name: &str,
+    label: &str,
+    key_prefix: &str,
+    expected: &BTreeMap<String, String>,
+    r: &TraceResult,
+) -> Vec<String> {
     let mut first: BTreeMap<String, (String, usize)> = BTreeMap::new();
     let (mut matched, mut known) = (0usize, 0usize);
     let summary = ("summary".to_string(), r.summary.clone());
@@ -487,9 +515,9 @@ fn compare_trace(name: &str, label: &str, key_prefix: &str, expected: &BTreeMap<
 }
 
 fn mission_filter() -> Option<Vec<i32>> {
-    std::env::var("FSR_KERNEL_TICK_MISSIONS")
-        .ok()
-        .map(|s| s.split(',').filter(|x| !x.is_empty()).map(|x| x.trim().parse().expect("FSR_KERNEL_TICK_MISSIONS")).collect())
+    std::env::var("FSR_KERNEL_TICK_MISSIONS").ok().map(|s| {
+        s.split(',').filter(|x| !x.is_empty()).map(|x| x.trim().parse().expect("FSR_KERNEL_TICK_MISSIONS")).collect()
+    })
 }
 
 fn dump_dir() -> Option<PathBuf> {
@@ -583,9 +611,12 @@ fn kernel_scenarios_match_cpp_oracle() {
         return;
     };
     // 除錯時可改讀別的情境檔（同 C++ 端的 ORACLE_KERNEL_SCENARIOS）
-    let path = std::env::var_os("FSR_KERNEL_SCENARIOS")
-        .map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../oracle/kernel-scenarios.txt"), PathBuf::from);
-    let scenarios = parse_scenarios(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())));
+    let path = std::env::var_os("FSR_KERNEL_SCENARIOS").map_or_else(
+        || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../oracle/kernel-scenarios.txt"),
+        PathBuf::from,
+    );
+    let scenarios =
+        parse_scenarios(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())));
     assert!(!scenarios.is_empty());
     let only = std::env::var("FSR_KERNEL_SCENARIO_ONLY").ok();
     let dump_dir = dump_dir();
@@ -597,7 +628,11 @@ fn kernel_scenarios_match_cpp_oracle() {
         }
         let name = format!("kernel-scenario-{}.json", sc.name);
         let expected = oracle_json(&name).unwrap_or_else(|| panic!("找不到 {name}（由 rust/oracle/run-dump.sh 產生）"));
-        assert_eq!(expected["scenario_sha256"], sha256_hex(sc.text.as_bytes()), "{name} 的情境與 kernel-scenarios.txt 不同，重跑 run-dump.sh");
+        assert_eq!(
+            expected["scenario_sha256"],
+            sha256_hex(sc.text.as_bytes()),
+            "{name} 的情境與 kernel-scenarios.txt 不同，重跑 run-dump.sh"
+        );
         assert_eq!(json_u32(&name, &expected, "mission") as i32, sc.mission);
         assert_eq!(json_u32(&name, &expected, "ticks"), sc.ticks);
         let spec = TraceSpec {
@@ -614,7 +649,10 @@ fn kernel_scenarios_match_cpp_oracle() {
             cmds: &sc.cmds,
         };
         if spec.interval != sc.interval {
-            eprintln!("{name}：對拍檔的取樣間隔 {} 與情境檔的 {} 不同（除錯輸出），以對拍檔為準", spec.interval, sc.interval);
+            eprintln!(
+                "{name}：對拍檔的取樣間隔 {} 與情境檔的 {} 不同（除錯輸出），以對拍檔為準",
+                spec.interval, sc.interval
+            );
         }
         let r = run_trace(&mut d, &mut mm, &spec, dump_dir.as_deref());
         let sample_keys = expected.keys().filter(|k| k.starts_with("tick") && k.contains('.')).count();

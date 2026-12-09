@@ -35,10 +35,23 @@ const EPS: f64 = 1e-9;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum MenuKind {
     Normal,
-    ListFine { x0: i32, y0: i32, rect: Rect, pitch: i32, cancelled: bool },
-    Swipe { done: bool },
-    Repeat { next_ms: Option<u64>, ctrl_started: bool },
-    RightDrag { origin: (i32, i32) },
+    ListFine {
+        x0: i32,
+        y0: i32,
+        rect: Rect,
+        pitch: i32,
+        cancelled: bool,
+    },
+    Swipe {
+        done: bool,
+    },
+    Repeat {
+        next_ms: Option<u64>,
+        ctrl_started: bool,
+    },
+    RightDrag {
+        origin: (i32, i32),
+    },
     /// 長按已送出，放開不再點擊。
     Done,
 }
@@ -136,17 +149,8 @@ impl TouchTranslator {
         };
         let long_armed = kind == MenuKind::Normal
             && flags.intersects(ZoneFlags::RIGHT_CLICK | ZoneFlags::RIGHT_DRAG | ZoneFlags::CTRL_VARIANT);
-        self.menu = Some(MenuGesture {
-            id,
-            start: pos,
-            pos,
-            start_ms: self.now,
-            flags,
-            q,
-            kind,
-            long_armed,
-            moved: false,
-        });
+        self.menu =
+            Some(MenuGesture { id, start: pos, pos, start_ms: self.now, flags, q, kind, long_armed, moved: false });
         Capture::Menu
     }
 

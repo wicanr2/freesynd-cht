@@ -81,7 +81,13 @@ impl SpriteManager {
     /// 從 `.tab`／`.dat` 檔載入。
     ///
     /// 讀檔失敗或圖集貼圖建立失敗時回傳 `InitializationFailed`。
-    pub fn load_sprites(&mut self, paths: &FilePaths, tab_file: &str, dat_file: &str, palette: &Palette) -> Result<(), InitializationFailed> {
+    pub fn load_sprites(
+        &mut self,
+        paths: &FilePaths,
+        tab_file: &str,
+        dat_file: &str,
+        palette: &Palette,
+    ) -> Result<(), InitializationFailed> {
         log::debug!(target: "SpriteManager", "Loading sprites from files {tab_file}");
         let tab_data = paths
             .load_original_file(tab_file)
@@ -115,7 +121,8 @@ impl SpriteManager {
 
         for entry in sprite_list.drain(..) {
             if entry.sprite_id < count {
-                let sprite = self.read_sprite_data_and_copy_to_buffer(sprite_data, entry, &mut sprite_stack, &mut sprite_buffer);
+                let sprite =
+                    self.read_sprite_data_and_copy_to_buffer(sprite_data, entry, &mut sprite_stack, &mut sprite_buffer);
                 self.sprites[entry.sprite_id] = sprite;
             }
         }
@@ -151,7 +158,12 @@ impl SpriteManager {
         let mut sprite_list: Vec<SpriteTabEntry> = glyphs
             .iter()
             .enumerate()
-            .map(|(i, g)| SpriteTabEntry { sprite_id: i, sprite_offset: 0, width: (g.width as u8) as i32, height: (g.height as u8) as i32 })
+            .map(|(i, g)| SpriteTabEntry {
+                sprite_id: i,
+                sprite_offset: 0,
+                width: (g.width as u8) as i32,
+                height: (g.height as u8) as i32,
+            })
             .collect();
         sort_entries(&mut sprite_list);
 
@@ -227,16 +239,39 @@ impl SpriteManager {
     }
 
     /// 在 `(x, y)` 畫出 sprite，可水平翻轉、可放大 2 倍。編號無效時不畫，仍回傳 `true`（與 C++ 相同）。
-    pub fn draw_sprite(&self, canvas: &mut crate::gfx::canvas::Canvas, sprite_num: i32, x: i32, y: i32, flipped: bool, x2: bool) -> bool {
+    pub fn draw_sprite(
+        &self,
+        canvas: &mut crate::gfx::canvas::Canvas,
+        sprite_num: i32,
+        x: i32,
+        y: i32,
+        flipped: bool,
+        x2: bool,
+    ) -> bool {
         let ratio = if x2 { 2 } else { 1 };
         if let (Some(sp), Some(tex)) = (self.sprite(sprite_num), self.spriteset_texture.as_ref()) {
-            tex.render_extended(canvas, sp.texture_location(), Point2D::new(x, y), sp.width(), sp.height(), ratio, flipped);
+            tex.render_extended(
+                canvas,
+                sp.texture_location(),
+                Point2D::new(x, y),
+                sp.width(),
+                sp.height(),
+                ratio,
+                flipped,
+            );
         }
         true
     }
 
     /// 除錯用：不經 sprite 位置，直接畫圖集貼圖的一塊。
-    pub fn draw_texture(&self, canvas: &mut crate::gfx::canvas::Canvas, src: Point2D, dst: Point2D, width: i32, height: i32) -> bool {
+    pub fn draw_texture(
+        &self,
+        canvas: &mut crate::gfx::canvas::Canvas,
+        src: Point2D,
+        dst: Point2D,
+        width: i32,
+        height: i32,
+    ) -> bool {
         if let Some(tex) = self.spriteset_texture.as_ref() {
             tex.render(canvas, src, dst, width, height);
         }
@@ -245,7 +280,8 @@ impl SpriteManager {
 
     /// 讀 `.tab` 的每一筆並排序。
     fn read_and_sort_tab_entries(&self, tab_data: &[u8]) -> Vec<SpriteTabEntry> {
-        let mut list: Vec<SpriteTabEntry> = (0..self.sprite_count as usize).map(|i| Sprite::read_tab_entry(tab_data, i)).collect();
+        let mut list: Vec<SpriteTabEntry> =
+            (0..self.sprite_count as usize).map(|i| Sprite::read_tab_entry(tab_data, i)).collect();
         sort_entries(&mut list);
         list
     }
@@ -263,7 +299,11 @@ impl SpriteManager {
         self.get_insert_point(&mut sprite, sprite_stack);
         let sprite_pixels = sprite.load_sprite(sprites_data, &entry, self.is_rle);
         if let Some(pixels) = &sprite_pixels {
-            sprite_stack.push(SpriteInsert { inserted_at: sprite.texture_location(), width: sprite.width(), height: sprite.height() });
+            sprite_stack.push(SpriteInsert {
+                inserted_at: sprite.texture_location(),
+                width: sprite.width(),
+                height: sprite.height(),
+            });
             let tw = self.texture_width as i32;
             sprite.copy_to_buffer(pixels, sprite_buffer, tw, tw);
         }
@@ -348,8 +388,14 @@ mod tests {
             list.insert(pos, entry);
         }
         let mut rng = Lcg::new(7);
-        let entries: Vec<SpriteTabEntry> =
-            (0..300).map(|i| SpriteTabEntry { sprite_id: i, sprite_offset: 0, width: rng.below(12) as i32, height: rng.below(9) as i32 }).collect();
+        let entries: Vec<SpriteTabEntry> = (0..300)
+            .map(|i| SpriteTabEntry {
+                sprite_id: i,
+                sprite_offset: 0,
+                width: rng.below(12) as i32,
+                height: rng.below(9) as i32,
+            })
+            .collect();
         let mut expected = Vec::new();
         for e in &entries {
             cpp_insert(&mut expected, *e);

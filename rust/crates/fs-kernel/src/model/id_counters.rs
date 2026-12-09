@@ -27,12 +27,7 @@ pub struct IdCounters {
 
 impl Default for IdCounters {
     fn default() -> Self {
-        IdCounters {
-            weapon_id_cnt: 0,
-            agent_cnt: 1,
-            research_cnt: 1,
-            sfx_id_cnt: 0,
-        }
+        IdCounters { weapon_id_cnt: 0, agent_cnt: 1, research_cnt: 1, sfx_id_cnt: 0 }
     }
 }
 

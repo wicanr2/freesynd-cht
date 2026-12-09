@@ -145,10 +145,7 @@ impl WeaponManager {
             log::error!(target: "WeaponManager", "enableWeapon: 找不到武器 {wt:?}");
             return;
         };
-        let item = WeaponListItem {
-            weapon_type: weapon.get_type(),
-            name: weapon.get_name().to_string(),
-        };
+        let item = WeaponListItem { weapon_type: weapon.get_type(), name: weapon.get_name().to_string() };
 
         // 開放：依武器類型常數的順序插入
         for i in 0..self.available_weapons.size() {
@@ -182,11 +179,8 @@ impl WeaponManager {
 
     /// 這個武器類型是否已開放。
     fn is_available_type(&self, wt: WeaponType) -> bool {
-        (0..self.available_weapons.size()).any(|i| {
-            self.available_weapons
-                .get(i as u32)
-                .is_ok_and(|item| item.weapon_type == wt)
-        })
+        (0..self.available_weapons.size())
+            .any(|i| self.available_weapons.get(i as u32).is_ok_and(|item| item.weapon_type == wt))
     }
 
     /// 這把武器是否已開放給幹員使用。
@@ -196,11 +190,7 @@ impl WeaponManager {
 
     /// 指定類型的武器若已開放就回傳，否則 `None`。
     pub fn get_available(&self, wpn: WeaponType) -> Option<&Arc<Weapon>> {
-        if self.is_available_type(wpn) {
-            self.get_weapon(wpn)
-        } else {
-            None
-        }
+        if self.is_available_type(wpn) { self.get_weapon(wpn) } else { None }
     }
 
     /// 已開放武器中，傷害類型與 `dmg_type` 遮罩有交集的武器，依可用清單的順序。
@@ -325,8 +315,8 @@ impl WeaponManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::test_support::{save_bytes, test_ctx_en};
     use crate::model::damage::DamageType;
+    use crate::model::test_support::{save_bytes, test_ctx_en};
     use crate::model::weapon::SPE_CAN_SHOOT;
 
     fn reset_manager() -> (WeaponManager, AppContext) {
@@ -338,9 +328,7 @@ mod tests {
 
     fn available_types(wm: &WeaponManager) -> Vec<WeaponType> {
         let list = wm.get_available_weapons();
-        (0..list.size())
-            .map(|i| list.get(i as u32).unwrap().weapon_type)
-            .collect()
+        (0..list.size()).map(|i| list.get(i as u32).unwrap().weapon_type).collect()
     }
 
     #[test]
@@ -369,10 +357,7 @@ mod tests {
             ]
         );
         let list = wm.get_available_weapons();
-        assert_eq!(
-            list.get(0).unwrap().name,
-            wm.get_weapon(WeaponType::Pistol).unwrap().get_name()
-        );
+        assert_eq!(list.get(0).unwrap().name, wm.get_weapon(WeaponType::Pistol).unwrap().get_name());
     }
 
     #[test]
@@ -419,40 +404,24 @@ mod tests {
         assert!(wm.get_available(WeaponType::Pistol).is_some());
         wm.enable_weapon(WeaponType::Uzi);
         assert!(wm.is_available(&uzi));
-        assert_eq!(
-            wm.get_available(WeaponType::Uzi).map(|w| w.get_type()),
-            Some(WeaponType::Uzi)
-        );
+        assert_eq!(wm.get_available(WeaponType::Uzi).map(|w| w.get_type()), Some(WeaponType::Uzi));
     }
 
     #[test]
     fn available_weapons_by_damage_type() {
         let (mut wm, _ctx) = reset_manager();
         let bullets = |wm: &WeaponManager| -> Vec<WeaponType> {
-            wm.get_available_for_dmg_type(DamageType::Bullet.bits())
-                .iter()
-                .map(|w| w.get_type())
-                .collect()
+            wm.get_available_for_dmg_type(DamageType::Bullet.bits()).iter().map(|w| w.get_type()).collect()
         };
         assert_eq!(bullets(&wm), [WeaponType::Pistol, WeaponType::Shotgun]);
         wm.cheat_enable_all_weapons();
         assert_eq!(
             bullets(&wm),
-            [
-                WeaponType::Pistol,
-                WeaponType::Shotgun,
-                WeaponType::Uzi,
-                WeaponType::Minigun,
-                WeaponType::LongRange
-            ]
+            [WeaponType::Pistol, WeaponType::Shotgun, WeaponType::Uzi, WeaponType::Minigun, WeaponType::LongRange]
         );
         // 遮罩可以含多種傷害類型
         let mask = DamageType::Laser.bits() | DamageType::Burn.bits();
-        let types: Vec<_> = wm
-            .get_available_for_dmg_type(mask)
-            .iter()
-            .map(|w| w.get_type())
-            .collect();
+        let types: Vec<_> = wm.get_available_for_dmg_type(mask).iter().map(|w| w.get_type()).collect();
         assert_eq!(types, [WeaponType::Laser, WeaponType::Flamer]);
         assert!(wm.get_available_for_dmg_type(0).is_empty());
     }
@@ -461,36 +430,19 @@ mod tests {
     fn dmg_type_can_shoot_checks() {
         let (wm, _ctx) = reset_manager();
         // 子彈傷害有能射擊的武器
-        assert_eq!(
-            wm.check_dmg_type_can_shoot_strict(DamageType::Bullet.bits()),
-            (true, true)
-        );
+        assert_eq!(wm.check_dmg_type_can_shoot_strict(DamageType::Bullet.bits()), (true, true));
         // 說服傷害（說服器）存在，但不能射擊
-        assert_eq!(
-            wm.check_dmg_type_can_shoot_strict(DamageType::Persuasion.bits()),
-            (true, false)
-        );
+        assert_eq!(wm.check_dmg_type_can_shoot_strict(DamageType::Persuasion.bits()), (true, false));
         // 沒有武器是這個傷害類型
         assert_eq!(wm.check_dmg_type_can_shoot_strict(0x0100), (false, false));
         // 非嚴格：遮罩有交集即可
         assert_eq!(
-            wm.check_dmg_type_can_shoot_non_strict(
-                DamageType::Bullet.bits() | DamageType::Persuasion.bits()
-            ),
+            wm.check_dmg_type_can_shoot_non_strict(DamageType::Bullet.bits() | DamageType::Persuasion.bits()),
             (true, true)
         );
-        assert_eq!(
-            wm.check_dmg_type_can_shoot_non_strict(DamageType::Persuasion.bits()),
-            (true, false)
-        );
-        assert_eq!(
-            wm.check_dmg_type_can_shoot_non_strict(0x0100),
-            (false, false)
-        );
-        assert_ne!(
-            wm.get_weapon(WeaponType::Pistol).unwrap().shot_property() & SPE_CAN_SHOOT,
-            0
-        );
+        assert_eq!(wm.check_dmg_type_can_shoot_non_strict(DamageType::Persuasion.bits()), (true, false));
+        assert_eq!(wm.check_dmg_type_can_shoot_non_strict(0x0100), (false, false));
+        assert_ne!(wm.get_weapon(WeaponType::Pistol).unwrap().shot_property() & SPE_CAN_SHOOT, 0);
     }
 
     #[test]
@@ -562,9 +514,6 @@ mod tests {
         assert!(after > before);
         // 重複開放不通知
         wm.enable_weapon(WeaponType::Uzi);
-        assert_eq!(
-            wm.get_available_weapons_mut().listeners().change_count(),
-            after
-        );
+        assert_eq!(wm.get_available_weapons_mut().listeners().change_count(), after);
     }
 }

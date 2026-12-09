@@ -31,7 +31,9 @@ impl Vehicle {
     /// `isMovementOnXAxis()`。不是火車時為 `false`。
     pub fn is_movement_on_x_axis(&self) -> bool {
         match self.kind {
-            VehicleKind::TrainBody { move_on_x_axis, .. } | VehicleKind::TrainHead { move_on_x_axis, .. } => move_on_x_axis,
+            VehicleKind::TrainBody { move_on_x_axis, .. } | VehicleKind::TrainHead { move_on_x_axis, .. } => {
+                move_on_x_axis
+            }
             VehicleKind::GenericCar { .. } => false,
         }
     }
@@ -83,10 +85,12 @@ impl Mission {
             let mut distance_y = 0;
             if v.is_movement_on_x_axis() {
                 let diffx = destination.x - current_pos.x;
-                distance_x = f64_to_i32((diffx as f64 * (speed * available_time_to_next_node) / distance_to_next_node) / 1000.0);
+                distance_x =
+                    f64_to_i32((diffx as f64 * (speed * available_time_to_next_node) / distance_to_next_node) / 1000.0);
             } else {
                 let diffy = destination.y - current_pos.y;
-                distance_y = f64_to_i32((diffy as f64 * (speed * available_time_to_next_node) / distance_to_next_node) / 1000.0);
+                distance_y =
+                    f64_to_i32((diffy as f64 * (speed * available_time_to_next_node) / distance_to_next_node) / 1000.0);
             }
             remaining_time = remaining_time.wrapping_sub(f64_to_u32(available_time_to_next_node));
             self.train_change_position(vid, distance_x, distance_y);

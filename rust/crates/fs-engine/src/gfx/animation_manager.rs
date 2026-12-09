@@ -96,7 +96,9 @@ impl AnimationManager {
         // 檢查資源是否一致
         for element in &self.elements {
             if element.next_element >= self.elements.len() {
-                return Err(InitializationFailed("GameSpriteFrameElement references an element out of limits".to_string()));
+                return Err(InitializationFailed(
+                    "GameSpriteFrameElement references an element out of limits".to_string(),
+                ));
             }
         }
 
@@ -216,7 +218,14 @@ impl AnimationManager {
                 log::error!(target: "AnimationManager", "element {ei} is out of bound");
                 break;
             };
-            self.sprites_manager.draw_sprite(canvas, e.sprite, screen_pos.x + e.off_x, screen_pos.y + e.off_y, e.flipped, false);
+            self.sprites_manager.draw_sprite(
+                canvas,
+                e.sprite,
+                screen_pos.x + e.off_x,
+                screen_pos.y + e.off_y,
+                e.flipped,
+                false,
+            );
             if e.next_element == 0 {
                 break;
             }
@@ -308,7 +317,12 @@ pub(crate) mod tests {
             m.add_frame_element(GameSpriteFrameElement { sprite, next_element: next, ..Default::default() });
         };
         let add_frame = |m: &mut AnimationManager, first: bool, next: usize| {
-            m.add_frame(GameSpriteFrame { flags: if first { 0x0100 } else { 0 }, first_element: 0, next_frame: next, ..Default::default() });
+            m.add_frame(GameSpriteFrame {
+                flags: if first { 0x0100 } else { 0 },
+                first_element: 0,
+                next_frame: next,
+                ..Default::default()
+            });
         };
         add_element(mgr, 0, 0);
         add_frame(mgr, true, 0); // 第一個影格指向自己

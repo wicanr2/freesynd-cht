@@ -13,9 +13,9 @@
 
 use fs_engine::common::Point2D;
 use fs_engine::gfx::font_manager::FontSize;
+use fs_engine::io::keys::KeyCode;
 use fs_engine::menus::menu::{CursorType, MENU_ID_NO_MENU};
 use fs_engine::menus::{ActionCtx, ActionDesc, FormatArg, Menu, MenuBase, MenuCtx, WidgetId};
-use fs_engine::io::keys::KeyCode;
 use fs_kernel::events::{KernelEvent, ResearchId};
 use fs_kernel::model::game_mod::{ModType, ModVersion};
 use fs_kernel::model::research::ResStatus;
@@ -76,8 +76,10 @@ impl ResearchMenu {
         let txt_time_id = base.add_static(&env, 500, 9, "", FontSize::Size2, true); // 時間
         let money_txt_id = base.add_static_width(&env, 500, 87, 128, "0", FontSize::Size2, true); // 金錢
 
-        let mods_but_id = base.add_toggle_action(&env, 16, 290, 129, 25, "#MENU_MODS_BUT", FontSize::Size2, tab == Tab::Mods);
-        let equip_but_id = base.add_toggle_action(&env, 16, 318, 129, 25, "#MENU_EQUIP_BUT", FontSize::Size2, tab == Tab::Equips);
+        let mods_but_id =
+            base.add_toggle_action(&env, 16, 290, 129, 25, "#MENU_MODS_BUT", FontSize::Size2, tab == Tab::Mods);
+        let equip_but_id =
+            base.add_toggle_action(&env, 16, 318, 129, 25, "#MENU_EQUIP_BUT", FontSize::Size2, tab == Tab::Equips);
         base.add_option(&env, 16, 346, 129, 25, "#MENU_ACC_BUT", FontSize::Size2, MENU_ID_SELECT);
         base.add_option(&env, 500, 347, 128, 25, "#MENU_MAIN_BUT", FontSize::Size2, MENU_ID_MAIN);
 
@@ -87,11 +89,50 @@ impl ResearchMenu {
         let mods_lbox = base.add_list_box(504, 110, 122, 230, tab == Tab::Mods);
 
         // 關閉武器或改造說明
-        let cancel_desc_id = base.add_option_ex(&env, 500, 320, 127, 22, "#MENU_CANCEL_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let cancel_desc_id = base.add_option_ex(
+            &env,
+            500,
+            320,
+            127,
+            22,
+            "#MENU_CANCEL_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
         // 開始研究
-        let research_id = base.add_option_ex(&env, 16, 158, 129, 25, "#RES_RES_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let research_id = base.add_option_ex(
+            &env,
+            16,
+            158,
+            129,
+            25,
+            "#RES_RES_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
         // 關閉研究說明
-        let cancel_search_id = base.add_option_ex(&env, 16, 184, 129, 25, "#MENU_CANCEL_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let cancel_search_id = base.add_option_ex(
+            &env,
+            16,
+            184,
+            129,
+            25,
+            "#MENU_CANCEL_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
 
         let field_txt_id = base.add_static(&env, 20, 86, "", FontSize::Size1, true); // 研究名稱
         let fund_min_lbl_id = base.add_static(&env, 20, 105, "#RES_MIN_FUND_LBL", FontSize::Size1, false);
@@ -113,9 +154,35 @@ impl ResearchMenu {
             }
         }
 
-        let incr_fund_id = base.add_option_ex(&env, 16, 210, 129, 25, "#RES_INC_FUND_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let incr_fund_id = base.add_option_ex(
+            &env,
+            16,
+            210,
+            129,
+            25,
+            "#RES_INC_FUND_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
         base.register_hot_key(KeyCode::Up, incr_fund_id);
-        let decr_fund_id = base.add_option_ex(&env, 16, 260, 129, 25, "#RES_DEC_FUND_BUT", FontSize::Size2, MENU_ID_NO_MENU, false, true, 0, 0);
+        let decr_fund_id = base.add_option_ex(
+            &env,
+            16,
+            260,
+            129,
+            25,
+            "#RES_DEC_FUND_BUT",
+            FontSize::Size2,
+            MENU_ID_NO_MENU,
+            false,
+            true,
+            0,
+            0,
+        );
         base.register_hot_key(KeyCode::Down, decr_fund_id);
         let fund_curr_lbl_id = base.add_static_width(&env, 16, 242, 129, "", FontSize::Size2, true); // 目前經費
         let search_title_lbl_id = base.add_static(&env, 158, 86, "", FontSize::Size2, true); // 研究標題
@@ -243,7 +310,8 @@ impl ResearchMenu {
         let Some(res) = ctx.game.ctrl.session().research_manager().research(id) else {
             return;
         };
-        let (min, max, name, status) = (res.get_min_funding(), res.get_max_funding(), res.get_name().to_string(), res.get_status());
+        let (min, max, name, status) =
+            (res.get_min_funding(), res.get_max_funding(), res.get_name().to_string(), res.get_status());
 
         self.set_visible(self.fund_min_txt_id, true);
         self.set_static_formated(ctx, self.fund_min_txt_id, "%d", &[FormatArg::from(min)]);
@@ -289,7 +357,15 @@ impl ResearchMenu {
         y += 24;
 
         if w.ammo_capacity() >= 0 {
-            res.draw_menu_text(ctx.canvas, FontSize::Size1, x, y, &format!("AMMO   :{}", w.ammo_capacity()), false, false);
+            res.draw_menu_text(
+                ctx.canvas,
+                FontSize::Size1,
+                x,
+                y,
+                &format!("AMMO   :{}", w.ammo_capacity()),
+                false,
+                false,
+            );
             y += 12;
         }
         if w.range() >= 0 {
@@ -297,7 +373,15 @@ impl ResearchMenu {
             y += 12;
         }
         if w.damage_per_shot() >= 0 && w.ammo_capacity() >= 0 {
-            res.draw_menu_text(ctx.canvas, FontSize::Size1, x, y, &format!("SHOT   :{}", w.damage_per_shot()), false, false);
+            res.draw_menu_text(
+                ctx.canvas,
+                FontSize::Size1,
+                x,
+                y,
+                &format!("SHOT   :{}", w.damage_per_shot()),
+                false,
+                false,
+            );
         }
     }
 
@@ -440,7 +524,11 @@ impl Menu<GameState> for ResearchMenu {
         if id == self.field_equip_lbox || id == self.field_mods_lbox {
             // 選取研究領域
             let rm = ctx.game.ctrl.session().research_manager();
-            let model = if id == self.field_equip_lbox { rm.get_available_weapons_search() } else { rm.get_available_mods_search() };
+            let model = if id == self.field_equip_lbox {
+                rm.get_available_weapons_search()
+            } else {
+                rm.get_available_mods_search()
+            };
             self.selected_res = Self::line(action).and_then(|l| model.get_element(l).ok()).map(|e| e.research);
             self.hide_field_list();
             // 顯示開始與取消鈕
@@ -448,7 +536,8 @@ impl Menu<GameState> for ResearchMenu {
         } else if id == self.mods_lbox {
             // 選取已有的改造
             let model = ctx.game.ctrl.mods().get_available_mods();
-            self.selected_mod = Self::line(action).and_then(|l| model.get_element(l).ok()).map(|e| (e.mod_type, e.version));
+            self.selected_mod =
+                Self::line(action).and_then(|l| model.get_element(l).ok()).map(|e| (e.mod_type, e.version));
             self.hide_details_list();
             self.set_visible(self.cancel_desc_id, true);
         } else if id == self.equips_lbox {

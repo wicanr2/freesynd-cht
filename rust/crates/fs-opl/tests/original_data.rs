@@ -30,13 +30,8 @@ fn read(name: &str) -> Option<Vec<u8>> {
 type SongStat = (u64, usize, usize, usize);
 
 const INTRO: [SongStat; 1] = [(13714, 2675, 11, 28)];
-const SYNGAME: [SongStat; 5] = [
-    (13829, 316, 8, 8),
-    (4406, 238, 3, 13),
-    (14400, 2294, 10, 19),
-    (864, 36, 4, 4),
-    (696, 144, 7, 7),
-];
+const SYNGAME: [SongStat; 5] =
+    [(13829, 316, 8, 8), (4406, 238, 3, 13), (14400, 2294, 10, 19), (864, 36, 4, 4), (696, 144, 7, 7)];
 
 fn check_timelines(xmi: &[u8], expected: &[SongStat]) {
     let file = XmiFile::parse(xmi).unwrap();
@@ -49,10 +44,7 @@ fn check_timelines(xmi: &[u8], expected: &[SongStat]) {
         let c = tl.counts();
         let got = (tl.end_tick, c.note_on, c.controller, c.program);
         assert_eq!(got, expected[i], "曲 {i}");
-        assert_eq!(
-            c.note_on, c.note_off,
-            "曲 {i}：每個 Note On 都有對應的 Note Off"
-        );
+        assert_eq!(c.note_on, c.note_off, "曲 {i}：每個 Note On 都有對應的 Note Off");
         assert_eq!(c.pitch_bend, 0, "曲 {i}");
     }
 }
@@ -65,11 +57,7 @@ fn bank_parses_in_both_chip_modes() {
     let b3 = Bank::parse(&opl, ChipMode::Opl3).unwrap();
     let b2 = Bank::parse(&ad, ChipMode::Opl2).unwrap();
     assert!(b3.melodic_count() > 100, "旋律音色 {}", b3.melodic_count());
-    assert!(
-        b3.percussion_count() > 20,
-        "打擊樂音色 {}",
-        b3.percussion_count()
-    );
+    assert!(b3.percussion_count() > 20, "打擊樂音色 {}", b3.percussion_count());
     // 兩個檔案的音色表相同：OPL2 模式只收 2-op，OPL3 模式多收 4-op，其餘一致。
     assert_eq!(b3.len() - b3.four_op_count(), b2.len());
     for (patch, bank, t) in b2.iter() {
@@ -96,9 +84,7 @@ fn syngame_matches_oracle_statistics() {
 /// 逐首轉成 PCM（取前 20 秒），檢查有聲音、沒有爆音、結果可重現。
 #[test]
 fn songs_render_audibly_and_deterministically() {
-    let (Some(intro), Some(syngame), Some(gtl)) =
-        (read("INTRO.XMI"), read("SYNGAME.XMI"), read("SAMPLE.OPL"))
-    else {
+    let (Some(intro), Some(syngame), Some(gtl)) = (read("INTRO.XMI"), read("SYNGAME.XMI"), read("SAMPLE.OPL")) else {
         return;
     };
     for (xmi, songs) in [(&intro, 1usize), (&syngame, 5usize)] {
@@ -121,14 +107,11 @@ fn songs_render_audibly_and_deterministically() {
             let a = render();
             let b = render();
             assert_eq!(a, b, "曲 {n} 的輸出應可重現");
-            let rms = (a.iter().map(|&s| f64::from(s) * f64::from(s)).sum::<f64>()
-                / a.len() as f64)
-                .sqrt();
+            let rms = (a.iter().map(|&s| f64::from(s) * f64::from(s)).sum::<f64>() / a.len() as f64).sqrt();
             let peak = a.iter().map(|s| i32::from(*s).abs()).max().unwrap_or(0);
             let frames = a.as_chunks::<2>().0;
             let jumps = frames.iter().zip(frames.iter().skip(1)).filter(|(x, y)| {
-                (i32::from(x[0]) - i32::from(y[0])).abs() > 12000
-                    || (i32::from(x[1]) - i32::from(y[1])).abs() > 12000
+                (i32::from(x[0]) - i32::from(y[0])).abs() > 12000 || (i32::from(x[1]) - i32::from(y[1])).abs() > 12000
             });
             assert!(rms > 300.0, "曲 {n}：RMS {rms} 太小，幾乎沒聲音");
             assert!(peak < 32000, "曲 {n}：峰值 {peak} 接近削波");

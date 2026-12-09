@@ -15,9 +15,9 @@
 
 use fs_engine::app_context::AppContext;
 use fs_engine::gfx::logo_manager::{LogoManager, MAX_COLOUR};
+use fs_kernel::mgr::research_manager::ResearchManager;
 use fs_kernel::mgr::weapon_manager::WeaponManager;
 use fs_kernel::model::id_counters::IdCounters;
-use fs_kernel::mgr::research_manager::ResearchManager;
 use fs_kernel::model::time::GameTime;
 use fs_utils::io::format_version::FormatVersion;
 use fs_utils::io::portable_file::PortableFile;
@@ -83,7 +83,13 @@ pub const NAME_MAX_SIZE: usize = 16;
 /// 財團總數（含玩家），對應 `kMaxSyndicate`。
 pub const MAX_SYNDICATE: usize = 8;
 
-const fn blk(name: &'static str, def_population: i32, mis_id: i32, next: Option<&'static str>, palette_id: u8) -> Block {
+const fn blk(
+    name: &'static str,
+    def_population: i32,
+    mis_id: i32,
+    next: Option<&'static str>,
+    palette_id: u8,
+) -> Block {
     Block {
         name,
         def_population,
@@ -105,56 +111,56 @@ const fn blk(name: &'static str, def_population: i32, mis_id: i32, next: Option<
 
 /// `g_Blocks` 的初值。
 const BLOCKS: [Block; NB_MISSION] = [
-    blk("#CNTRY_17", 46000000, 17, None, 3),          // 0 - ALASKA
-    blk("#CNTRY_39", 56000000, 39, None, 5),          // 1 - NORTHWEST TERRITORIES
-    blk("#CNTRY_08", 58000000, 8, None, 4),           // 2 - NORTHEAST TERRITORIES
-    blk("#CNTRY_16", 40000000, 16, None, 2),          // 3 - GREENLAND
-    blk("#CNTRY_20", 54000000, 20, Some("10"), 1),    // 4 - Scandinavia
+    blk("#CNTRY_17", 46000000, 17, None, 3),            // 0 - ALASKA
+    blk("#CNTRY_39", 56000000, 39, None, 5),            // 1 - NORTHWEST TERRITORIES
+    blk("#CNTRY_08", 58000000, 8, None, 4),             // 2 - NORTHEAST TERRITORIES
+    blk("#CNTRY_16", 40000000, 16, None, 2),            // 3 - GREENLAND
+    blk("#CNTRY_20", 54000000, 20, Some("10"), 1),      // 4 - Scandinavia
     blk("#CNTRY_18", 40000000, 18, Some("6:12:13"), 4), // 5 - Ural
-    blk("#CNTRY_22", 54000000, 22, Some("7:13"), 3),  // 6 - Siberia
-    blk("#CNTRY_12", 56000000, 12, Some("0"), 3),     // 7 - KAMCHATKA
-    blk("#CNTRY_21", 58000000, 21, None, 2),          // 8 - YUKON
-    blk("#CNTRY_01", 48000000, 1, Some("4"), 2),      // 9 - West Eur.
-    blk("#CNTRY_15", 50000000, 15, Some("11"), 1),    // 10 - Central Eur.
-    blk("#CNTRY_10", 52000000, 10, Some("5"), 1),     // 11 - Eastern Eur.
-    blk("#CNTRY_09", 42000000, 9, Some("23:24"), 5),  // 12 - KAZAKHSTAN
-    blk("#CNTRY_03", 52000000, 3, Some("14"), 4),     // 13 - MONGOLIA
-    blk("#CNTRY_02", 42000000, 2, None, 3),           // 14 - FAR EAST
-    blk("#CNTRY_42", 44000000, 42, None, 3),          // 15 - New found land
-    blk("#CNTRY_05", 46000000, 5, None, 1),           // 16 - California
-    blk("#CNTRY_23", 56000000, 23, None, 4),          // 17 - Rockies
-    blk("#CNTRY_34", 58000000, 34, None, 5),          // 18 - Midwest
-    blk("#CNTRY_29", 40000000, 29, None, 5),          // 19 - New England
-    blk("#CNTRY_28", 50000000, 28, None, 4),          // 20 - Algeria
-    blk("#CNTRY_35", 40000000, 35, None, 1),          // 21 - Lybia
-    blk("#CNTRY_06", 50000000, 6, None, 2),           // 22 - Irak
-    blk("#CNTRY_04", 52000000, 4, None, 5),           // 23 - Iran
-    blk("#CNTRY_50", 54000000, 50, None, 1),          // 24 - China
-    blk("#CNTRY_32", 40000000, 32, None, 3),          // 25 - Colorado
-    blk("#CNTRY_24", 42000000, 24, None, 5),          // 26 - Southern state
-    blk("#CNTRY_37", 44000000, 37, None, 3),          // 27 - Atlantic Accelerator
-    blk("#CNTRY_41", 58000000, 41, None, 2),          // Mauritania
-    blk("#CNTRY_33", 44000000, 33, None, 4),          // Sudan
-    blk("#CNTRY_38", 54000000, 38, None, 4),          // Arabia
-    blk("#CNTRY_07", 56000000, 7, None, 1),           // India
-    blk("#CNTRY_48", 58000000, 48, None, 4),          // Pacific Rim
-    blk("#CNTRY_26", 44000000, 26, None, 2),          // Mexico
-    blk("#CNTRY_44", 46000000, 44, None, 5),          // Colombia
-    blk("#CNTRY_45", 48000000, 45, None, 1),          // Nigeria
-    blk("#CNTRY_27", 58000000, 27, None, 3),          // Zaire
-    blk("#CNTRY_40", 48000000, 40, None, 1),          // Kenya
-    blk("#CNTRY_14", 58000000, 14, None, 5),          // Peru
-    blk("#CNTRY_36", 40000000, 36, None, 2),          // Venezuela
-    blk("#CNTRY_46", 42000000, 46, None, 2),          // Brazil
-    blk("#CNTRY_31", 48000000, 31, None, 2),          // South Africa
-    blk("#CNTRY_13", 46000000, 13, None, 4),          // Mozambique
-    blk("#CNTRY_11", 48000000, 11, None, 2),          // Western Australia
-    blk("#CNTRY_19", 42000000, 19, None, 5),          // Northern Territories
-    blk("#CNTRY_43", 48000000, 43, None, 4),          // New South Wales
-    blk("#CNTRY_49", 58000000, 49, None, 5),          // Paraguay
-    blk("#CNTRY_30", 40000000, 30, None, 1),          // Argentina
-    blk("#CNTRY_47", 58000000, 47, None, 3),          // Uruguay
-    blk("#CNTRY_25", 48000000, 25, None, 1),          // Indonesia
+    blk("#CNTRY_22", 54000000, 22, Some("7:13"), 3),    // 6 - Siberia
+    blk("#CNTRY_12", 56000000, 12, Some("0"), 3),       // 7 - KAMCHATKA
+    blk("#CNTRY_21", 58000000, 21, None, 2),            // 8 - YUKON
+    blk("#CNTRY_01", 48000000, 1, Some("4"), 2),        // 9 - West Eur.
+    blk("#CNTRY_15", 50000000, 15, Some("11"), 1),      // 10 - Central Eur.
+    blk("#CNTRY_10", 52000000, 10, Some("5"), 1),       // 11 - Eastern Eur.
+    blk("#CNTRY_09", 42000000, 9, Some("23:24"), 5),    // 12 - KAZAKHSTAN
+    blk("#CNTRY_03", 52000000, 3, Some("14"), 4),       // 13 - MONGOLIA
+    blk("#CNTRY_02", 42000000, 2, None, 3),             // 14 - FAR EAST
+    blk("#CNTRY_42", 44000000, 42, None, 3),            // 15 - New found land
+    blk("#CNTRY_05", 46000000, 5, None, 1),             // 16 - California
+    blk("#CNTRY_23", 56000000, 23, None, 4),            // 17 - Rockies
+    blk("#CNTRY_34", 58000000, 34, None, 5),            // 18 - Midwest
+    blk("#CNTRY_29", 40000000, 29, None, 5),            // 19 - New England
+    blk("#CNTRY_28", 50000000, 28, None, 4),            // 20 - Algeria
+    blk("#CNTRY_35", 40000000, 35, None, 1),            // 21 - Lybia
+    blk("#CNTRY_06", 50000000, 6, None, 2),             // 22 - Irak
+    blk("#CNTRY_04", 52000000, 4, None, 5),             // 23 - Iran
+    blk("#CNTRY_50", 54000000, 50, None, 1),            // 24 - China
+    blk("#CNTRY_32", 40000000, 32, None, 3),            // 25 - Colorado
+    blk("#CNTRY_24", 42000000, 24, None, 5),            // 26 - Southern state
+    blk("#CNTRY_37", 44000000, 37, None, 3),            // 27 - Atlantic Accelerator
+    blk("#CNTRY_41", 58000000, 41, None, 2),            // Mauritania
+    blk("#CNTRY_33", 44000000, 33, None, 4),            // Sudan
+    blk("#CNTRY_38", 54000000, 38, None, 4),            // Arabia
+    blk("#CNTRY_07", 56000000, 7, None, 1),             // India
+    blk("#CNTRY_48", 58000000, 48, None, 4),            // Pacific Rim
+    blk("#CNTRY_26", 44000000, 26, None, 2),            // Mexico
+    blk("#CNTRY_44", 46000000, 44, None, 5),            // Colombia
+    blk("#CNTRY_45", 48000000, 45, None, 1),            // Nigeria
+    blk("#CNTRY_27", 58000000, 27, None, 3),            // Zaire
+    blk("#CNTRY_40", 48000000, 40, None, 1),            // Kenya
+    blk("#CNTRY_14", 58000000, 14, None, 5),            // Peru
+    blk("#CNTRY_36", 40000000, 36, None, 2),            // Venezuela
+    blk("#CNTRY_46", 42000000, 46, None, 2),            // Brazil
+    blk("#CNTRY_31", 48000000, 31, None, 2),            // South Africa
+    blk("#CNTRY_13", 46000000, 13, None, 4),            // Mozambique
+    blk("#CNTRY_11", 48000000, 11, None, 2),            // Western Australia
+    blk("#CNTRY_19", 42000000, 19, None, 5),            // Northern Territories
+    blk("#CNTRY_43", 48000000, 43, None, 4),            // New South Wales
+    blk("#CNTRY_49", 58000000, 49, None, 5),            // Paraguay
+    blk("#CNTRY_30", 40000000, 30, None, 1),            // Argentina
+    blk("#CNTRY_47", 58000000, 47, None, 3),            // Uruguay
+    blk("#CNTRY_25", 48000000, 25, None, 1),            // Indonesia
 ];
 
 /// 玩家資料，對應 C++ `GameSession`。
@@ -207,7 +213,13 @@ impl GameSession {
     /// 重設所有資料，最後重設研究。研究載入失敗時回傳 false。
     ///
     /// C++ 的研究管理器以建構時傳入的指標取得武器管理器；Rust 版由呼叫端傳入 `weapons` 與 `counters`。
-    pub fn reset(&mut self, rng: &mut GameRng, ctx: &AppContext, weapons: &WeaponManager, counters: &mut IdCounters) -> bool {
+    pub fn reset(
+        &mut self,
+        rng: &mut GameRng,
+        ctx: &AppContext,
+        weapons: &WeaponManager,
+        counters: &mut IdCounters,
+    ) -> bool {
         self.reset_without_research(rng);
         self.research_man.reset(ctx, weapons, counters)
     }

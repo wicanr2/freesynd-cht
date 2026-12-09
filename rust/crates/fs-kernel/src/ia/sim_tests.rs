@@ -19,7 +19,8 @@ use crate::model::id_counters::IdCounters;
 use crate::model::ids::{ObjRef, PedId, WeaponId};
 use crate::model::mission::{Mission, SimEnv};
 use crate::model::ped::{
-    PedInstance, PedType, AGENT_MAX_SPEED_WITH_OVERWEIGHT, OG_DM_AGENT, PA_SM_DEAD, PA_SM_HIT, PA_SM_STANDING, PA_SM_WALKING,
+    AGENT_MAX_SPEED_WITH_OVERWEIGHT, OG_DM_AGENT, PA_SM_DEAD, PA_SM_HIT, PA_SM_STANDING, PA_SM_WALKING, PedInstance,
+    PedType,
 };
 use crate::model::position::WorldPoint;
 use crate::model::test_support::{test_ctx_en, tiny_anim_mgr, tiny_mission, weapon, weapons_conf};
@@ -150,7 +151,12 @@ fn bullet_kills_last_agent_and_mission_fails() {
     m.ped_mut(agent).shootable.set_health(3);
 
     // 同群組的攻擊者不造成傷害
-    let mut friendly = DamageToInflict { dtype: DamageType::Bullet, dvalue: 5, d_owner: Some(ObjRef::Ped(agent)), ..Default::default() };
+    let mut friendly = DamageToInflict {
+        dtype: DamageType::Bullet,
+        dvalue: 5,
+        d_owner: Some(ObjRef::Ped(agent)),
+        ..Default::default()
+    };
     friendly.d_owner = Some(ObjRef::Ped(PedId(agent.0)));
     let mut same_group = m.clone();
     let other_agent = add_ped(&mut same_group, PedType::Agent, false, 1, (0, 0, 0, 0));
@@ -185,7 +191,10 @@ fn bullet_kills_last_agent_and_mission_fails() {
     assert!(p.is_state(PA_SM_DEAD));
     assert_eq!((p.current_action(), p.default_action(), p.alt_action()), (None, None, None));
     // 全隊陣亡：先結束任務，再通知幹員死亡
-    assert_eq!(m.events, vec![KernelEvent::MissionEnded { status: MissionStatus::Failed }, KernelEvent::AgentDied { ped: agent }]);
+    assert_eq!(
+        m.events,
+        vec![KernelEvent::MissionEnded { status: MissionStatus::Failed }, KernelEvent::AgentDied { ped: agent }]
+    );
     assert_eq!(m.status, MissionStatus::Failed);
     // 子彈打死時武器散落在腳下，每把兩次 rand() % 256
     assert!(m.ped(agent).weapons().is_empty());
@@ -235,7 +244,10 @@ fn take_damage_and_regeneration_follow_chest_mod() {
         m.behaviour_execute(agent, 101, env!(anim, counters));
         assert_eq!(m.ped(agent).shootable.health(), expect);
     }
-    assert!(matches!(m.ped(agent).behaviour().components[0].state, ComponentState::CommonAgent { do_regenerates: false, .. }));
+    assert!(matches!(
+        m.ped(agent).behaviour().components[0].state,
+        ComponentState::CommonAgent { do_regenerates: false, .. }
+    ));
 }
 
 // ---- 說服 ----
@@ -257,7 +269,10 @@ fn persuadotron_converts_nearby_civilian() {
     }
     let persuadotron = give(&mut m, &mut counters, &weapon(&ctx, WeaponType::Persuadatron), agent);
     m.ped_select_weapon(agent, persuadotron, env!(anim, counters));
-    assert!(matches!(m.ped(agent).behaviour().components[0].state, ComponentState::Persuader { do_use_persuadotron: true }));
+    assert!(matches!(
+        m.ped(agent).behaviour().components[0].state,
+        ComponentState::Persuader { do_use_persuadotron: true }
+    ));
     // 說服器不是射擊武器
     assert!(m.events.is_empty());
 
@@ -286,10 +301,16 @@ fn persuadotron_converts_nearby_civilian() {
     // 主人掏槍：被說服者沒有武器，開始找武器
     let pistol = give(&mut m, &mut counters, &weapon(&ctx, WeaponType::Pistol), agent);
     m.ped_select_weapon(agent, pistol, env!(anim, counters));
-    assert!(matches!(m.ped(civ).behaviour().components[0].state, ComponentState::Persuaded { status: PersuadedStatus::LookForWeapon, .. }));
+    assert!(matches!(
+        m.ped(civ).behaviour().components[0].state,
+        ComponentState::Persuaded { status: PersuadedStatus::LookForWeapon, .. }
+    ));
     // 主人收槍：停止找武器
     m.ped_deselect_weapon(agent, env!(anim, counters));
-    assert!(matches!(m.ped(civ).behaviour().components[0].state, ComponentState::Persuaded { status: PersuadedStatus::Follow, .. }));
+    assert!(matches!(
+        m.ped(civ).behaviour().components[0].state,
+        ComponentState::Persuaded { status: PersuadedStatus::Follow, .. }
+    ));
 
     // 主人死亡：被說服者交給下一位活著的幹員
     let agent2 = add_agent(&mut m, 1, (1, 1, 60, 60));
@@ -308,13 +329,20 @@ fn persuasion_points_depend_on_brain_mod_and_target() {
     let agent = add_agent(&mut m, 0, (1, 1, 128, 128));
     let p = m.ped(agent);
     assert_eq!(
-        [PedType::Civilian, PedType::Guard, PedType::Police, PedType::Agent].map(|t| p.get_required_points_to_persuade(t)),
+        [PedType::Civilian, PedType::Guard, PedType::Police, PedType::Agent]
+            .map(|t| p.get_required_points_to_persuade(t)),
         [0, 4, 8, 32]
     );
-    for (v, expect) in [(ModVersion::V1, [0, 2, 4, 16]), (ModVersion::V2, [0, 1, 3, 11]), (ModVersion::V3, [0, 1, 2, 8])] {
+    for (v, expect) in
+        [(ModVersion::V1, [0, 2, 4, 16]), (ModVersion::V2, [0, 1, 3, 11]), (ModVersion::V3, [0, 1, 2, 8])]
+    {
         m.ped_mut(agent).mods.add_mod(Some(&Mod::new("Brain", ModType::Brain, v, 0, "", 0, 0)));
         let p = m.ped(agent);
-        assert_eq!([PedType::Civilian, PedType::Guard, PedType::Police, PedType::Agent].map(|t| p.get_required_points_to_persuade(t)), expect);
+        assert_eq!(
+            [PedType::Civilian, PedType::Guard, PedType::Police, PedType::Agent]
+                .map(|t| p.get_required_points_to_persuade(t)),
+            expect
+        );
     }
     // 累積的說服點數：守衛 3、警察 4、幹員 32、其他 1。腦部 V3 時守衛要 1 點、警察要 2 點，一般人不用點數
     let civ = add_ped(&mut m, PedType::Civilian, false, 3, (1, 1, 130, 128));
@@ -332,7 +360,10 @@ fn persuasion_points_depend_on_brain_mod_and_target() {
     // 範圍外
     assert!(!m.ped_can_persuade(agent, police, 10));
     // 受擊中的行人不能說服
-    let hit = m.ped_mut(police).actions_mut().alloc(MovementAction::hit(crate::ia::actions::HitKind::Recoil, &DamageToInflict::default()));
+    let hit = m
+        .ped_mut(police)
+        .actions_mut()
+        .alloc(MovementAction::hit(crate::ia::actions::HitKind::Recoil, &DamageToInflict::default()));
     m.ped_mut(police).current_action = Some(hit);
     assert!(!m.ped_can_persuade(agent, police, 256));
 }
@@ -413,7 +444,11 @@ fn aimed_point_is_clipped_to_weapon_range() {
         // 3-4-5 三角形：(3k, 4k) 的距離是 5k
         let mut aimed = WorldPoint::new(origin.x + 3 * r, origin.y + 4 * r, origin.z);
         m.ped_adjust_aimed_pt_with_range_and_accuracy(agent, &class, &mut aimed);
-        assert_eq!((aimed.x - origin.x, aimed.y - origin.y), (f32_to_i32(0.6 * r as f32), f32_to_i32(0.8 * r as f32)), "{wt:?}");
+        assert_eq!(
+            (aimed.x - origin.x, aimed.y - origin.y),
+            (f32_to_i32(0.6 * r as f32), f32_to_i32(0.8 * r as f32)),
+            "{wt:?}"
+        );
         // 射程內不變
         let mut near = WorldPoint::new(origin.x + r / 2, origin.y, origin.z);
         m.ped_adjust_aimed_pt_with_range_and_accuracy(agent, &class, &mut near);
@@ -526,7 +561,10 @@ fn police_warns_armed_agent_once_before_engaging() {
     m.ped_select_weapon(agent, pistol, env!(anim, counters));
     assert_eq!(m.events, vec![KernelEvent::ShootingWeaponSelected { ped: agent, is_selected: true }]);
     assert_eq!(m.armed_peds, vec![agent]);
-    assert!(matches!(m.ped(police).behaviour().components[0].state, ComponentState::Police { status: PoliceStatus::Alert, .. }));
+    assert!(matches!(
+        m.ped(police).behaviour().components[0].state,
+        ComponentState::Police { status: PoliceStatus::Alert, .. }
+    ));
     m.events.clear();
 
     // 警告前等 2000 毫秒（計時器超過上限才觸發）：每 tick 250 毫秒，第 9 個 tick 發出
@@ -578,13 +616,17 @@ fn panic_runs_away_from_armed_ped_and_calms_down() {
     assert!(!m.ped(civ).is_in_panic());
     m.behaviour_execute(civ, 200, env!(anim, counters));
     assert!(m.ped(civ).is_in_panic());
-    assert!(matches!(m.ped(civ).behaviour().components[0].state, ComponentState::Panic { status: PanicStatus::InPanic, armed_ped: Some(a), .. } if a == agent));
+    assert!(
+        matches!(m.ped(civ).behaviour().components[0].state, ComponentState::Panic { status: PanicStatus::InPanic, armed_ped: Some(a), .. } if a == agent)
+    );
     // 往持槍者的反方向跑（+x 方向是 64）
     assert_eq!(m.ped(civ).base.direction(), 64);
     let walk = m.ped(civ).current_action().unwrap();
     assert_eq!(m.ped(civ).alt_action(), Some(walk));
     let esc = f32_to_i32(800.0 * m.ped(civ).perception().get_multiplier());
-    assert!(matches!(m.ped(civ).actions()[walk].kind, MovementActionKind::WalkToDirection { max_distance_to_walk, .. } if max_distance_to_walk == esc));
+    assert!(
+        matches!(m.ped(civ).actions()[walk].kind, MovementActionKind::WalkToDirection { max_distance_to_walk, .. } if max_distance_to_walk == esc)
+    );
     assert!(m.ped(civ).actions()[walk].warn_behaviour);
     assert_eq!(chain_types(&m, Some(walk), civ), vec![ActionType::Walk, ActionType::Reset]);
 
@@ -605,7 +647,10 @@ fn panic_runs_away_from_armed_ped_and_calms_down() {
     m.behaviour_execute(civ, 1, env!(anim, counters));
     assert!(matches!(m.ped(civ).behaviour().components[0].state, ComponentState::Panic { back_from_panic: false, .. }));
     let cur = m.ped(civ).current_action().unwrap();
-    assert!(matches!(m.ped(civ).actions()[cur].kind, MovementActionKind::ResetScripted { source_to_reset: ActionSource::Default }));
+    assert!(matches!(
+        m.ped(civ).actions()[cur].kind,
+        MovementActionKind::ResetScripted { source_to_reset: ActionSource::Default }
+    ));
 
     // 沒有人持槍時停用恐慌元件
     m.ped_deselect_weapon(agent, env!(anim, counters));
@@ -649,16 +694,28 @@ fn guard_area_shoots_alerted_target_then_rescans() {
         ComponentState::GuardArea { status: GuardAreaStatus::PendingRescan, target: None, .. }
     ));
     m.behaviour_execute(guard, 250, env!(anim, counters));
-    assert!(matches!(m.ped(guard).behaviour().components[0].state, ComponentState::GuardArea { status: GuardAreaStatus::Default, .. }));
+    assert!(matches!(
+        m.ped(guard).behaviour().components[0].state,
+        ComponentState::GuardArea { status: GuardAreaStatus::Default, .. }
+    ));
 
     // 武器動作結束的事件也讓守衛回去掃描
     set_component_state(
         &mut m,
         guard,
         0,
-        ComponentState::GuardArea { status: GuardAreaStatus::Shooting, scout_timer: fs_utils::misc::timer::Timer::new(200), target: Some(agent) },
+        ComponentState::GuardArea {
+            status: GuardAreaStatus::Shooting,
+            scout_timer: fs_utils::misc::timer::Timer::new(200),
+            target: Some(agent),
+        },
     );
-    m.ped_handle_behaviour_event(guard, BehaviourEventType::ActionEnded, BehaviourEventCtx::ActionType(ActionType::Wait), env!(anim, counters));
+    m.ped_handle_behaviour_event(
+        guard,
+        BehaviourEventType::ActionEnded,
+        BehaviourEventCtx::ActionType(ActionType::Wait),
+        env!(anim, counters),
+    );
     assert!(matches!(
         m.ped(guard).behaviour().components[0].state,
         ComponentState::GuardArea { status: GuardAreaStatus::Default, target: None, .. }
@@ -687,7 +744,10 @@ fn behaviour_event_to_running_behaviour_is_delivered_after_restore() {
         &mut m,
         p,
         0,
-        ComponentState::Persuaded { status: PersuadedStatus::Follow, check_weapon_timer: fs_utils::misc::timer::Timer::new(1000) },
+        ComponentState::Persuaded {
+            status: PersuadedStatus::Follow,
+            check_weapon_timer: fs_utils::misc::timer::Timer::new(1000),
+        },
     );
     m.ped_select_weapon(h, hw, env!(anim, counters));
     // 主人掏槍，被說服者跟著選武器
@@ -708,7 +768,11 @@ fn behaviour_event_to_running_behaviour_is_delivered_after_restore() {
         &mut m,
         h,
         1,
-        ComponentState::Police { status: PoliceStatus::Alert, scout_timer: fs_utils::misc::timer::Timer::new(200), target: None },
+        ComponentState::Police {
+            status: PoliceStatus::Alert,
+            scout_timer: fs_utils::misc::timer::Timer::new(200),
+            target: None,
+        },
     );
     m.events.clear();
 
@@ -747,7 +811,10 @@ fn persuaded_drops_empty_weapon_and_looks_for_another() {
         &mut m,
         p,
         0,
-        ComponentState::Persuaded { status: PersuadedStatus::Initializing, check_weapon_timer: fs_utils::misc::timer::Timer::new(1000) },
+        ComponentState::Persuaded {
+            status: PersuadedStatus::Initializing,
+            check_weapon_timer: fs_utils::misc::timer::Timer::new(1000),
+        },
     );
     // 初始化：跟隨主人
     m.ped_animate(p, 125, env!(anim, counters));
@@ -771,14 +838,20 @@ fn persuaded_drops_empty_weapon_and_looks_for_another() {
     }
     assert!(m.ped(p).weapons().is_empty());
     assert_eq!(m.weapons_on_ground(), &[w]);
-    assert!(matches!(m.ped(p).behaviour().components[0].state, ComponentState::Persuaded { status: PersuadedStatus::LookForWeapon, .. }));
+    assert!(matches!(
+        m.ped(p).behaviour().components[0].state,
+        ComponentState::Persuaded { status: PersuadedStatus::LookForWeapon, .. }
+    ));
     assert_eq!(m.ped(p).current_action(), Some(follow));
     assert_eq!(m.ped(p).actions()[follow].status, ActionStatus::Running);
     // 地上那把沒有彈藥：找武器時不算（不會呼叫尋路）
     for _ in 0..10 {
         m.ped_animate(p, 125, env!(anim, counters));
     }
-    assert!(matches!(m.ped(p).behaviour().components[0].state, ComponentState::Persuaded { status: PersuadedStatus::LookForWeapon, .. }));
+    assert!(matches!(
+        m.ped(p).behaviour().components[0].state,
+        ComponentState::Persuaded { status: PersuadedStatus::LookForWeapon, .. }
+    ));
 }
 
 // ---- 需要地表的射擊與爆炸 ----
@@ -797,7 +870,14 @@ fn persuaded_drops_empty_weapon_and_looks_for_another() {
 fn instant_impact_weapons_hit_target_and_use_ammo() {
     let ctx = test_ctx_en();
     let anim = tiny_anim_mgr(2048);
-    for wt in [WeaponType::Pistol, WeaponType::Shotgun, WeaponType::Uzi, WeaponType::Minigun, WeaponType::LongRange, WeaponType::Laser] {
+    for wt in [
+        WeaponType::Pistol,
+        WeaponType::Shotgun,
+        WeaponType::Uzi,
+        WeaponType::Minigun,
+        WeaponType::LongRange,
+        WeaponType::Laser,
+    ] {
         let mut counters = IdCounters::default();
         let mut m = tiny_mission();
         m.set_surfaces();

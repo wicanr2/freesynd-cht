@@ -117,10 +117,12 @@ impl ObjectiveDesc {
     /// 目標物件（`TargetObjective::target()`）。沒有目標的種類為 `None`。
     pub fn target(&self) -> Option<ObjRef> {
         match self.kind {
-            ObjectiveKind::Persuade { target } | ObjectiveKind::Assassinate { target } | ObjectiveKind::Protect { target } => {
-                Some(ObjRef::Ped(target))
+            ObjectiveKind::Persuade { target }
+            | ObjectiveKind::Assassinate { target }
+            | ObjectiveKind::Protect { target } => Some(ObjRef::Ped(target)),
+            ObjectiveKind::DestroyVehicle { target } | ObjectiveKind::UseVehicle { target } => {
+                Some(ObjRef::Vehicle(target))
             }
-            ObjectiveKind::DestroyVehicle { target } | ObjectiveKind::UseVehicle { target } => Some(ObjRef::Vehicle(target)),
             ObjectiveKind::TakeWeapon { target } => Some(ObjRef::Weapon(target)),
             ObjectiveKind::Eliminate { .. } | ObjectiveKind::Evacuate { .. } => None,
         }

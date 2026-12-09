@@ -10,8 +10,8 @@
 //!   這段不用亂數，每個被說服者的動作也各自獨立，順序不影響結果。
 
 use crate::ia::actions::{
-    ActionId, ActionSource, ActionStatus, ActionType, HitKind, MovementAction, MovementActionKind, UseWeaponAction,
-    SHOOT_ACTION_AUTOMATIC_SHOOT, SHOOT_ACTION_NOT_ADDED, SHOOT_ACTION_SINGLE_SHOOT,
+    ActionId, ActionSource, ActionStatus, ActionType, HitKind, MovementAction, MovementActionKind,
+    SHOOT_ACTION_AUTOMATIC_SHOOT, SHOOT_ACTION_NOT_ADDED, SHOOT_ACTION_SINGLE_SHOOT, UseWeaponAction,
 };
 use crate::ia::behaviour::{BehaviourEventCtx, BehaviourEventType};
 use crate::model::damage::{DamageToInflict, DamageType};
@@ -27,7 +27,13 @@ impl Mission {
     ///
     /// 沒有目前動作時直接設為目前動作；`append_action` 時接在鏈尾；否則暫停目前動作並以新動作取代，
     /// 目前動作不能暫停時插入 `ReplaceCurrentAction` 延後取代。
-    pub fn ped_add_movement_action(&mut self, pid: PedId, action: Option<ActionId>, append_action: bool, env: &mut SimEnv<'_>) {
+    pub fn ped_add_movement_action(
+        &mut self,
+        pid: PedId,
+        action: Option<ActionId>,
+        append_action: bool,
+        env: &mut SimEnv<'_>,
+    ) {
         let Some(new_action) = action else { return };
         let Some(cur) = self.peds[pid.index()].current_action else {
             self.peds[pid.index()].current_action = Some(new_action);
@@ -138,7 +144,13 @@ impl Mission {
     }
 
     /// 對應 `addActionWalk(destPosT, appendAction)`。
-    pub fn ped_add_action_walk(&mut self, pid: PedId, dest_pos_t: &TilePoint, append_action: bool, env: &mut SimEnv<'_>) {
+    pub fn ped_add_action_walk(
+        &mut self,
+        pid: PedId,
+        dest_pos_t: &TilePoint,
+        append_action: bool,
+        env: &mut SimEnv<'_>,
+    ) {
         let a = self.peds[pid.index()].actions.alloc(MovementAction::walk(*dest_pos_t));
         self.ped_add_movement_action(pid, Some(a), append_action, env);
     }
@@ -154,7 +166,14 @@ impl Mission {
     }
 
     /// 對應 `addActionDriveVehicle(pVehicle, destination, appendAction)`。
-    pub fn ped_add_action_drive_vehicle(&mut self, pid: PedId, vehicle: VehicleId, destination: &TilePoint, append_action: bool, env: &mut SimEnv<'_>) {
+    pub fn ped_add_action_drive_vehicle(
+        &mut self,
+        pid: PedId,
+        vehicle: VehicleId,
+        destination: &TilePoint,
+        append_action: bool,
+        env: &mut SimEnv<'_>,
+    ) {
         let a = self.peds[pid.index()].actions.alloc(MovementAction::drive_vehicle(vehicle, *destination));
         self.ped_add_movement_action(pid, Some(a), append_action, env);
     }
@@ -213,7 +232,12 @@ impl Mission {
                         p.current_action = None;
                     }
                     if warn_behaviour {
-                        self.ped_handle_behaviour_event(pid, BehaviourEventType::ActionEnded, BehaviourEventCtx::ActionType(action_type), env);
+                        self.ped_handle_behaviour_event(
+                            pid,
+                            BehaviourEventType::ActionEnded,
+                            BehaviourEventCtx::ActionType(action_type),
+                            env,
+                        );
                     }
                     // 下一個動作被暫停過就恢復它
                     if let Some(n) = next
@@ -355,7 +379,8 @@ impl Mission {
         let class = self.weapons[w.index()].get_class().clone();
         self.ped_adjust_aimed_pt_with_range_and_accuracy(pid, &class, &mut adj_aimed_loc_w);
         let res = if class.is_automatic() {
-            self.peds[pid.index()].use_weapon_action = Some(UseWeaponAction::automatic_shoot(adj_aimed_loc_w, w, class.fire_rate()));
+            self.peds[pid.index()].use_weapon_action =
+                Some(UseWeaponAction::automatic_shoot(adj_aimed_loc_w, w, class.fire_rate()));
             SHOOT_ACTION_AUTOMATIC_SHOOT
         } else {
             self.peds[pid.index()].use_weapon_action = Some(UseWeaponAction::shoot(adj_aimed_loc_w, w));
@@ -441,7 +466,9 @@ mod tests {
         let p = m.ped(pid);
         let chain = p.actions().chain(Some(a));
         assert_eq!(chain.len(), 2);
-        assert!(matches!(p.actions()[chain[0]].kind, MovementActionKind::Walk { dest_loc_t } if dest_loc_t == TilePoint::with_offset(2, 1, 0, 10, 20, 0)));
+        assert!(
+            matches!(p.actions()[chain[0]].kind, MovementActionKind::Walk { dest_loc_t } if dest_loc_t == TilePoint::with_offset(2, 1, 0, 10, 20, 0))
+        );
         assert!(matches!(p.actions()[chain[1]].kind, MovementActionKind::EnterVehicle { vehicle } if vehicle == vid));
     }
 }

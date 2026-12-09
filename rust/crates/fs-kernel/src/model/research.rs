@@ -26,9 +26,7 @@ use super::weapon::{Weapon, WeaponType};
 const COEFFS_FUND: [i16; 10] = [1, 2, 4, 6, 10, 15, 30, 50, 75, 100];
 
 /// 各倍率索引對應的進度倍率（每小時增加的百分比）。
-const COEFFS_PROG: [f32; 10] = [
-    0.416, 0.83, 1.25, 1.666, 2.083, 2.5, 2.941, 3.333, 3.846, 4.166,
-];
+const COEFFS_PROG: [f32; 10] = [0.416, 0.83, 1.25, 1.666, 2.083, 2.5, 2.941, 3.333, 3.846, 4.166];
 
 /// 存檔中研究名稱的長度。
 const NAME_LEN: usize = 15;
@@ -61,18 +59,12 @@ pub struct ProgressPoint {
 
 /// 倍率索引對應的經費倍數。索引在 0 到 9 以外（C++ 越界）時回 0。
 fn coeff_fund(ind: i16) -> i32 {
-    usize::try_from(ind)
-        .ok()
-        .and_then(|i| COEFFS_FUND.get(i))
-        .map_or(0, |&c| i32::from(c))
+    usize::try_from(ind).ok().and_then(|i| COEFFS_FUND.get(i)).map_or(0, |&c| i32::from(c))
 }
 
 /// 倍率索引對應的進度倍率。索引在 0 到 9 以外時回 `None`。
 fn coeff_prog(ind: i16) -> Option<f32> {
-    usize::try_from(ind)
-        .ok()
-        .and_then(|i| COEFFS_PROG.get(i))
-        .copied()
+    usize::try_from(ind).ok().and_then(|i| COEFFS_PROG.get(i)).copied()
 }
 
 /// 對應 C++ `Research`。
@@ -116,13 +108,7 @@ impl Research {
     }
 
     /// 對應 `Research(mType, ver, name, min)`。
-    pub fn new_mod(
-        m_type: ModType,
-        ver: ModVersion,
-        name: &str,
-        min: i32,
-        counters: &mut IdCounters,
-    ) -> Research {
+    pub fn new_mod(m_type: ModType, ver: ModVersion, name: &str, min: i32, counters: &mut IdCounters) -> Research {
         let mut r = Research::init(name, min, counters);
         r.res_type = ResType::Mods;
         r.mod_type = m_type;
@@ -147,11 +133,7 @@ impl Research {
             // 倍率 1 時研究要 10 天，共 240 小時
             projected_hour: 240,
             // 進度清單的第一個點
-            progress_list: vec![ProgressPoint {
-                percentage: 0.0,
-                hours: 0,
-                coeff_id: 0,
-            }],
+            progress_list: vec![ProgressPoint { percentage: 0.0, hours: 0, coeff_id: 0 }],
         }
     }
 
@@ -177,11 +159,7 @@ impl Research {
 
     /// 目前經費。倍率索引為 -1 時是 0。
     pub fn get_curr_funding(&self) -> i32 {
-        if self.coeff_ind == -1 {
-            0
-        } else {
-            coeff_fund(self.coeff_ind) * self.min_funding
-        }
+        if self.coeff_ind == -1 { 0 } else { coeff_fund(self.coeff_ind) * self.min_funding }
     }
 
     pub fn get_status(&self) -> ResStatus {
@@ -277,11 +255,7 @@ impl Research {
             let Some(coeff) = coeff_prog(self.coeff_ind) else {
                 return 0;
             };
-            let mut new_pt = ProgressPoint {
-                percentage: 0.0,
-                hours: 0,
-                coeff_id: self.coeff_ind,
-            };
+            let mut new_pt = ProgressPoint { percentage: 0.0, hours: 0, coeff_id: self.coeff_ind };
 
             // 經過的小時不能超過預估
             if i32::from(last_pt.hours) + i32::from(hour_elapsed) > self.projected_hour {
@@ -303,9 +277,8 @@ impl Research {
                 cost = (self.projected_hour - i32::from(last_pt.hours)) * fund_per_hour;
             } else {
                 new_pt.hours = (i32::from(last_pt.hours) + i32::from(hour_elapsed)) as i16;
-                new_pt.percentage = coeff
-                    * ((i32::from(new_pt.hours) - i32::from(last_pt.hours)) as f32)
-                    + last_pt.percentage;
+                new_pt.percentage =
+                    coeff * ((i32::from(new_pt.hours) - i32::from(last_pt.hours)) as f32) + last_pt.percentage;
                 cost = i32::from(hour_elapsed) * fund_per_hour;
             }
 
@@ -377,12 +350,7 @@ impl Research {
     }
 
     /// 讀取存檔中 id 以後的欄位（武器或改造類型已由呼叫端讀走）。`res_type` 與 `v` 在 C++ 也沒有使用。
-    pub fn load_from_file(
-        &mut self,
-        infile: &mut PortableFile,
-        _res_type: ResType,
-        _v: &FormatVersion,
-    ) -> bool {
+    pub fn load_from_file(&mut self, infile: &mut PortableFile, _res_type: ResType, _v: &FormatVersion) -> bool {
         self.id = infile.read32() as i32;
         self.name = infile.read_string_n_lossy(NAME_LEN as i32, true);
         self.curr_funding = infile.read32() as i32;
@@ -404,11 +372,7 @@ impl Research {
             let percentage = infile.read_float();
             let hours = infile.read16() as i16;
             let coeff_id = infile.read16() as i16;
-            self.progress_list.push(ProgressPoint {
-                percentage,
-                hours,
-                coeff_id,
-            });
+            self.progress_list.push(ProgressPoint { percentage, hours, coeff_id });
             // 檔案被截斷時串流失敗，之後每次都讀到 0。C++ 仍會照點數補滿零值的點，Rust 就此停止，不讓壞檔的點數撐爆記憶體
             if !infile.good() {
                 break;
@@ -442,28 +406,11 @@ mod tests {
         assert_eq!(r2.get_type(), ResType::Mods);
         assert_eq!(r.get_search_weapon(), WeaponType::Uzi);
         assert_eq!(r.get_next_weapon_res(), WeaponType::GaussGun);
-        assert_eq!(
-            (r2.get_search_mod_type(), r2.get_search_mod_version()),
-            (ModType::Legs, ModVersion::V2)
-        );
-        assert_eq!(
-            (
-                r.get_min_funding(),
-                r.get_max_funding(),
-                r.get_curr_funding()
-            ),
-            (96, 9600, 96)
-        );
+        assert_eq!((r2.get_search_mod_type(), r2.get_search_mod_version()), (ModType::Legs, ModVersion::V2));
+        assert_eq!((r.get_min_funding(), r.get_max_funding(), r.get_curr_funding()), (96, 9600, 96));
         assert_eq!(r.get_status(), ResStatus::NotStarted);
         assert_eq!(r.get_projected_hour(), 240);
-        assert_eq!(
-            r.get_progress_list(),
-            &[ProgressPoint {
-                percentage: 0.0,
-                hours: 0,
-                coeff_id: 0
-            }]
-        );
+        assert_eq!(r.get_progress_list(), &[ProgressPoint { percentage: 0.0, hours: 0, coeff_id: 0 }]);
         assert_eq!(r.get_name(), "UZI");
     }
 
@@ -600,17 +547,13 @@ mod tests {
             r.save_to_file(f);
         });
         // 武器類型 4、id 4、名稱 15、經費 4、狀態 4、倍率 2、點數 4，之後每點 8 位元組
-        assert_eq!(
-            bytes.len(),
-            4 + 4 + 15 + 4 + 4 + 2 + 4 + 8 * r.get_progress_list().len()
-        );
+        assert_eq!(bytes.len(), 4 + 4 + 15 + 4 + 4 + 2 + 4 + 8 * r.get_progress_list().len());
         // 檔案是大端序：開頭是武器類型 4（Uzi）
         assert_eq!(&bytes[..4], &[0, 0, 0, 4]);
 
         let mut f = PortableFile::from_bytes(bytes);
         assert_eq!(f.read32(), WeaponType::Uzi as u32);
-        let mut loaded =
-            Research::new_weapon(WeaponType::Uzi, "x", 96, WeaponType::GaussGun, &mut c);
+        let mut loaded = Research::new_weapon(WeaponType::Uzi, "x", 96, WeaponType::GaussGun, &mut c);
         assert!(loaded.load_from_file(&mut f, ResType::Equips, &FormatVersion::new(1, 3)));
         assert_eq!(loaded.get_id(), r.get_id());
         assert_eq!(loaded.get_name(), r.get_name());

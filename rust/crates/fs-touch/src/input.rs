@@ -50,17 +50,41 @@ impl KeyMods {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EngineInput {
     /// 絕對座標的滑鼠移動。`buttons` 是按住中的鍵的位元遮罩（[`BTN_LEFT`] 等）。
-    MouseMotion { x: i32, y: i32, buttons: u8 },
+    MouseMotion {
+        x: i32,
+        y: i32,
+        buttons: u8,
+    },
     /// 相對移動，只在中鍵捲動時使用。引擎以 `last_mouse_rel_delta()` 讀取。
-    MouseMotionRel { dx: f32, dy: f32, buttons: u8 },
-    MouseDown { x: i32, y: i32, button: MouseButton },
-    MouseUp { x: i32, y: i32, button: MouseButton },
-    KeyDown { key: KeyCode },
-    KeyUp { key: KeyCode },
+    MouseMotionRel {
+        dx: f32,
+        dy: f32,
+        buttons: u8,
+    },
+    MouseDown {
+        x: i32,
+        y: i32,
+        button: MouseButton,
+    },
+    MouseUp {
+        x: i32,
+        y: i32,
+        button: MouseButton,
+    },
+    KeyDown {
+        key: KeyCode,
+    },
+    KeyUp {
+        key: KeyCode,
+    },
     /// 文字欄位用，對應 `kKeyCode_Text` 加 `codePoint`。
-    Text { ch: char },
+    Text {
+        ch: char,
+    },
     /// 設定修飾鍵狀態，對應 `isKeyModStatePressed()` 的查詢結果。
-    Mods { mods: KeyMods },
+    Mods {
+        mods: KeyMods,
+    },
 }
 
 /// 把 [`EngineInput`] 換成 `fs_engine::system::Event`，並持有平台層要回報給引擎的狀態。

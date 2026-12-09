@@ -68,10 +68,7 @@ pub struct AgentList {
 
 impl AgentList {
     fn new(len: usize) -> Self {
-        AgentList {
-            slots: (0..len).map(|_| None).collect(),
-            listeners: ModelListeners::new(),
-        }
+        AgentList { slots: (0..len).map(|_| None).collect(), listeners: ModelListeners::new() }
     }
 
     /// 第 `i` 格的幹員，空格或超出範圍回 `None`。
@@ -103,9 +100,7 @@ impl AgentList {
 
     /// 依幹員 id 找他所在的欄位。
     pub fn index_of_id(&self, agent_id: i32) -> Option<usize> {
-        self.slots
-            .iter()
-            .position(|s| s.as_ref().is_some_and(|a| a.get_id() == agent_id))
+        self.slots.iter().position(|s| s.as_ref().is_some_and(|a| a.get_id() == agent_id))
     }
 }
 
@@ -113,25 +108,15 @@ impl SequenceModel for AgentList {
     type Element = Option<i32>;
 
     fn get_labels(&self, labels: &mut Vec<String>) {
-        labels.extend(self.slots.iter().map(|s| {
-            s.as_ref()
-                .map(|a| a.get_name().to_string())
-                .unwrap_or_default()
-        }));
+        labels.extend(self.slots.iter().map(|s| s.as_ref().map(|a| a.get_name().to_string()).unwrap_or_default()));
     }
 
     fn get_element(&self, i: u32) -> Result<Option<i32>, RangeError> {
-        self.slots
-            .get(i as usize)
-            .map(|s| s.as_ref().map(Agent::get_id))
-            .ok_or(RangeError("Erreur"))
+        self.slots.get(i as usize).map(|s| s.as_ref().map(Agent::get_id)).ok_or(RangeError("Erreur"))
     }
 
     fn get_line_for_element(&self, element: &Option<i32>) -> i32 {
-        self.slots
-            .iter()
-            .position(|s| s.as_ref().map(Agent::get_id) == *element)
-            .map_or(-1, |i| i as i32)
+        self.slots.iter().position(|s| s.as_ref().map(Agent::get_id) == *element).map_or(-1, |i| i as i32)
     }
 
     fn size(&self) -> usize {
@@ -161,11 +146,7 @@ impl Default for AgentManager {
 
 impl AgentManager {
     pub fn new() -> Self {
-        AgentManager {
-            agents: AgentList::new(MAX_AGENT),
-            squad: [None; SQUAD_MAX_SLOT],
-            next_name: 0,
-        }
+        AgentManager { agents: AgentList::new(MAX_AGENT), squad: [None; SQUAD_MAX_SLOT], next_name: 0 }
     }
 
     /// C++ 的 `loadAgents()` 只有一個 TODO（從檔案讀名字），沒有內容。
@@ -190,15 +171,10 @@ impl AgentManager {
 
         // 再建立前 8 位幹員
         for i in 0..8usize {
-            let mut agent = Agent::new(
-                AGENT_NAMES[self.next_name as usize],
-                if only_women { true } else { i % 2 == 0 },
-                counters,
-            );
+            let mut agent =
+                Agent::new(AGENT_NAMES[self.next_name as usize], if only_women { true } else { i % 2 == 0 }, counters);
             if let Some(pistol) = weapons.get_weapon(WeaponType::Pistol) {
-                agent
-                    .weapons
-                    .add_weapon(WeaponInstance::create_instance(pistol, -1, counters));
+                agent.weapons.add_weapon(WeaponInstance::create_instance(pistol, -1, counters));
             }
 
             let _ = self.agents.set_at(i, Some(agent));
@@ -416,11 +392,7 @@ impl AgentManager {
     ) -> Option<&mut Agent> {
         for i in 0..MAX_AGENT {
             if self.agents.get(i).is_none() {
-                let male = if only_women {
-                    true
-                } else {
-                    rng.rand() % 2 == 0
-                };
+                let male = if only_women { true } else { rng.rand() % 2 == 0 };
                 let name = AGENT_NAMES[(rng.rand() as usize) % NUM_AGENT_NAMES];
                 let agent = Agent::new(name, male, counters);
                 let _ = self.agents.set_at(i, Some(agent));
@@ -450,12 +422,7 @@ mod tests {
         wm.reset(&ctx);
         let mut mm = ModManager::new(&ctx);
         mm.reset();
-        Env {
-            counters: IdCounters::default(),
-            wm,
-            mm,
-            am: AgentManager::new(),
-        }
+        Env { counters: IdCounters::default(), wm, mm, am: AgentManager::new() }
     }
 
     impl Env {
@@ -545,27 +512,14 @@ mod tests {
         let mut e = env();
         let mut rng = GameRng::with_seed(5);
         e.reset(false);
-        let id =
-            e.am.create_agent(false, &mut rng, &mut e.counters)
-                .unwrap()
-                .get_id();
+        let id = e.am.create_agent(false, &mut rng, &mut e.counters).unwrap().get_id();
         assert_eq!(e.am.get_agents().index_of_id(id), Some(8));
         e.am.destroy_agent_slot(1);
-        let id =
-            e.am.create_agent(false, &mut rng, &mut e.counters)
-                .unwrap()
-                .get_id();
+        let id = e.am.create_agent(false, &mut rng, &mut e.counters).unwrap().get_id();
         assert_eq!(e.am.get_agents().index_of_id(id), Some(1));
-        while e
-            .am
-            .create_agent(false, &mut rng, &mut e.counters)
-            .is_some()
-        {}
+        while e.am.create_agent(false, &mut rng, &mut e.counters).is_some() {}
         assert!((0..MAX_AGENT).all(|i| e.am.agent(i).is_some()));
-        assert!(
-            e.am.create_agent(false, &mut rng, &mut e.counters)
-                .is_none()
-        );
+        assert!(e.am.create_agent(false, &mut rng, &mut e.counters).is_none());
     }
 
     #[test]
@@ -614,10 +568,7 @@ mod tests {
         let id6 = e.am.agent(6).unwrap().get_id();
         e.am.set_squad_member(3, Some(id6));
         assert_eq!(e.am.squad_member_id(3), Some(id6));
-        assert_eq!(
-            e.am.squad_member(3).map(Agent::get_name),
-            Some(AGENT_NAMES[6])
-        );
+        assert_eq!(e.am.squad_member(3).map(Agent::get_name), Some(AGENT_NAMES[6]));
         assert_eq!(e.am.get_squad_slot_for_agent(Some(id6)), 3);
         assert_eq!(e.am.get_squad_slot_for_agent(None), SQUAD_MAX_SLOT);
         e.am.squad_member_mut(3).unwrap().set_active(false);
@@ -667,33 +618,20 @@ mod tests {
         e.reset(false);
         let bytes = e.save();
         // next_name 4；18 格各 1 位元組旗標；8 位幹員（id 4、名字 13、性別 1、啟用 1、生命值 4、改造數 4、武器數 4、手槍 8）；小隊 4 × 4
-        assert_eq!(
-            bytes.len(),
-            4 + 18 + 8 * (4 + 13 + 1 + 1 + 4 + 4 + 4 + 8) + 16
-        );
+        assert_eq!(bytes.len(), 4 + 18 + 8 * (4 + 13 + 1 + 1 + 4 + 4 + 4 + 8) + 16);
         assert_eq!(&bytes[..4], &8u32.to_be_bytes());
         assert_eq!(bytes[4], 1);
         // 小隊的 id 在最後
-        assert_eq!(
-            &bytes[bytes.len() - 16..bytes.len() - 12],
-            &1u32.to_be_bytes()
-        );
+        assert_eq!(&bytes[bytes.len() - 16..bytes.len() - 12], &1u32.to_be_bytes());
     }
 
     #[test]
     fn save_and_load_round_trip_for_agents_in_default_slots() {
         let mut e = env();
         e.reset(false);
-        e.am.agent_mut(1)
-            .unwrap()
-            .mods
-            .add_mod(e.mm.get_mod(ModType::Arms, ModVersion::V1));
+        e.am.agent_mut(1).unwrap().mods.add_mod(e.mm.get_mod(ModType::Arms, ModVersion::V1));
         e.am.agent_mut(3).unwrap().set_active(false);
-        let w = WeaponInstance::create_instance(
-            e.wm.get_weapon(WeaponType::Uzi).unwrap(),
-            17,
-            &mut e.counters,
-        );
+        let w = WeaponInstance::create_instance(e.wm.get_weapon(WeaponType::Uzi).unwrap(), 17, &mut e.counters);
         e.am.agent_mut(2).unwrap().weapons.add_weapon(w);
         let bytes = e.save();
 
@@ -704,13 +642,7 @@ mod tests {
         let a = e.am.agent(2).unwrap();
         assert_eq!(a.weapons.num_weapons(), 2);
         assert_eq!(a.weapons.weapon(1).unwrap().ammo_remaining(), 17);
-        assert!(
-            e.am.agent(1)
-                .unwrap()
-                .mods
-                .slot(ModType::Arms as usize)
-                .is_some()
-        );
+        assert!(e.am.agent(1).unwrap().mods.slot(ModType::Arms as usize).is_some());
         assert!(!e.am.agent(3).unwrap().is_active());
     }
 
@@ -720,10 +652,7 @@ mod tests {
         let mut e = env();
         let mut rng = GameRng::with_seed(7);
         e.reset(false);
-        let extra =
-            e.am.create_agent(false, &mut rng, &mut e.counters)
-                .unwrap()
-                .get_id();
+        let extra = e.am.create_agent(false, &mut rng, &mut e.counters).unwrap().get_id();
         assert_eq!(e.am.get_agents().index_of_id(extra), Some(8));
         e.am.set_squad_member(0, Some(extra));
         let bytes = e.save();
@@ -732,10 +661,7 @@ mod tests {
         assert!(e.load(bytes));
         assert!(e.am.agent(8).is_none());
         // 小隊第 0 格在檔案裡指向第 9 位幹員，找不到時維持 reset 後的值
-        assert_eq!(
-            e.am.squad_member_id(0),
-            Some(e.am.agent(0).unwrap().get_id())
-        );
+        assert_eq!(e.am.squad_member_id(0), Some(e.am.agent(0).unwrap().get_id()));
     }
 
     /// 對拍：C++ 參考版的探測結果（`agents: 64 - 66 67 68 69 70 71 - - squad: 64 0 66 67`）。
@@ -747,24 +673,15 @@ mod tests {
         let mut e = env();
         let mut rng = GameRng::with_seed(3);
         e.reset(false);
-        let extra =
-            e.am.create_agent(false, &mut rng, &mut e.counters)
-                .unwrap()
-                .get_id();
+        let extra = e.am.create_agent(false, &mut rng, &mut e.counters).unwrap().get_id();
         e.am.set_squad_member(0, Some(extra));
         e.am.destroy_agent_slot(1);
         let bytes = e.save();
         e.reset(false);
         assert!(e.load(bytes));
-        let agents: Vec<String> = (0..10)
-            .map(|i| {
-                e.am.agent(i)
-                    .map_or("-".to_string(), |a| a.get_id().to_string())
-            })
-            .collect();
-        let squad: Vec<String> = (0..4)
-            .map(|i| e.am.squad_member(i).map_or(0, Agent::get_id).to_string())
-            .collect();
+        let agents: Vec<String> =
+            (0..10).map(|i| e.am.agent(i).map_or("-".to_string(), |a| a.get_id().to_string())).collect();
+        let squad: Vec<String> = (0..4).map(|i| e.am.squad_member(i).map_or(0, Agent::get_id).to_string()).collect();
         assert_eq!(agents.join(" "), "1 - 3 4 5 6 7 8 - -");
         assert_eq!(squad.join(" "), "1 0 3 4");
     }

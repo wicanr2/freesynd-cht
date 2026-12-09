@@ -57,15 +57,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let mut ev = BufWriter::new(File::create(format!("{prefix}_song{n}.events"))?);
             for e in &tl.events {
                 let m = e.message;
-                writeln!(
-                    ev,
-                    "{} {:02X} {} {} {}",
-                    e.tick,
-                    m.status & 0xF0,
-                    m.channel(),
-                    m.data1,
-                    m.data2
-                )?;
+                writeln!(ev, "{} {:02X} {} {} {}", e.tick, m.status & 0xF0, m.channel(), m.data1, m.data2)?;
             }
             ev.flush()?;
             let c = tl.counts();

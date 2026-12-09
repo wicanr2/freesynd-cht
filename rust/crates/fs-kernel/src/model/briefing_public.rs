@@ -74,8 +74,7 @@ fn parse_table(json: &str) -> Option<HashMap<String, String>> {
     let v: serde_json::Value = serde_json::from_str(json).ok()?;
     let mut lut = HashMap::new();
     for t in v.get("translations")?.as_array()? {
-        let (Some(h), Some(zh)) = (t.get("hash").and_then(|x| x.as_str()), t.get("zh").and_then(|x| x.as_str()))
-        else {
+        let (Some(h), Some(zh)) = (t.get("hash").and_then(|x| x.as_str()), t.get("zh").and_then(|x| x.as_str())) else {
             continue;
         };
         lut.insert(h.to_owned(), zh.to_owned());

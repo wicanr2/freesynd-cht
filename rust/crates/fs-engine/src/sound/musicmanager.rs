@@ -144,16 +144,8 @@ impl MusicManager {
         if self.disabled {
             return;
         }
-        let file_to_open = if song == MusicSong::Intro {
-            MusicFile::Intro
-        } else {
-            MusicFile::Game
-        };
-        let xmi_name = if song == MusicSong::Intro {
-            "intro.xmi"
-        } else {
-            "syngame.xmi"
-        };
+        let file_to_open = if song == MusicSong::Intro { MusicFile::Intro } else { MusicFile::Game };
+        let xmi_name = if song == MusicSong::Intro { "intro.xmi" } else { "syngame.xmi" };
         let Some(audio) = self.audio.clone() else {
             return;
         };
@@ -167,10 +159,7 @@ impl MusicManager {
             }
             let opened = self.ensure_bank(paths)
                 && match std::fs::read(&full) {
-                    Ok(xmi) => self
-                        .bank
-                        .as_ref()
-                        .is_some_and(|bank| audio.open_file(&xmi, bank)),
+                    Ok(xmi) => self.bank.as_ref().is_some_and(|bank| audio.open_file(&xmi, bank)),
                     Err(e) => {
                         log::error!(target: "MusicManager", "Cannot read {}: {e}", full.display());
                         false
@@ -300,11 +289,7 @@ mod tests {
     fn data_dir(name: &str, upper: bool) -> FilePaths {
         let dir = temp_dir(name);
         let put = |file: &str, bytes: Vec<u8>| {
-            let file = if upper {
-                file.to_ascii_uppercase()
-            } else {
-                file.to_string()
-            };
+            let file = if upper { file.to_ascii_uppercase() } else { file.to_string() };
             std::fs::write(dir.join(file), bytes).unwrap();
         };
         put("intro.xmi", synthetic_xmi());
@@ -367,10 +352,7 @@ mod tests {
             mm.initialize(false, audio);
             mm.play_song(&paths, MusicSong::Intro, false);
             assert_eq!(f.log().len(), 2, "upper = {upper}：{:?}", f.log());
-            assert_eq!(
-                f.state.lock().unwrap().opened_xmi_sizes,
-                [synthetic_xmi().len()]
-            );
+            assert_eq!(f.state.lock().unwrap().opened_xmi_sizes, [synthetic_xmi().len()]);
         }
     }
 
@@ -389,10 +371,7 @@ mod tests {
         mm.initialize(false, audio);
         mm.play_song(&paths, MusicSong::Intro, false);
         mm.play_song(&paths, MusicSong::Danger, false);
-        assert_eq!(
-            f.state.lock().unwrap().opened_xmi_sizes,
-            [synthetic_xmi().len(), other.len()]
-        );
+        assert_eq!(f.state.lock().unwrap().opened_xmi_sizes, [synthetic_xmi().len(), other.len()]);
     }
 
     #[test]
@@ -477,12 +456,7 @@ mod tests {
     fn plays_synthetic_music_through_the_mixer() {
         let paths = data_dir("mm-mixer", false);
         let audio = Arc::new(MixerAudio::new());
-        audio.init(
-            EFrequency::Default,
-            EFormat::Default,
-            EChannel::Default,
-            1024,
-        );
+        audio.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024);
         let mut mm = MusicManager::new();
         mm.initialize(false, audio.clone());
         mm.play_song(&paths, MusicSong::Assassinate, true);
@@ -505,10 +479,7 @@ mod tests {
         assert_eq!(mm.volume(), 0);
         mm.play_song(&paths, MusicSong::Assassinate, true);
         lock_mixer(audio.mixer()).render(&mut buf, 2, 44100);
-        assert!(
-            buf.iter().any(|&s| s.abs() > 0.005),
-            "Mix_VolumeMusic 對 hook 的音樂無效"
-        );
+        assert!(buf.iter().any(|&s| s.abs() > 0.005), "Mix_VolumeMusic 對 hook 的音樂無效");
     }
 
     // ---- 原版資料 ----
@@ -540,12 +511,7 @@ mod tests {
         let paths = FilePaths::new(".", &dir, ".", ".");
         for rate in [44100u32, 48000] {
             let audio = Arc::new(MixerAudio::new());
-            audio.init(
-                EFrequency::Default,
-                EFormat::Default,
-                EChannel::Default,
-                1024,
-            );
+            audio.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024);
             let mut mm = MusicManager::new();
             mm.initialize(false, audio.clone());
             for song in [
@@ -575,12 +541,7 @@ mod tests {
         };
         let paths = FilePaths::new(".", &dir, ".", ".");
         let audio = Arc::new(MixerAudio::new());
-        audio.init(
-            EFrequency::Default,
-            EFormat::Default,
-            EChannel::Default,
-            1024,
-        );
+        audio.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024);
         let mut mm = MusicManager::new();
         mm.initialize(false, audio.clone());
         // 任務失敗曲約 7.2 秒（864 tick），不循環時播完旗標歸零，循環時持續
@@ -589,17 +550,11 @@ mod tests {
         for _ in 0..90 {
             lock_mixer(audio.mixer()).render(&mut buf, 2, 44100);
         }
-        assert!(
-            !lock_mixer(audio.mixer()).is_music_active(),
-            "9 秒後第 3 首已播完"
-        );
+        assert!(!lock_mixer(audio.mixer()).is_music_active(), "9 秒後第 3 首已播完");
         mm.play_song(&paths, MusicSong::MissionFailed, true);
         for _ in 0..90 {
             lock_mixer(audio.mixer()).render(&mut buf, 2, 44100);
         }
-        assert!(
-            lock_mixer(audio.mixer()).is_music_active(),
-            "循環時 9 秒後仍在播"
-        );
+        assert!(lock_mixer(audio.mixer()).is_music_active(), "循環時 9 秒後仍在播");
     }
 }

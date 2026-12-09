@@ -16,8 +16,8 @@ use crate::model::ids::{PedId, WeaponId};
 use crate::model::ipa_stim::IPAType;
 use crate::model::level_data::{PEOPLE_LOC_ABOVE_WALK_SURF, PEOPLE_LOC_NOT_VISIBLE, PEOPLE_STATE_DEAD, People};
 use crate::model::ped::{
-    AGENT_MAX_HEALTH, OG_DM_AGENT, OG_DM_CIVILIAN, OG_DM_CRIMINAL, OG_DM_GUARD, OG_DM_POLICE, PA_SM_DEAD, PA_SM_STANDING,
-    PedInstance, PedType,
+    AGENT_MAX_HEALTH, OG_DM_AGENT, OG_DM_CIVILIAN, OG_DM_CRIMINAL, OG_DM_GUARD, OG_DM_POLICE, PA_SM_DEAD,
+    PA_SM_STANDING, PedInstance, PedType,
 };
 use crate::model::squad::Squad;
 use crate::model::weapon::{WeaponInstance, WeaponType};
@@ -46,7 +46,10 @@ impl PedManager {
         weapons: &mut Vec<WeaponInstance>,
         env: &mut LoadEnv<'_>,
     ) -> Option<PedInstance> {
-        if gamdata.type_ == 0x0 || gamdata.location == PEOPLE_LOC_NOT_VISIBLE || gamdata.location == PEOPLE_LOC_ABOVE_WALK_SURF {
+        if gamdata.type_ == 0x0
+            || gamdata.location == PEOPLE_LOC_NOT_VISIBLE
+            || gamdata.location == PEOPLE_LOC_ABOVE_WALK_SURF
+        {
             return None;
         }
         let is_our_agent = (ped_idx as usize) < Squad::MAX_SLOT;
@@ -91,9 +94,24 @@ impl PedManager {
             oz,
         );
 
-        newped.init_all_levels_for_ipa_type(IPAType::Adrenaline, gamdata.adrena_amount, gamdata.adrena_dependency, gamdata.adrena_effect);
-        newped.init_all_levels_for_ipa_type(IPAType::Intelligence, gamdata.inteli_amount, gamdata.inteli_dependency, gamdata.inteli_effect);
-        newped.init_all_levels_for_ipa_type(IPAType::Perception, gamdata.percep_amount, gamdata.percep_dependency, gamdata.percep_effect);
+        newped.init_all_levels_for_ipa_type(
+            IPAType::Adrenaline,
+            gamdata.adrena_amount,
+            gamdata.adrena_dependency,
+            gamdata.adrena_effect,
+        );
+        newped.init_all_levels_for_ipa_type(
+            IPAType::Intelligence,
+            gamdata.inteli_amount,
+            gamdata.inteli_dependency,
+            gamdata.inteli_effect,
+        );
+        newped.init_all_levels_for_ipa_type(
+            IPAType::Perception,
+            gamdata.percep_amount,
+            gamdata.percep_dependency,
+            gamdata.percep_effect,
+        );
 
         if is_our_agent {
             self.init_our_agent(ped_idx as usize, player_group_id, &mut newped, ped_id, weapons, env);
@@ -137,7 +155,15 @@ impl PedManager {
     }
 
     /// 對應 `initOurAgent`：取走幹員的武器與改造，設定群組與行為。
-    fn init_our_agent(&self, slot: usize, obj_group_id: u32, ped: &mut PedInstance, ped_id: PedId, weapons: &mut Vec<WeaponInstance>, env: &mut LoadEnv<'_>) {
+    fn init_our_agent(
+        &self,
+        slot: usize,
+        obj_group_id: u32,
+        ped: &mut PedInstance,
+        ped_id: PedId,
+        weapons: &mut Vec<WeaponInstance>,
+        env: &mut LoadEnv<'_>,
+    ) {
         log::debug!(target: "PedManager", "Create player agent with id {}", ped.id());
         // C++ 以 squadMember(ped_idx) 取得幹員，欄位已由 isSquadSlotActive 確認
         let agent = env.agent_mgr.squad_member_mut(slot).expect("isSquadSlotActive 已確認幹員存在");
@@ -161,9 +187,13 @@ impl PedManager {
         ped.set_time_before_check(400);
         ped.set_base_mod_acc(0.5);
         let regen = ped.mods.get_health_regeneration_period();
-        ped.behaviour_mut().add_component(BehaviourComponent::new(BehaviourComponentKind::CommonAgent { health_regeneration_period: regen }));
-        let range = env.weapon_mgr.get_weapon(WeaponType::Persuadatron).expect("g_weaponMgr.getWeapon(Persuadatron)").range();
-        ped.behaviour_mut().add_component(BehaviourComponent::new(BehaviourComponentKind::Persuader { persuadotron_range: range }));
+        ped.behaviour_mut().add_component(BehaviourComponent::new(BehaviourComponentKind::CommonAgent {
+            health_regeneration_period: regen,
+        }));
+        let range =
+            env.weapon_mgr.get_weapon(WeaponType::Persuadatron).expect("g_weaponMgr.getWeapon(Persuadatron)").range();
+        ped.behaviour_mut()
+            .add_component(BehaviourComponent::new(BehaviourComponentKind::Persuader { persuadotron_range: range }));
         ped.behaviour_mut().add_component(BehaviourComponent::new(BehaviourComponentKind::AgentDefense));
     }
 
@@ -172,7 +202,9 @@ impl PedManager {
         log::debug!(target: "PedManager", "Create enemy agent with id {}", ped.id());
         ped.set_obj_group_id(2);
         ped.add_enemy_group_def(1, 0);
-        for t in [ModType::Legs, ModType::Legs, ModType::Arms, ModType::Chest, ModType::Heart, ModType::Eyes, ModType::Brain] {
+        for t in
+            [ModType::Legs, ModType::Legs, ModType::Arms, ModType::Chest, ModType::Heart, ModType::Eyes, ModType::Brain]
+        {
             ped.mods.add_mod(env.mod_mgr.get_highest_version(t));
         }
         ped.set_time_before_check(400);
@@ -187,7 +219,11 @@ impl PedManager {
         ped.add_enemy_group_def(1, 0);
         ped.set_time_before_check(300);
         ped.set_base_mod_acc(0.45);
-        let kind = if env.ctx.is_smart_ai() { BehaviourComponentKind::GuardArea } else { BehaviourComponentKind::PlayerHostile };
+        let kind = if env.ctx.is_smart_ai() {
+            BehaviourComponentKind::GuardArea
+        } else {
+            BehaviourComponentKind::PlayerHostile
+        };
         ped.behaviour_mut().add_component(BehaviourComponent::new(kind));
     }
 

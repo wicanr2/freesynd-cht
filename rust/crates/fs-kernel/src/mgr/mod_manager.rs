@@ -97,21 +97,10 @@ impl ModManager {
             .map(|&(mt, ver, cost, icon, icon_f)| {
                 let key = message_key(mt, ver);
                 let desc_key = format!("{key}_DESC");
-                Mod::new(
-                    &ctx.get_message(&key),
-                    mt,
-                    ver,
-                    cost,
-                    &ctx.get_message(&desc_key),
-                    icon,
-                    icon_f,
-                )
+                Mod::new(&ctx.get_message(&key), mt, ver, cost, &ctx.get_message(&desc_key), icon, icon_f)
             })
             .collect();
-        ModManager {
-            all_mods,
-            mods: VectorModel::new(),
-        }
+        ModManager { all_mods, mods: VectorModel::new() }
     }
 
     /// 清空可用清單。
@@ -139,9 +128,7 @@ impl ModManager {
 
     /// 指定類型與版本的改造，不論是否已開放。類型是 `Unknown` 時回 `None`。
     pub fn get_mod(&self, mt: ModType, ver: ModVersion) -> Option<&Mod> {
-        self.all_mods
-            .iter()
-            .find(|m| m.get_type() == mt && m.get_version() == ver)
+        self.all_mods.iter().find(|m| m.get_type() == mt && m.get_version() == ver)
     }
 
     /// 開放指定類型與版本的改造，依類型的順序插入可用清單。已開放的不重複加入。
@@ -285,13 +272,7 @@ mod tests {
         mm.reset();
         let highest = |mm: &ModManager| -> String {
             ModType::ALL.iter().fold(String::new(), |mut s, &t| {
-                write!(
-                    s,
-                    " {}",
-                    mm.get_highest_version(t)
-                        .map_or(-1, |m| m.get_version() as i32)
-                )
-                .unwrap();
+                write!(s, " {}", mm.get_highest_version(t).map_or(-1, |m| m.get_version() as i32)).unwrap();
                 s
             })
         };
@@ -315,10 +296,7 @@ mod tests {
         assert_eq!(mm.get_available_mods().size(), 0);
         assert!(mm.get_highest_version(ModType::Legs).is_none());
         // 但改造定義已經可以查
-        assert_eq!(
-            mm.get_mod(ModType::Legs, ModVersion::V1).map(Mod::cost),
-            Some(6000)
-        );
+        assert_eq!(mm.get_mod(ModType::Legs, ModVersion::V1).map(Mod::cost), Some(6000));
         assert!(mm.get_mod(ModType::Unknown, ModVersion::V1).is_none());
     }
 
@@ -328,12 +306,7 @@ mod tests {
         mm.reset();
         assert_eq!(listed(&mm), ModType::ALL.map(|t| (t, ModVersion::V1)));
         let list = mm.get_available_mods();
-        assert_eq!(
-            list.get(0).unwrap().name,
-            mm.get_mod(ModType::Legs, ModVersion::V1)
-                .unwrap()
-                .get_name()
-        );
+        assert_eq!(list.get(0).unwrap().name, mm.get_mod(ModType::Legs, ModVersion::V1).unwrap().get_name());
     }
 
     #[test]
@@ -362,10 +335,7 @@ mod tests {
         let mut mm = manager();
         mm.cheat_enable_all_mods();
         assert_eq!(mm.get_available_mods().size(), 18);
-        assert_eq!(
-            mm.get_highest_version(ModType::Eyes).map(Mod::get_version),
-            Some(ModVersion::V3)
-        );
+        assert_eq!(mm.get_highest_version(ModType::Eyes).map(Mod::get_version), Some(ModVersion::V3));
     }
 
     #[test]
@@ -389,10 +359,7 @@ mod tests {
         assert_eq!(&bytes[..4], &7u32.to_be_bytes());
 
         let mut fresh = manager();
-        assert!(fresh.load_from_file(
-            &mut PortableFile::from_bytes(bytes.clone()),
-            &FormatVersion::new(1, 3)
-        ));
+        assert!(fresh.load_from_file(&mut PortableFile::from_bytes(bytes.clone()), &FormatVersion::new(1, 3)));
         assert_eq!(listed(&fresh), listed(&mm));
         assert_eq!(
             save_bytes(|f| {
@@ -415,10 +382,7 @@ mod tests {
         data.extend_from_slice(&7u32.to_be_bytes());
         // 被截斷
         data.extend_from_slice(&2u32.to_be_bytes());
-        assert!(mm.load_from_file(
-            &mut PortableFile::from_bytes(data),
-            &FormatVersion::new(1, 3)
-        ));
+        assert!(mm.load_from_file(&mut PortableFile::from_bytes(data), &FormatVersion::new(1, 3)));
         assert_eq!(listed(&mm)[0], (ModType::Arms, ModVersion::V1));
         assert!(listed(&mm).contains(&(ModType::Chest, ModVersion::V1)));
     }

@@ -147,7 +147,12 @@ impl SquadSelection {
     // ---- 對所有選取的幹員下指令 ----
 
     /// 取消隊長選取的武器；其他幹員依隊長的武器決定是否取消。對應 `deselectWeaponOfSameCategory`。
-    pub fn deselect_weapon_of_same_category(&self, mission: &mut Mission, weapon_from_leader: &Arc<Weapon>, env: &mut SimEnv<'_>) {
+    pub fn deselect_weapon_of_same_category(
+        &self,
+        mission: &mut Mission,
+        weapon_from_leader: &Arc<Weapon>,
+        env: &mut SimEnv<'_>,
+    ) {
         let category_shooting = weapon_from_leader.can_shoot();
         let leader = self.leader(mission);
         for pid in self.selected_agents(mission) {
@@ -167,7 +172,13 @@ impl SquadSelection {
 
     /// 隊長選取第 `weapon_idx` 把武器，其他選取的幹員跟著選同類武器；醫療包與護盾在 `apply_selection_to_all`
     /// 時全部一起用。對應 `selectWeaponFromLeader`。
-    pub fn select_weapon_from_leader(&self, mission: &mut Mission, weapon_idx: u8, apply_selection_to_all: bool, env: &mut SimEnv<'_>) {
+    pub fn select_weapon_from_leader(
+        &self,
+        mission: &mut Mission,
+        weapon_idx: u8,
+        apply_selection_to_all: bool,
+        env: &mut SimEnv<'_>,
+    ) {
         let Some(leader) = self.leader(mission) else { return };
         let Some(leader_weapon) = mission.ped(leader).weapon(usize::from(weapon_idx)) else {
             return;
@@ -208,7 +219,13 @@ impl SquadSelection {
 
     /// 選取的幹員上車或下車。在這輛車上的先讓車停下再下車（只有汽車；火車會自己放乘客），
     /// 其他人上車。對應 `enterOrLeaveVehicle`。
-    pub fn enter_or_leave_vehicle(&self, mission: &mut Mission, vehicle: VehicleId, add_action: bool, env: &mut SimEnv<'_>) {
+    pub fn enter_or_leave_vehicle(
+        &self,
+        mission: &mut Mission,
+        vehicle: VehicleId,
+        add_action: bool,
+        env: &mut SimEnv<'_>,
+    ) {
         for agent in self.selected_agents(mission) {
             if mission.vehicle(vehicle).is_car() && mission.ped(agent).in_vehicle() == Some(vehicle) {
                 // 先讓車停下
@@ -266,7 +283,13 @@ impl SquadSelection {
     }
 
     /// 攻擊性移動：先開火再走，移動中持續射擊。對應 `moveAndShoot`。
-    pub fn move_and_shoot(&self, mission: &mut Mission, map_pt: &TilePoint, aimed_loc_w: &WorldPoint, env: &mut SimEnv<'_>) {
+    pub fn move_and_shoot(
+        &self,
+        mission: &mut Mission,
+        map_pt: &TilePoint,
+        aimed_loc_w: &WorldPoint,
+        env: &mut SimEnv<'_>,
+    ) {
         let n = self.size();
         for (i, agent) in self.selected_agents(mission).into_iter().enumerate() {
             // 先開火（武器動作與移動並行）

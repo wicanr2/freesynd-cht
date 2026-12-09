@@ -12,10 +12,7 @@ pub struct Timer {
 impl Timer {
     /// 建立計時器並設定最大時間。
     pub fn new(i_max: u32) -> Self {
-        Timer {
-            counter: 0,
-            max: i_max,
-        }
+        Timer { counter: 0, max: i_max }
     }
 
     /// 計數歸零。
@@ -55,10 +52,7 @@ pub struct BoolTimer {
 impl BoolTimer {
     /// `i_max` 為計數的最大值，`b_state` 為初始狀態。
     pub fn new(i_max: u32, b_state: bool) -> Self {
-        BoolTimer {
-            timer: Timer::new(i_max),
-            state: b_state,
-        }
+        BoolTimer { timer: Timer::new(i_max), state: b_state }
     }
 
     /// 目前狀態。

@@ -130,7 +130,8 @@ impl SyntheticSprites {
             } else {
                 (1 + rng.below(40) as i32, 1 + rng.below(30) as i32)
             };
-            let pixels: Vec<u8> = (0..w * h).map(|_| if rng.below(4) == 0 { 255 } else { rng.below(16) as u8 }).collect();
+            let pixels: Vec<u8> =
+                (0..w * h).map(|_| if rng.below(4) == 0 { 255 } else { rng.below(16) as u8 }).collect();
             s.push_raw(w, h, &pixels, rle);
         }
         s
@@ -145,7 +146,12 @@ pub fn original_paths() -> Option<FilePaths> {
 
 /// FreeSynd 自有資料夾（`rust/assets`）的路徑設定，不含原版資料。
 pub fn freesynd_paths() -> FilePaths {
-    FilePaths::new(fs_utils::testdata::freesynd_data_dir(), PathBuf::from("./data/"), PathBuf::new(), PathBuf::from("."))
+    FilePaths::new(
+        fs_utils::testdata::freesynd_data_dir(),
+        PathBuf::from("./data/"),
+        PathBuf::new(),
+        PathBuf::from("."),
+    )
 }
 
 /// 讀對拍用的 `expected/<name>`。找不到（還沒放進來）時回傳 `None`，呼叫端略過。
@@ -160,7 +166,8 @@ pub fn oracle_json(name: &str) -> Option<serde_json::Map<String, serde_json::Val
     for d in dirs {
         let p = d.join(name);
         if let Ok(text) = std::fs::read_to_string(&p) {
-            let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} 不是合法 JSON：{e}", p.display()));
+            let v: serde_json::Value =
+                serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} 不是合法 JSON：{e}", p.display()));
             return match v {
                 serde_json::Value::Object(m) => Some(m),
                 _ => panic!("{} 不是 JSON 物件", p.display()),

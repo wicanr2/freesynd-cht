@@ -43,11 +43,7 @@ impl GlibcRandom {
 
     /// 以 `seed` 初始化，相當於 `srand(seed)`。
     pub fn new(seed: u32) -> Self {
-        let mut g = GlibcRandom {
-            state: [0; Self::DEG],
-            fptr: Self::SEP,
-            rptr: 0,
-        };
+        let mut g = GlibcRandom { state: [0; Self::DEG], fptr: Self::SEP, rptr: 0 };
         g.srand(seed);
         g
     }
@@ -109,10 +105,7 @@ impl Mt19937 {
 
     /// 以 `seed` 初始化，相當於 `std::mt19937(seed)`。
     pub fn new(seed: u32) -> Self {
-        let mut g = Mt19937 {
-            mt: [0; Self::N],
-            index: Self::N,
-        };
+        let mut g = Mt19937 { mt: [0; Self::N], index: Self::N };
         g.seed(seed);
         g
     }
@@ -122,9 +115,7 @@ impl Mt19937 {
         self.mt[0] = value;
         for i in 1..Self::N {
             let prev = self.mt[i - 1];
-            self.mt[i] = 1_812_433_253u32
-                .wrapping_mul(prev ^ (prev >> 30))
-                .wrapping_add(i as u32);
+            self.mt[i] = 1_812_433_253u32.wrapping_mul(prev ^ (prev >> 30)).wrapping_add(i as u32);
         }
         self.index = Self::N;
     }
@@ -227,9 +218,7 @@ pub struct GameRng {
 impl GameRng {
     /// 以目前時間為種子。`rand()` 取秒數（同 `srand((unsigned) time(NULL))`），`mt19937` 混入奈秒。
     pub fn new() -> Self {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default();
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
         let secs = now.as_secs() as u32;
         let mt_seed = secs ^ now.subsec_nanos().rotate_left(13) ^ (now.as_secs() >> 32) as u32;
         GameRng::with_seeds(secs, mt_seed)
@@ -242,10 +231,7 @@ impl GameRng {
 
     /// `rand()` 與 `mt19937` 各用各的種子。
     pub fn with_seeds(rand_seed: u32, mt_seed: u32) -> Self {
-        GameRng {
-            glibc: GlibcRandom::new(rand_seed),
-            mt: Mt19937::new(mt_seed),
-        }
+        GameRng { glibc: GlibcRandom::new(rand_seed), mt: Mt19937::new(mt_seed) }
     }
 
     /// 對應 `srand(seed)`。
@@ -408,12 +394,7 @@ mod tests {
             let (mut sum, mut x) = (0u64, 0u64);
             for i in 0..100_000u64 {
                 // C++ 端以 (uint64_t)(int64_t)v 混合
-                mix64(
-                    &mut sum,
-                    &mut x,
-                    i64::from(g.uniform_int(a32, b32)) as u64,
-                    i,
-                );
+                mix64(&mut sum, &mut x, i64::from(g.uniform_int(a32, b32)) as u64, i);
             }
             assert_eq!((sum, x), (want_sum, want_x), "seed {seed} [{a}, {b}] 長跑");
         }
@@ -427,12 +408,7 @@ mod tests {
             assert_eq!(got, first, "seed {seed} [{a}, {b}] 前 20 個");
             let (mut sum, mut x) = (0u64, 0u64);
             for i in 0..100_000u64 {
-                mix64(
-                    &mut sum,
-                    &mut x,
-                    g.uniform_usize(a as usize, b as usize) as u64,
-                    i,
-                );
+                mix64(&mut sum, &mut x, g.uniform_usize(a as usize, b as usize) as u64, i);
             }
             assert_eq!((sum, x), (want_sum, want_x), "seed {seed} [{a}, {b}] 長跑");
         }

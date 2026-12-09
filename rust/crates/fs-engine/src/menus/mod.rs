@@ -84,7 +84,10 @@ pub use menu::{
 };
 pub use menu_manager::{MenuFactory, MenuHost, MenuManager, MenuResources};
 pub use navigation::Navigation;
-pub use widget::{ActionBase, ActionWidget, ListBox, MenuText, OptionWidget, TeamListBox, TextField, ToggleAction, UiEnv, WidgetBase, WidgetId};
+pub use widget::{
+    ActionBase, ActionWidget, ListBox, MenuText, OptionWidget, TeamListBox, TextField, ToggleAction, UiEnv, WidgetBase,
+    WidgetId,
+};
 
 #[cfg(test)]
 mod tests;

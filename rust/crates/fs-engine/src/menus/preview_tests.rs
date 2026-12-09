@@ -20,7 +20,8 @@ use crate::gfx::font_manager::FontSize;
 use crate::gfx::testutil::original_paths;
 use crate::io::keys::Key;
 use crate::menus::{
-    CursorType, MENU_ID_NO_MENU, Menu, MenuBase, MenuCtx, MenuFactory, MenuHost, MenuManager, NullAudio, UiEnv, WidgetId,
+    CursorType, MENU_ID_NO_MENU, Menu, MenuBase, MenuCtx, MenuFactory, MenuHost, MenuManager, NullAudio, UiEnv,
+    WidgetId,
 };
 use crate::system::{Event, HeadlessSystem};
 
@@ -39,8 +40,34 @@ impl PreviewMenu {
         base.add_static_width(env, 0, 40, 640, "#MAIN_TITLE", FontSize::Size4, false);
         base.add_option_ex(env, 201, 130, 300, 25, "#MAIN_CONF", FontSize::Size3, MENU_ID_NO_MENU, true, false, 0, 0);
         base.add_option_ex(env, 201, 164, 300, 25, "#MAIN_BEGIN", FontSize::Size3, MENU_ID_NO_MENU, true, false, 0, 0);
-        base.add_option_ex(env, 201, 198, 300, 25, "#MAIN_LOAD_SAVE", FontSize::Size3, MENU_ID_NO_MENU, true, false, 0, 0);
-        let reset = base.add_option_ex(env, 201, 232, 300, 25, "#MAIN_RESET", FontSize::Size3, MENU_ID_NO_MENU, true, false, 0, 0);
+        base.add_option_ex(
+            env,
+            201,
+            198,
+            300,
+            25,
+            "#MAIN_LOAD_SAVE",
+            FontSize::Size3,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            0,
+            0,
+        );
+        let reset = base.add_option_ex(
+            env,
+            201,
+            232,
+            300,
+            25,
+            "#MAIN_RESET",
+            FontSize::Size3,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            0,
+            0,
+        );
         base.option_mut(reset).unwrap().set_widget_enabled(false);
         base.add_option_ex(env, 201, 266, 300, 25, "#MAIN_QUIT", FontSize::Size3, MENU_ID_NO_MENU, true, false, 0, 0);
         // 小字的靜態文字、清單與文字欄位
@@ -70,7 +97,11 @@ impl Menu<NullAudio> for PreviewMenu {
 struct PreviewFactory;
 
 impl MenuFactory<NullAudio> for PreviewFactory {
-    fn create_custom_menu(&mut self, ctx: &mut MenuCtx<'_, NullAudio>, menu_id: i32) -> Option<Box<dyn Menu<NullAudio>>> {
+    fn create_custom_menu(
+        &mut self,
+        ctx: &mut MenuCtx<'_, NullAudio>,
+        menu_id: i32,
+    ) -> Option<Box<dyn Menu<NullAudio>>> {
         (menu_id == PREVIEW).then(|| Box::new(PreviewMenu::new(&ctx.env())) as Box<dyn Menu<NullAudio>>)
     }
     fn get_show_animation(&self, menu_id: i32) -> &str {
@@ -84,7 +115,8 @@ fn render_preview_menu_to_png() {
     if let Some(p) = std::env::var("FSR_MENUS_PROFILE").ok().and_then(|s| DisplayProfile::from_name(&s)) {
         set_display_profile(p);
     }
-    let (Some(paths), Some(out)) = (original_paths(), std::env::var_os("FSR_MENUS_PREVIEW_DIR").map(PathBuf::from)) else {
+    let (Some(paths), Some(out)) = (original_paths(), std::env::var_os("FSR_MENUS_PREVIEW_DIR").map(PathBuf::from))
+    else {
         eprintln!("略過：沒有設定 FSR_SYND_DATA 或 FSR_MENUS_PREVIEW_DIR");
         return;
     };

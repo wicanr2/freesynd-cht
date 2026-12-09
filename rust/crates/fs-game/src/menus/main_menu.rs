@@ -28,15 +28,56 @@ impl MainMenu {
         let env = ctx.env();
 
         base.add_static_width(&env, 0, 40, SCREEN_WIDTH, "#MAIN_TITLE", FontSize::Size4, false);
-        let id = base.add_option_ex(&env, 201, 130, 300, 25, "#MAIN_CONF", FontSize::Size3, MENU_ID_CONF, true, false, 0, 0);
+        let id =
+            base.add_option_ex(&env, 201, 130, 300, 25, "#MAIN_CONF", FontSize::Size3, MENU_ID_CONF, true, false, 0, 0);
         base.register_hot_key(KeyCode::F1, id);
-        let id = base.add_option_ex(&env, 201, 164, 300, 25, "#MAIN_BEGIN", FontSize::Size3, MENU_ID_MAP, true, false, 0, 0);
+        let id =
+            base.add_option_ex(&env, 201, 164, 300, 25, "#MAIN_BEGIN", FontSize::Size3, MENU_ID_MAP, true, false, 0, 0);
         base.register_hot_key(KeyCode::F2, id);
-        let id = base.add_option_ex(&env, 201, 198, 300, 25, "#MAIN_LOAD_SAVE", FontSize::Size3, MENU_ID_LD_SAVE, true, false, 0, 0);
+        let id = base.add_option_ex(
+            &env,
+            201,
+            198,
+            300,
+            25,
+            "#MAIN_LOAD_SAVE",
+            FontSize::Size3,
+            MENU_ID_LD_SAVE,
+            true,
+            false,
+            0,
+            0,
+        );
         base.register_hot_key(KeyCode::F3, id);
-        let reset_but_id = base.add_option_ex(&env, 201, 232, 300, 25, "#MAIN_RESET", FontSize::Size3, MENU_ID_MAIN, true, false, 0, 0);
+        let reset_but_id = base.add_option_ex(
+            &env,
+            201,
+            232,
+            300,
+            25,
+            "#MAIN_RESET",
+            FontSize::Size3,
+            MENU_ID_MAIN,
+            true,
+            false,
+            0,
+            0,
+        );
         base.register_hot_key(KeyCode::F4, reset_but_id);
-        let quit_but_id = base.add_option_ex(&env, 201, 266, 300, 25, "#MAIN_QUIT", FontSize::Size3, MENU_ID_NO_MENU, true, false, 0, 0);
+        let quit_but_id = base.add_option_ex(
+            &env,
+            201,
+            266,
+            300,
+            25,
+            "#MAIN_QUIT",
+            FontSize::Size3,
+            MENU_ID_NO_MENU,
+            true,
+            false,
+            0,
+            0,
+        );
         base.register_hot_key(KeyCode::F5, quit_but_id);
 
         MainMenu { base, reset_but_id, quit_but_id }

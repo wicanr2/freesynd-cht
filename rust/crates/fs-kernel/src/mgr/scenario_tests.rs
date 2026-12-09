@@ -70,10 +70,7 @@ impl World {
         let mm = ModManager::new(&ctx);
         let mut rng = GameRng::new();
         rng.srand(777);
-        let counters = IdCounters {
-            agent_cnt: 41,
-            ..IdCounters::default()
-        };
+        let counters = IdCounters { agent_cnt: 41, ..IdCounters::default() };
         World {
             ctx,
             counters,
@@ -119,10 +116,8 @@ impl World {
     fn load_sections(&mut self, f: &mut PortableFile, v: &FormatVersion) {
         self.wm.load_from_file(f, v);
         self.mm.load_from_file(f, v);
-        self.am
-            .load_from_file(f, v, &self.wm, &self.mm, &mut self.counters);
-        self.rm
-            .load_from_file(f, v, &self.ctx, &self.wm, &mut self.counters);
+        self.am.load_from_file(f, v, &self.wm, &self.mm, &mut self.counters);
+        self.rm.load_from_file(f, v, &self.ctx, &self.wm, &mut self.counters);
     }
 
     fn research_id(&self, id: ResearchId) -> i32 {
@@ -130,36 +125,21 @@ impl World {
     }
 
     fn active_id(&self) -> i32 {
-        self.rm
-            .get_active_search()
-            .map_or(0, |c| self.research_id(c))
+        self.rm.get_active_search().map_or(0, |c| self.research_id(c))
     }
 
     fn list_state(&self) -> String {
         let mut o = String::from("W[");
         let ws = self.rm.get_available_weapons_search();
         for i in 0..ws.size() {
-            let r = self
-                .rm
-                .research(ws.get(i as u32).unwrap().research)
+            let r = self.rm.research(ws.get(i as u32).unwrap().research).unwrap();
+            write!(o, "{}:{}:{}:{},", r.get_id(), r.get_search_weapon() as i32, r.get_status() as i32, r.coeff_ind())
                 .unwrap();
-            write!(
-                o,
-                "{}:{}:{}:{},",
-                r.get_id(),
-                r.get_search_weapon() as i32,
-                r.get_status() as i32,
-                r.coeff_ind()
-            )
-            .unwrap();
         }
         o.push_str("] M[");
         let ms = self.rm.get_available_mods_search();
         for i in 0..ms.size() {
-            let r = self
-                .rm
-                .research(ms.get(i as u32).unwrap().research)
-                .unwrap();
+            let r = self.rm.research(ms.get(i as u32).unwrap().research).unwrap();
             write!(
                 o,
                 "{}:{}:{}:{}:{},",
@@ -171,13 +151,8 @@ impl World {
             )
             .unwrap();
         }
-        write!(
-            o,
-            "] aw={} am={}",
-            self.wm.get_available_weapons().size(),
-            self.mm.get_available_mods().size()
-        )
-        .unwrap();
+        write!(o, "] aw={} am={}", self.wm.get_available_weapons().size(), self.mm.get_available_mods().size())
+            .unwrap();
         o
     }
 
@@ -185,27 +160,15 @@ impl World {
         let ws = self.rm.get_available_weapons_search();
         (0..ws.size())
             .map(|i| ws.get(i as u32).unwrap().research)
-            .find(|&id| {
-                self.rm
-                    .research(id)
-                    .is_some_and(|r| r.get_search_weapon() == t)
-            })
+            .find(|&id| self.rm.research(id).is_some_and(|r| r.get_search_weapon() == t))
     }
 
     fn first_weapon_research(&self) -> Option<ResearchId> {
-        self.rm
-            .get_available_weapons_search()
-            .get(0)
-            .ok()
-            .map(|i| i.research)
+        self.rm.get_available_weapons_search().get(0).ok().map(|i| i.research)
     }
 
     fn first_mod_research(&self) -> Option<ResearchId> {
-        self.rm
-            .get_available_mods_search()
-            .get(0)
-            .ok()
-            .map(|i| i.research)
+        self.rm.get_available_mods_search().get(0).ok().map(|i| i.research)
     }
 
     fn start_and_boost(&mut self, id: ResearchId, st: &mut u32) {
@@ -228,15 +191,8 @@ impl World {
                 continue;
             };
             if !detailed {
-                writeln!(
-                    ag,
-                    "slot {} id={} name={} weapons={}",
-                    i,
-                    a.get_id(),
-                    a.get_name(),
-                    a.weapons.num_weapons()
-                )
-                .unwrap();
+                writeln!(ag, "slot {} id={} name={} weapons={}", i, a.get_id(), a.get_name(), a.weapons.num_weapons())
+                    .unwrap();
                 continue;
             }
             write!(
@@ -252,21 +208,12 @@ impl World {
             )
             .unwrap();
             for w in a.weapons.weapons() {
-                write!(
-                    ag,
-                    "{}:{}:{},",
-                    w.get_class().get_type() as i32,
-                    w.ammo_remaining(),
-                    w.obj_id
-                )
-                .unwrap();
+                write!(ag, "{}:{}:{},", w.get_class().get_type() as i32, w.ammo_remaining(), w.obj_id).unwrap();
             }
             ag.push_str("] m=[");
             for k in 0..6 {
                 match a.mods.slot(k) {
-                    Some(m) => {
-                        write!(ag, "{}:{},", m.get_type() as i32, m.get_version() as i32).unwrap()
-                    }
+                    Some(m) => write!(ag, "{}:{},", m.get_type() as i32, m.get_version() as i32).unwrap(),
                     None => ag.push_str("-,"),
                 }
             }
@@ -302,14 +249,7 @@ impl World {
     }
 }
 
-fn run_steps(
-    w: &mut World,
-    trace: &mut String,
-    st: &mut u32,
-    ev_seen: &mut usize,
-    from: i32,
-    to: i32,
-) {
+fn run_steps(w: &mut World, trace: &mut String, st: &mut u32, ev_seen: &mut usize, from: i32, to: i32) {
     for step in from..to {
         if step == 25
             && let Some(id) = w.first_mod_research()
@@ -337,27 +277,10 @@ fn run_steps(
             }
         }
         let hours = (lcg(st) % 40) as i32;
-        let money = if step % 13 == 0 {
-            (lcg(st) % 3000) as i32
-        } else {
-            100_000 + (lcg(st) % 5_000_000) as i32
-        };
+        let money = if step % 13 == 0 { (lcg(st) % 3000) as i32 } else { 100_000 + (lcg(st) % 5_000_000) as i32 };
         let cur = w.active_id();
-        let amount = w.rm.process(
-            hours,
-            money,
-            &w.ctx,
-            &mut w.wm,
-            &mut w.mm,
-            &mut w.counters,
-            &mut w.events,
-        );
-        write!(
-            trace,
-            "step {step} h={hours} m={money} cur={cur} -> amount={amount} active={}",
-            w.active_id()
-        )
-        .unwrap();
+        let amount = w.rm.process(hours, money, &w.ctx, &mut w.wm, &mut w.mm, &mut w.counters, &mut w.events);
+        write!(trace, "step {step} h={hours} m={money} cur={cur} -> amount={amount} active={}", w.active_id()).unwrap();
         if let Some(c) = w.rm.get_active_search() {
             let r = w.rm.research(c).unwrap();
             write!(
@@ -381,13 +304,7 @@ fn run_steps(
             let snap = save_bytes(|f| {
                 w.rm.save_to_file(f);
             });
-            writeln!(
-                trace,
-                "snapshot rm step={step} len={} fnv={:016x}",
-                snap.len(),
-                fnv1a64(&snap)
-            )
-            .unwrap();
+            writeln!(trace, "snapshot rm step={step} len={} fnv={:016x}", snap.len(), fnv1a64(&snap)).unwrap();
         }
     }
 }
@@ -410,14 +327,7 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
     writeln!(trace, "init {}", w.list_state()).unwrap();
     {
         let discover = |w: &mut World, t: WeaponType| {
-            i32::from(w.rm.handle_weapon_discovered(
-                t,
-                &w.ctx,
-                &mut w.wm,
-                &mut w.mm,
-                &mut w.counters,
-                &mut w.events,
-            ))
+            i32::from(w.rm.handle_weapon_discovered(t, &w.ctx, &mut w.wm, &mut w.mm, &mut w.counters, &mut w.events))
         };
         let r1 = discover(&mut w, WeaponType::Uzi);
         let r2 = discover(&mut w, WeaponType::Uzi);
@@ -437,14 +347,7 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
             )
             .unwrap();
             for p in u.get_progress_list() {
-                write!(
-                    trace,
-                    "({:08x},{},{})",
-                    p.percentage.to_bits(),
-                    p.hours,
-                    p.coeff_id
-                )
-                .unwrap();
+                write!(trace, "({:08x},{},{})", p.percentage.to_bits(), p.hours, p.coeff_id).unwrap();
             }
             trace.push_str("]\n");
         }
@@ -466,15 +369,9 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
             w.am.agent_mut($i).unwrap()
         };
     }
-    agent!(0)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Legs, ModVersion::V2));
-    agent!(1)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Arms, ModVersion::V1));
-    agent!(1)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Brain, ModVersion::V1));
+    agent!(0).mods.add_mod(w.mm.get_mod(ModType::Legs, ModVersion::V2));
+    agent!(1).mods.add_mod(w.mm.get_mod(ModType::Arms, ModVersion::V1));
+    agent!(1).mods.add_mod(w.mm.get_mod(ModType::Brain, ModVersion::V1));
     agent!(2).weapons.remove_weapon_at_index(0);
     let scanner = w.instance(WeaponType::Scanner, -1);
     agent!(2).weapons.add_weapon(scanner);
@@ -486,15 +383,9 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
     agent!(5).weapons.add_weapon(shotgun);
     let medikit = w.instance(WeaponType::MediKit, -1);
     agent!(5).weapons.add_weapon(medikit);
-    agent!(6)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Eyes, ModVersion::V3));
-    agent!(7)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Chest, ModVersion::V1));
-    agent!(7)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Heart, ModVersion::V1));
+    agent!(6).mods.add_mod(w.mm.get_mod(ModType::Eyes, ModVersion::V3));
+    agent!(7).mods.add_mod(w.mm.get_mod(ModType::Chest, ModVersion::V1));
+    agent!(7).mods.add_mod(w.mm.get_mod(ModType::Heart, ModVersion::V1));
     let id = |w: &World, i: usize| w.am.agent(i).unwrap().get_id();
     let (id4, id5, id6, id7) = (id(&w, 4), id(&w, 5), id(&w, 6), id(&w, 7));
     w.am.set_squad_member(0, Some(id5));
@@ -505,24 +396,11 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
 
     let mut created = Vec::new();
     for only_women in [false, false, true, false] {
-        let a =
-            w.am.create_agent(only_women, &mut w.rng, &mut w.counters)
-                .expect("冷凍艙有空格");
-        created.push((
-            a.get_name().to_string(),
-            i32::from(a.is_male()),
-            i32::from(a.is_active()),
-            a.get_id(),
-        ));
+        let a = w.am.create_agent(only_women, &mut w.rng, &mut w.counters).expect("冷凍艙有空格");
+        created.push((a.get_name().to_string(), i32::from(a.is_male()), i32::from(a.is_active()), a.get_id()));
     }
-    let desc: Vec<String> = created
-        .iter()
-        .map(|(n, m, a, i)| format!("{n}/{m}/{a} id={i}"))
-        .collect();
-    assert_eq!(
-        desc.join(" | "),
-        "HICKS/0/1 id=49 | NIXON/1/1 id=50 | JOHNSTON/1/1 id=51 | HICKMAN/0/1 id=52"
-    );
+    let desc: Vec<String> = created.iter().map(|(n, m, a, i)| format!("{n}/{m}/{a} id={i}")).collect();
+    assert_eq!(desc.join(" | "), "HICKS/0/1 id=49 | NIXON/1/1 id=50 | JOHNSTON/1/1 id=51 | HICKMAN/0/1 id=52");
     // 補在第 2 格，之後依序第 8、9、10 格
     for (slot, (_, _, _, aid)) in [2usize, 8, 9, 10].into_iter().zip(&created) {
         assert_eq!(w.am.get_agents().index_of_id(*aid), Some(slot));
@@ -532,14 +410,10 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
     agent!(2).weapons.add_weapon(pistol);
     let minigun = w.instance(WeaponType::Minigun, 100);
     agent!(8).weapons.add_weapon(minigun);
-    agent!(8)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Legs, ModVersion::V1));
+    agent!(8).mods.add_mod(w.mm.get_mod(ModType::Legs, ModVersion::V1));
     let persuadatron = w.instance(WeaponType::Persuadatron, -1);
     agent!(9).weapons.add_weapon(persuadatron);
-    agent!(9)
-        .mods
-        .add_mod(w.mm.get_mod(ModType::Brain, ModVersion::V2));
+    agent!(9).mods.add_mod(w.mm.get_mod(ModType::Brain, ModVersion::V2));
 
     let ag = w.agent_state(true, id5, id_c4);
     check("agents_state", ag.as_bytes(), 1571, 0x28c9_e1b6_9922_1e4b);
@@ -562,37 +436,14 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
     check("save_s2_am", &s2.am, 414, 0x8982_43da_eaca_d575);
     check("save_s2_rm", &s2.rm, 375, 0x03b7_c315_57ea_d052);
     let ag2 = w.agent_state(false, id5, id_c4);
-    check(
-        "agents_after_load",
-        ag2.as_bytes(),
-        568,
-        0x4a82_a4e5_2c47_c4b5,
-    );
-    writeln!(
-        trace,
-        "after-load {} active={}",
-        w.list_state(),
-        w.active_id()
-    )
-    .unwrap();
+    check("agents_after_load", ag2.as_bytes(), 568, 0x4a82_a4e5_2c47_c4b5);
+    writeln!(trace, "after-load {} active={}", w.list_state(), w.active_id()).unwrap();
 
     // ---- 讀檔後的研究繼續跑 ----
     run_steps(&mut w, &mut trace, &mut st, &mut ev_seen, 30, 160);
-    check(
-        "research_trace",
-        trace.as_bytes(),
-        18720,
-        0xc025_b075_52be_0e91,
-    );
+    check("research_trace", trace.as_bytes(), 18720, 0xc025_b075_52be_0e91);
     assert_eq!(w.events.len(), 21);
-    assert_eq!(
-        (
-            w.counters.agent_cnt,
-            w.counters.research_cnt,
-            w.counters.weapon_id_cnt
-        ),
-        (64, 39, 35)
-    );
+    assert_eq!((w.counters.agent_cnt, w.counters.research_cnt, w.counters.weapon_id_cnt), (64, 39, 35));
 
     (w, vec![s0.all(), s1.all(), s2.all()])
 }
@@ -623,15 +474,7 @@ fn game_controller_file_layout_round_trips() {
     let laser = w.find_weapon_research(WeaponType::Laser).unwrap();
     let mut st = 1u32;
     w.start_and_boost(laser, &mut st);
-    w.rm.process(
-        30,
-        10_000_000,
-        &w.ctx,
-        &mut w.wm,
-        &mut w.mm,
-        &mut w.counters,
-        &mut w.events,
-    );
+    w.rm.process(30, 10_000_000, &w.ctx, &mut w.wm, &mut w.mm, &mut w.counters, &mut w.events);
     let before = w.save_all();
     let file = save_bytes(|f| {
         f.write8(1);

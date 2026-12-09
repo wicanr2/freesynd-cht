@@ -10,11 +10,11 @@
 
 use fs_utils::misc::timer::Timer;
 
-use crate::menus::audio::{MenuAudio, MusicSongId, MUSIC_SONG_NO_SONG, NO_SOUND, SampleType};
-use crate::menus::fli_player::FliPlayer;
-use crate::menus::menu::{MENU_ID_FLI_TRANSITION, Menu, MenuBase, MenuCtx};
 use crate::common::Point2D;
 use crate::io::keys::Key;
+use crate::menus::audio::{MUSIC_SONG_NO_SONG, MenuAudio, MusicSongId, NO_SOUND, SampleType};
+use crate::menus::fli_player::FliPlayer;
+use crate::menus::menu::{MENU_ID_FLI_TRANSITION, Menu, MenuBase, MenuCtx};
 
 /// 動畫某一格要觸發的事件，對應 C++ `FrameEvent`。事件表以 `frame == -1` 的項目結尾（照 C++），
 /// 沒有結尾項目時讀到表尾為止。
@@ -39,10 +39,8 @@ impl FrameEvent {
 pub const TRANSITION_SHOW_EVENT: &[FrameEvent] = &[FrameEvent::END];
 
 /// 轉場的離場動畫在第 1 格播換選單音效，對應 `transition_leave_event`。
-pub const TRANSITION_LEAVE_EVENT: &[FrameEvent] = &[
-    FrameEvent { frame: 1, sound: crate::menus::audio::MENU_CHANGE, snd_chan: 0x1, subtitle: None },
-    FrameEvent::END,
-];
+pub const TRANSITION_LEAVE_EVENT: &[FrameEvent] =
+    &[FrameEvent { frame: 1, sound: crate::menus::audio::MENU_CHANGE, snd_chan: 0x1, subtitle: None }, FrameEvent::END];
 
 /// 一段動畫的設定，對應 C++ `FliDesc`。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,8 +132,25 @@ impl FliMenu {
     }
 
     /// 以遊戲樣本、不播曲目加一段動畫，對應 `addFliDesc` 省略後兩個參數的呼叫。
-    pub fn add_fli_desc_game(&mut self, anim: &str, frame_delay: u32, wait_key: bool, skipable: bool, use_palette: bool, events: &'static [FrameEvent]) {
-        self.add_fli_desc(anim, frame_delay, wait_key, skipable, use_palette, events, SampleType::Game, MUSIC_SONG_NO_SONG);
+    pub fn add_fli_desc_game(
+        &mut self,
+        anim: &str,
+        frame_delay: u32,
+        wait_key: bool,
+        skipable: bool,
+        use_palette: bool,
+        events: &'static [FrameEvent],
+    ) {
+        self.add_fli_desc(
+            anim,
+            frame_delay,
+            wait_key,
+            skipable,
+            use_palette,
+            events,
+            SampleType::Game,
+            MUSIC_SONG_NO_SONG,
+        );
     }
 
     /// 清除所有動畫，對應 `clearFliDescList`。

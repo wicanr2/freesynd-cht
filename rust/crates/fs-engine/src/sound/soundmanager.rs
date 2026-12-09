@@ -98,13 +98,7 @@ impl SoundManager {
     /// 載入遊戲音效，必要時載入片頭音效，並套用設定檔的音效音量。
     ///
     /// `disabled` 為真時不載入任何音效（命令列的 no-sound），但音量仍會設定。
-    pub fn initialize(
-        &mut self,
-        ctx: &AppContext,
-        audio: AudioRef,
-        disabled: bool,
-        do_load_intro_sounds: bool,
-    ) {
+    pub fn initialize(&mut self, ctx: &AppContext, audio: AudioRef, disabled: bool, do_load_intro_sounds: bool) {
         self.audio = Some(audio);
         self.disabled = disabled;
 
@@ -167,10 +161,7 @@ impl SoundManager {
     /// 讀一組 tab 與 dat，把每個樣本交給 `Audio::create_sound` 建出的 `Sound` 載入。
     /// 載入的樣本接在目標向量後面。
     fn load_sounds(&mut self, paths: &FilePaths, tab_file: &str, dat_file: &str, set: SampleSet) {
-        let (tab, dat) = match (
-            paths.load_original_file(tab_file),
-            paths.load_original_file(dat_file),
-        ) {
+        let (tab, dat) = match (paths.load_original_file(tab_file), paths.load_original_file(dat_file)) {
             (Ok(t), Ok(d)) => (t, d),
             (Err(e), _) | (_, Err(e)) => {
                 log::error!(target: "SoundManager", "Cannot load sounds from {tab_file}/{dat_file}: {e}");
@@ -352,10 +343,7 @@ mod tests {
     fn make_dat(sizes: &[u32], first_fill: u8) -> Vec<u8> {
         let mut dat = Vec::new();
         for (k, s) in sizes.iter().enumerate() {
-            dat.extend(std::iter::repeat_n(
-                first_fill.wrapping_add(k as u8),
-                *s as usize,
-            ));
+            dat.extend(std::iter::repeat_n(first_fill.wrapping_add(k as u8), *s as usize));
         }
         dat
     }
@@ -367,28 +355,12 @@ mod tests {
 
     fn ctx_for(dir: &Path, volume: i32) -> AppContext {
         // AppContext 的音量只能由 user.conf 設定：寫一份只含 sound_volume 的設定檔再讀入。
-        let conf_dir = temp_dir(&format!(
-            "conf-{volume}-{}",
-            dir.file_name().unwrap().to_string_lossy()
-        ));
-        std::fs::write(
-            conf_dir.join("user.conf"),
-            format!("sound_volume = {volume}\n"),
-        )
-        .unwrap();
-        let paths = FilePaths::new(
-            fs_utils::testdata::freesynd_data_dir(),
-            dir,
-            &conf_dir,
-            conf_dir.join("save"),
-        );
+        let conf_dir = temp_dir(&format!("conf-{volume}-{}", dir.file_name().unwrap().to_string_lossy()));
+        std::fs::write(conf_dir.join("user.conf"), format!("sound_volume = {volume}\n")).unwrap();
+        let paths = FilePaths::new(fs_utils::testdata::freesynd_data_dir(), dir, &conf_dir, conf_dir.join("save"));
         let mut ctx = AppContext::default();
-        ctx.read_configuration_with_paths(
-            paths,
-            &conf_dir.display().to_string(),
-            crate::common::Lang::English,
-        )
-        .expect("讀入測試用設定");
+        ctx.read_configuration_with_paths(paths, &conf_dir.display().to_string(), crate::common::Lang::English)
+            .expect("讀入測試用設定");
         assert_eq!(ctx.sound_volume(), volume);
         ctx.paths.original_data_dir = dir.to_path_buf();
         ctx
@@ -433,10 +405,7 @@ mod tests {
         let lens: Vec<usize> = st.loaded.iter().map(Vec::len).collect();
         assert_eq!(lens, [200, 300, 150, 160, 145]);
         assert!(st.loaded[0].iter().all(|&b| b == 0));
-        assert!(
-            st.loaded[1].iter().all(|&b| b == 2),
-            "略過的項目仍佔 dat 的位置"
-        );
+        assert!(st.loaded[1].iter().all(|&b| b == 2), "略過的項目仍佔 dat 的位置");
         assert!(st.loaded[2].iter().all(|&b| b == 4));
         assert!(st.loaded[3].iter().all(|&b| b == 100));
         assert!(st.loaded[4].iter().all(|&b| b == 101));
@@ -469,28 +438,13 @@ mod tests {
         let st = f.state.lock().unwrap();
         assert_eq!(st.loaded.len(), 67);
         let patched = |set: &[Vec<u8>]| -> Vec<(usize, u8)> {
-            set.iter()
-                .enumerate()
-                .filter(|(_, v)| v[0x1e] != 0xEE)
-                .map(|(i, v)| (i, v[0x1e]))
-                .collect()
+            set.iter().enumerate().filter(|(_, v)| v[0x1e] != 0xEE).map(|(i, v)| (i, v[0x1e])).collect()
         };
         // 向量長度到 13、24、25 時改寫：索引 12、23、24
-        assert_eq!(
-            patched(&st.loaded[..33]),
-            [(12, 0x9c), (23, 0x9c), (24, 0x38)]
-        );
-        assert_eq!(
-            patched(&st.loaded[33..]),
-            [(12, 0x9c), (23, 0x9c), (24, 0x38)]
-        );
+        assert_eq!(patched(&st.loaded[..33]), [(12, 0x9c), (23, 0x9c), (24, 0x38)]);
+        assert_eq!(patched(&st.loaded[33..]), [(12, 0x9c), (23, 0x9c), (24, 0x38)]);
         // 其餘位元組不動
-        assert!(
-            st.loaded[12]
-                .iter()
-                .enumerate()
-                .all(|(i, &b)| i == 0x1e || b == 0xEE)
-        );
+        assert!(st.loaded[12].iter().enumerate().all(|(i, &b)| i == 0x1e || b == 0xEE));
     }
 
     #[test]
@@ -505,13 +459,7 @@ mod tests {
         sm.initialize(&ctx, audio, false, false);
         let st = f.state.lock().unwrap();
         assert_eq!(st.sound_volume, 77);
-        assert_eq!(
-            st.log
-                .iter()
-                .filter(|l| l.starts_with("set_sound_volume"))
-                .count(),
-            1
-        );
+        assert_eq!(st.log.iter().filter(|l| l.starts_with("set_sound_volume")).count(), 1);
         // MENU_UP（20）與 MENU_CHANGE（21）設為最大音量的 1/4 = 32
         for (i, v) in st.sample_volumes.iter().enumerate() {
             let expect = if i == 20 || i == 21 { Some(32) } else { None };
@@ -677,12 +625,7 @@ mod tests {
         }
         let ctx = ctx_for(&dir, 100);
         let audio = Arc::new(MixerAudio::new());
-        audio.init(
-            EFrequency::Default,
-            EFormat::Default,
-            EChannel::Default,
-            1024,
-        );
+        audio.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024);
         let mut sm = SoundManager::new();
         sm.initialize(&ctx, audio.clone(), false, false);
         assert_eq!(sm.number_of_game_sounds(), 28);
@@ -718,9 +661,7 @@ mod tests {
 
     /// 讀 `rust/oracle/expected/<name>.json`；不存在回傳 None。
     fn read_expected(name: &str) -> Option<HashMap<String, String>> {
-        let p: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../oracle/expected")
-            .join(name);
+        let p: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../oracle/expected").join(name);
         let text = std::fs::read_to_string(p).ok()?;
         // 格式：一行一個鍵，`"鍵": 值,`；值是數字、字串或整數陣列。
         let mut map = HashMap::new();
@@ -730,11 +671,7 @@ mod tests {
                 continue;
             };
             let k = k.trim().trim_matches('"').to_string();
-            let v = v
-                .trim()
-                .trim_matches('"')
-                .trim_matches(['[', ']'])
-                .to_string();
+            let v = v.trim().trim_matches('"').trim_matches(['[', ']']).to_string();
             map.insert(k, v);
         }
         Some(map)
@@ -746,44 +683,22 @@ mod tests {
     }
 
     /// 對一組 tab/dat 比對對拍檔：`entries`、`skipped`、`count`、`base`，以及每個樣本的長度與雜湊。
-    fn check_against_oracle(
-        paths: &FilePaths,
-        oracle_name: &str,
-        tab_name: &str,
-        loaded: &[Vec<u8>],
-    ) -> bool {
+    fn check_against_oracle(paths: &FilePaths, oracle_name: &str, tab_name: &str, loaded: &[Vec<u8>]) -> bool {
         let Some(exp) = read_expected(oracle_name) else {
             eprintln!("略過：沒有 oracle/expected/{oracle_name}");
             return false;
         };
-        let get =
-            |k: &str| -> &String { exp.get(k).unwrap_or_else(|| panic!("{oracle_name} 缺 {k}")) };
+        let get = |k: &str| -> &String { exp.get(k).unwrap_or_else(|| panic!("{oracle_name} 缺 {k}")) };
         let tab = paths.load_original_file(tab_name).unwrap();
         let sizes = tab_entry_sizes(&tab);
-        assert_eq!(
-            sizes.len().to_string(),
-            *get("entries"),
-            "{oracle_name} entries"
-        );
-        let skipped: Vec<String> = sizes
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| **s <= BOGUS_SOUND_SIZE)
-            .map(|(i, _)| i.to_string())
-            .collect();
-        assert_eq!(
-            skipped.join(","),
-            get("skipped").replace(' ', ""),
-            "{oracle_name} skipped"
-        );
+        assert_eq!(sizes.len().to_string(), *get("entries"), "{oracle_name} entries");
+        let skipped: Vec<String> =
+            sizes.iter().enumerate().filter(|(_, s)| **s <= BOGUS_SOUND_SIZE).map(|(i, _)| i.to_string()).collect();
+        assert_eq!(skipped.join(","), get("skipped").replace(' ', ""), "{oracle_name} skipped");
         let count: usize = get("count").parse().unwrap();
         let base: usize = get("base").parse().unwrap();
         assert_eq!(count, sizes.len() - skipped.len());
-        assert!(
-            loaded.len() >= base + count,
-            "{oracle_name}：樣本只有 {} 個",
-            loaded.len()
-        );
+        assert!(loaded.len() >= base + count, "{oracle_name}：樣本只有 {} 個", loaded.len());
         for i in 0..count {
             let idx = base + i;
             let want = get(&idx.to_string());
@@ -829,12 +744,7 @@ mod tests {
         let mut ctx = AppContext::default();
         ctx.paths = paths;
         let audio = Arc::new(MixerAudio::new());
-        audio.init(
-            EFrequency::Default,
-            EFormat::Default,
-            EChannel::Default,
-            1024,
-        );
+        audio.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024);
         let mut sm = SoundManager::new();
         sm.initialize(&ctx, audio.clone(), false, true);
         assert_eq!(sm.number_of_game_sounds(), 33);
@@ -858,26 +768,12 @@ mod tests {
         let (f, fake_audio) = fake();
         let mut raw_sm = SoundManager::new();
         raw_sm.initialize(&ctx, fake_audio, false, true);
-        let raw_sizes: Vec<usize> = f
-            .state
-            .lock()
-            .unwrap()
-            .loaded
-            .iter()
-            .map(Vec::len)
-            .collect();
-        let frames: Vec<usize> = lock_mixer(audio.mixer())
-            .chunk_infos()
-            .iter()
-            .map(|c| c.frames)
-            .collect();
+        let raw_sizes: Vec<usize> = f.state.lock().unwrap().loaded.iter().map(Vec::len).collect();
+        let frames: Vec<usize> = lock_mixer(audio.mixer()).chunk_infos().iter().map(|c| c.frames).collect();
         assert_eq!(raw_sizes.len(), frames.len());
         for (i, (raw, fr)) in raw_sizes.iter().zip(&frames).enumerate() {
             let overhead = raw - fr;
-            assert!(
-                (34..=51).contains(&overhead),
-                "樣本 {i}：原始 {raw}、PCM {fr}"
-            );
+            assert!((34..=51).contains(&overhead), "樣本 {i}：原始 {raw}、PCM {fr}");
         }
     }
 }

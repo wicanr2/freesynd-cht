@@ -74,7 +74,10 @@ fn main() {
         std::process::exit(1);
     }
 
-    let profile = std::env::var("FSR_PROFILE").ok().and_then(|s| DisplayProfile::from_name(&s)).unwrap_or(app.context.display_profile());
+    let profile = std::env::var("FSR_PROFILE")
+        .ok()
+        .and_then(|s| DisplayProfile::from_name(&s))
+        .unwrap_or(app.context.display_profile());
     set_display_profile(profile);
 
     let mut cfg = RunConfig::new("極道梟雄", profile);

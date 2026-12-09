@@ -56,7 +56,7 @@ use super::ids::{ObjRef, PedId};
 use super::map_object::compute_direction;
 use super::mission::{Mission, SimEnv};
 use super::path::DirMoveType;
-use super::path_surfaces::{map_flood_desc as fd, FloodPointDesc, LvlNodesDesc, ToSetDesc};
+use super::path_surfaces::{FloodPointDesc, LvlNodesDesc, ToSetDesc, map_flood_desc as fd};
 use super::ped::PA_SM_FOLLOWING;
 use super::position::{TilePoint, WorldPoint};
 
@@ -241,7 +241,14 @@ fn unset_level(pts: &mut [FloodPointDesc], v: &[ToSetDesc], level: LvlNodesDesc,
 
 /// 對應 `removeTilesWithNoChildsFromBase`／`removeTilesWithNoChildsFromTarget`（兩者只差旗標）：
 /// 從第 `lvl - 1` 層的最後一點往回到索引 1，鄰點中沒有層數加一者就取消旗標。
-fn remove_tiles_with_no_childs(pts: &mut [FloodPointDesc], dims: Dims, mut lvl: u16, v: &[ToSetDesc], n: &[LvlNodesDesc], own: u8) {
+fn remove_tiles_with_no_childs(
+    pts: &mut [FloodPointDesc],
+    dims: Dims,
+    mut lvl: u16,
+    v: &[ToSetDesc],
+    n: &[LvlNodesDesc],
+    own: u8,
+) {
     if lvl <= 1 {
         return;
     }
@@ -308,7 +315,8 @@ fn flood_map(pts: &mut [FloodPointDesc], dims: Dims, base: &TilePoint, target: &
     let mut lnknr = true;
 
     loop {
-        let mindx = flood_one_level(pts, dims, &mut bv, &bn, blvl, fd::BASE_POINT, fd::TARGET_POINT, &mut lt, &mut lnknr);
+        let mindx =
+            flood_one_level(pts, dims, &mut bv, &bn, blvl, fd::BASE_POINT, fd::TARGET_POINT, &mut lt, &mut lnknr);
         let ladd = LvlNodesDesc { indxs: mindx, n: (bv.len() as u16).wrapping_sub(mindx) };
         if ladd.n > 0 {
             nodeset = true;
@@ -321,7 +329,8 @@ fn flood_map(pts: &mut [FloodPointDesc], dims: Dims, base: &TilePoint, target: &
         if !lnknr {
             break;
         }
-        let mindx = flood_one_level(pts, dims, &mut tv, &tn, tlvl, fd::TARGET_POINT, fd::BASE_POINT, &mut lt, &mut lnknr);
+        let mindx =
+            flood_one_level(pts, dims, &mut tv, &tn, tlvl, fd::TARGET_POINT, fd::BASE_POINT, &mut lt, &mut lnknr);
         let ladd = LvlNodesDesc { indxs: mindx, n: (tv.len() as u16).wrapping_sub(mindx) };
         if ladd.n > 0 {
             nodeset = true;
@@ -550,7 +559,8 @@ impl Mission {
         self.map.clip_tile(&mut clipped);
 
         let dims = self.pf_dims();
-        let (Some(ti), Some(bi)) = (dims.index(clipped.tx, clipped.ty, clipped.tz), dims.index(pos.tx, pos.ty, pos.tz)) else {
+        let (Some(ti), Some(bi)) = (dims.index(clipped.tx, clipped.ty, clipped.tz), dims.index(pos.tx, pos.ty, pos.tz))
+        else {
             // C++ 越界讀取；setSurfaces 之前 mdpoints_ 為 NULL
             log::error!(target: "PedInstance", "initMovementToDestination: ped {} has no surface data for {pos} -> {clipped}", pid.index());
             return false;
@@ -595,7 +605,12 @@ impl Mission {
 
     /// 對應 `buildFinalDestinationPath(m, cdestpath, destinationPt)`：把 `createPath` 的 tile 中心轉成 `dest_path`，
     /// 進出樓梯的地方補上 tile 邊緣的點（`cdestpath` 的元素會被改成邊緣偏移，同 C++），最後一點換成目的地的偏移。
-    fn ped_build_final_destination_path(&mut self, pid: PedId, cdestpath: &mut [TilePoint], destination_pt: &TilePoint) {
+    fn ped_build_final_destination_path(
+        &mut self,
+        pid: PedId,
+        cdestpath: &mut [TilePoint],
+        destination_pt: &TilePoint,
+    ) {
         let pos = self.peds[pid.index()].base.pos;
         let mut prvpn = TilePoint::with_offset(pos.tx, pos.ty, pos.tz, pos.ox, pos.oy, 0);
         let count = cdestpath.len();
@@ -758,9 +773,11 @@ impl Mission {
                 if dx != 0 || dy != 0 {
                     let prv_time = used_time;
                     if dx != 0 {
-                        used_time = used_time.wrapping_sub(f64_to_i32((dx as f64 * 1000.0 * d) / diffx.wrapping_mul(speed) as f64));
+                        used_time = used_time
+                            .wrapping_sub(f64_to_i32((dx as f64 * 1000.0 * d) / diffx.wrapping_mul(speed) as f64));
                     } else {
-                        used_time = used_time.wrapping_sub(f64_to_i32((dy as f64 * 1000.0 * d) / diffy.wrapping_mul(speed) as f64));
+                        used_time = used_time
+                            .wrapping_sub(f64_to_i32((dy as f64 * 1000.0 * d) / diffy.wrapping_mul(speed) as f64));
                     }
                     if used_time < 0 || prv_time == used_time {
                         used_time = 0;
@@ -774,7 +791,12 @@ impl Mission {
                 if nxt_tile_x == pos.tx && nxt_tile_y == pos.ty {
                     pos.tz = nxt_tile_z;
                 }
-                if nxt_tile_x == pos.tx && nxt_tile_y == pos.ty && nxt_tile_z == pos.tz && front.ox == pos.ox && front.oy == pos.oy {
+                if nxt_tile_x == pos.tx
+                    && nxt_tile_y == pos.ty
+                    && nxt_tile_z == pos.tz
+                    && front.ox == pos.ox
+                    && front.oy == pos.oy
+                {
                     p.movable.dest_path.pop_front();
                 }
                 if p.movable.dest_path.is_empty() {
@@ -1056,7 +1078,8 @@ impl Mission {
                 if move_to_pos {
                     if dir_move.dir_modifier == 0 {
                         dir_move.modifier_value = 64;
-                        dir_move.modifier_value *= get_closest_dirs(dir_move.dir_orig, &mut dir_move.dir_closest, &mut dir_move.dir_closer);
+                        dir_move.modifier_value *=
+                            get_closest_dirs(dir_move.dir_orig, &mut dir_move.dir_closest, &mut dir_move.dir_closer);
                         dir_move.dir_modifier = 1;
                         dir = dir_move.dir_closest;
                         dir_move.dir_last = dir_move.dir_closest;
@@ -1187,7 +1210,7 @@ mod tests {
     use crate::model::ped::{PedInstance, PedType};
     use crate::model::statics::Static;
     use crate::model::test_support::tiny_anim_mgr;
-    use crate::model::vehicle::{Vehicle, VEHICLE_TYPE_REGULAR_CAR};
+    use crate::model::vehicle::{VEHICLE_TYPE_REGULAR_CAR, Vehicle};
 
     /// 合成地圖：只提供維度給 `Mission::new` 與 `Map::clip`。`Map::load_map` 會在最上面多加一層，
     /// 所以資料的 z 是 `mz - 1`。
@@ -1273,7 +1296,9 @@ mod tests {
                     }
                     for (dx, dy) in [(0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1)] {
                         let ok = is_walkable_char(at(x + dx, y + dy, z))
-                            && (dx == 0 || dy == 0 || (is_walkable_char(at(x + dx, y, z)) && is_walkable_char(at(x, y + dy, z))));
+                            && (dx == 0
+                                || dy == 0
+                                || (is_walkable_char(at(x + dx, y, z)) && is_walkable_char(at(x, y + dy, z))));
                         if ok {
                             p.dirm |= dir_mask(dx, dy);
                         }
@@ -1407,7 +1432,10 @@ mod tests {
         let stair = p.iter().position(|t| (t.tx, t.ty, t.tz) == (2, 2, 1)).expect("經過樓梯");
         // (2, 2) 往西走出類型 1 的樓梯，x 差 1、z 差 0：樓梯點先推一次中心，再推 (0, 255)，下一點改 (255, 255)
         assert_eq!(p[stair - 1], TilePoint::new(2, 1, 2));
-        assert_eq!(p[stair..], [TilePoint::new(2, 2, 1), tp(2, 2, 1, 0, 255), tp(1, 2, 1, 255, 255), TilePoint::new(0, 2, 1)]);
+        assert_eq!(
+            p[stair..],
+            [TilePoint::new(2, 2, 1), tp(2, 2, 1, 0, 255), tp(1, 2, 1, 255, 255), TilePoint::new(0, 2, 1)]
+        );
     }
 
     #[test]
@@ -1418,7 +1446,13 @@ mod tests {
         // (1, 2) 走進類型 1 的樓梯，x 差 -1、z 差 0：前一點改 (255, 255)，樓梯點改 (0, 255)
         assert_eq!(
             path(&m, pid),
-            vec![TilePoint::new(1, 2, 1), tp(1, 2, 1, 255, 255), tp(2, 2, 1, 0, 255), TilePoint::new(2, 1, 2), TilePoint::new(2, 0, 2)]
+            vec![
+                TilePoint::new(1, 2, 1),
+                tp(1, 2, 1, 255, 255),
+                tp(2, 2, 1, 0, 255),
+                TilePoint::new(2, 1, 2),
+                TilePoint::new(2, 0, 2)
+            ]
         );
     }
 
@@ -1491,7 +1525,15 @@ mod tests {
         let start = *m.ped(pid).base.position();
 
         // 下一點 (2, 1, 1) 被關著的門擋住：等待，不動
-        let hold = FreeWay { way_free: 1, tilex: 2, tiley: 1, tilez: 1, xadj: 0, yadj: 0, path_blocker: Some(ObjRef::Static(closed_door)) };
+        let hold = FreeWay {
+            way_free: 1,
+            tilex: 2,
+            tiley: 1,
+            tilez: 1,
+            xadj: 0,
+            yadj: 0,
+            path_blocker: Some(ObjRef::Static(closed_door)),
+        };
         m.ped_mut(pid).movable.hold_on = hold;
         assert!(!m.ped_do_move(pid, 100, &mut env));
         assert_eq!(*m.ped(pid).base.position(), start);
@@ -1786,7 +1828,14 @@ mod tests {
     fn xc_tile(r: &mut Lcg, m: &Mission) -> TilePoint {
         let mut t = TilePoint::new(0, 0, 1);
         for _ in 0..50 {
-            t = TilePoint::with_offset(r.below(m.mmax_x as u32), r.below(m.mmax_y as u32), 1 + r.below(2), r.below(256), r.below(256), 0);
+            t = TilePoint::with_offset(
+                r.below(m.mmax_x as u32),
+                r.below(m.mmax_y as u32),
+                1 + r.below(2),
+                r.below(256),
+                r.below(256),
+                0,
+            );
             let i = (t.tx + t.ty * m.mmax_x + t.tz * m.mmax_m_xy) as usize;
             if (m.mdpoints[i].bf_node_desc & fd::WALKABLE) != 0 || r.below(5) == 0 {
                 break;
@@ -1815,7 +1864,8 @@ mod tests {
             writeln!(sc, "MAP {} {} {}", m.mmax_x, m.mmax_y, m.mmax_z).unwrap();
             let surf: Vec<String> = m.mtsurfaces.iter().map(u8::to_string).collect();
             writeln!(sc, "SURF {n} {}", surf.join(" ")).unwrap();
-            let pts: Vec<String> = m.mdpoints.iter().map(|p| format!("{} {} {} {}", p.bf_node_desc, p.dirh, p.dirm, p.dirl)).collect();
+            let pts: Vec<String> =
+                m.mdpoints.iter().map(|p| format!("{} {} {} {}", p.bf_node_desc, p.dirh, p.dirm, p.dirl)).collect();
             writeln!(sc, "PTS {n} {}", pts.join(" ")).unwrap();
             writeln!(out, "map {map_no}").unwrap();
 
@@ -1826,13 +1876,28 @@ mod tests {
                 let follow = r.below(4) == 0;
                 let dist_to_pos = r.below(600);
                 let goal = if r.below(4) == 0 {
-                    TilePoint::with_offset(r.below(m.mmax_x as u32 + 4) - 2, r.below(m.mmax_y as u32 + 4) - 2, r.below(5), r.below(256), r.below(256), 0)
+                    TilePoint::with_offset(
+                        r.below(m.mmax_x as u32 + 4) - 2,
+                        r.below(m.mmax_y as u32 + 4) - 2,
+                        r.below(5),
+                        r.below(256),
+                        r.below(256),
+                        0,
+                    )
                 } else {
                     xc_tile(&mut r, &m)
                 };
                 let ticks: Vec<u32> = (0..400).map(|_| r.pick(&XC_ELAPSED)).collect();
                 let tk: Vec<String> = ticks.iter().map(u32::to_string).collect();
-                writeln!(sc, "PATH {} {max_speed} {dir} {} {dist_to_pos} {} {}", xc_pos(&start), follow as i32, xc_pos(&goal), tk.join(" ")).unwrap();
+                writeln!(
+                    sc,
+                    "PATH {} {max_speed} {dir} {} {dist_to_pos} {} {}",
+                    xc_pos(&start),
+                    follow as i32,
+                    xc_pos(&goal),
+                    tk.join(" ")
+                )
+                .unwrap();
 
                 let pid = add_ped(&mut m, start, max_speed);
                 m.ped_mut(pid).base.set_direction(dir);
@@ -1850,7 +1915,16 @@ mod tests {
                     }
                     let ret = m.ped_do_move(pid, e, &mut env);
                     let p = m.ped(pid);
-                    writeln!(out, "T {k} {} {} {} {} {}", ret as i32, xc_pos(p.base.position()), p.base.direction(), p.movable.speed(), p.movable.dest_path().len()).unwrap();
+                    writeln!(
+                        out,
+                        "T {k} {} {} {} {} {}",
+                        ret as i32,
+                        xc_pos(p.base.position()),
+                        p.base.direction(),
+                        p.movable.speed(),
+                        p.movable.dest_path().len()
+                    )
+                    .unwrap();
                 }
             }
 
@@ -1899,7 +1973,11 @@ mod tests {
                 write!(sc, " {ncalls}").unwrap();
                 for k in 0..ncalls {
                     let cdir = if r.below(3) == 0 { r.below(256) } else { -1 };
-                    let (tx, ty) = if r.below(2) == 0 { (-1, -1) } else { (r.below(m.mmax_x as u32 * 256), r.below(m.mmax_y as u32 * 256)) };
+                    let (tx, ty) = if r.below(2) == 0 {
+                        (-1, -1)
+                    } else {
+                        (r.below(m.mmax_x as u32 * 256), r.below(m.mmax_y as u32 * 256))
+                    };
                     let elapsed = r.pick(&XC_ELAPSED);
                     let dist_mode = r.below(3);
                     let mut dist = if dist_mode == 2 { r.below(300) } else { 0 };

@@ -90,7 +90,8 @@ fn histogram(values: impl Iterator<Item = u8>) -> String {
     for v in values {
         counts[v as usize] += 1;
     }
-    let parts: Vec<String> = counts.iter().enumerate().filter(|(_, c)| **c > 0).map(|(v, c)| format!("{v:02x}={c}")).collect();
+    let parts: Vec<String> =
+        counts.iter().enumerate().filter(|(_, c)| **c > 0).map(|(v, c)| format!("{v:02x}={c}")).collect();
     if parts.is_empty() { "-".to_string() } else { parts.join(",") }
 }
 
@@ -566,7 +567,8 @@ impl Mission {
         for ix in 0..self.mmax_x {
             for iy in 0..self.mmax_y {
                 for iz in 0..self.mmax_z {
-                    self.mtsurfaces[(ix + iy * self.mmax_x + iz * self.mmax_m_xy) as usize] = self.map.get_tile_at(ix, iy, iz).get_walk_data();
+                    self.mtsurfaces[(ix + iy * self.mmax_x + iz * self.mmax_m_xy) as usize] =
+                        self.map.get_tile_at(ix, iy, iz).get_walk_data();
                 }
             }
         }
@@ -1156,14 +1158,28 @@ impl Mission {
 
     /// 對應 `getPathLengthBetween(pPed, objectToReach, maxLength, length)`：行人到物件之間有路（C++ 實際只檢查地圖格的視線）
     /// 且不超過 `max_length` 時回傳 0，否則 1。`length` 收到兩者的距離。
-    pub fn get_path_length_between(&self, ped: PedId, object_to_reach: ObjRef, max_length: f64, length: &mut f64) -> u8 {
+    pub fn get_path_length_between(
+        &self,
+        ped: PedId,
+        object_to_reach: ObjRef,
+        max_length: f64,
+        length: &mut f64,
+    ) -> u8 {
         let base = &self.peds[ped.index()].base;
         let mut cur_xyz = WorldPoint::from_tile_point(base.position());
         cur_xyz.z += base.size_z() >> 1;
         // TODO（C++ 原註）：應該呼叫計算路徑的函式，而不是視線判斷
         let mut target = Some(object_to_reach);
-        let res =
-            self.check_if_blockers_in_shooting_line(&cur_xyz, &mut target, None, false, true, max_length, Some(length), Some(ObjRef::Ped(ped)));
+        let res = self.check_if_blockers_in_shooting_line(
+            &cur_xyz,
+            &mut target,
+            None,
+            false,
+            true,
+            max_length,
+            Some(length),
+            Some(ObjRef::Ped(ped)),
+        );
         if res == 1 { 0 } else { 1 }
     }
 
@@ -1201,14 +1217,25 @@ impl Mission {
             if twd == SurfaceType::TYPE01 {
                 let dy = (boy * 2) / 3;
                 let dx = box_ - dy / 2;
-                got_it = (dx >= 0) || self.try_shift_x(&mut bx, by, bzm, &mut box_, &mut boy, -1, dx + 256, dy, SurfaceType::TYPE01);
+                got_it = (dx >= 0)
+                    || self.try_shift_x(&mut bx, by, bzm, &mut box_, &mut boy, -1, dx + 256, dy, SurfaceType::TYPE01);
             } else if twd == SurfaceType::TYPE02 {
                 let dy = (boy - 128) * 2;
                 let dx = (box_ + dy / 2) - 128;
                 if dy >= 0 {
                     let (shift, new_box) = if dx < 0 { (-1, dx + 256) } else { (1, dx - 256) };
                     got_it = (0..256).contains(&dx)
-                        || self.try_shift_x(&mut bx, by, bzm, &mut box_, &mut boy, shift, new_box, dy, SurfaceType::TYPE02);
+                        || self.try_shift_x(
+                            &mut bx,
+                            by,
+                            bzm,
+                            &mut box_,
+                            &mut boy,
+                            shift,
+                            new_box,
+                            dy,
+                            SurfaceType::TYPE02,
+                        );
                 }
             } else if twd == SurfaceType::TYPE03 {
                 let dx = (box_ - 128) * 2;
@@ -1216,12 +1243,23 @@ impl Mission {
                 if dx >= 0 {
                     let (shift, new_boy) = if dy < 0 { (-1, dy + 256) } else { (1, dy - 256) };
                     got_it = (0..256).contains(&dy)
-                        || self.try_shift_y(bx, &mut by, bzm, &mut box_, &mut boy, shift, dx, new_boy, SurfaceType::TYPE03);
+                        || self.try_shift_y(
+                            bx,
+                            &mut by,
+                            bzm,
+                            &mut box_,
+                            &mut boy,
+                            shift,
+                            dx,
+                            new_boy,
+                            SurfaceType::TYPE03,
+                        );
                 }
             } else if twd == SurfaceType::TYPE04 {
                 let dx = (box_ * 2) / 3;
                 let dy = boy - dx / 2;
-                got_it = (dy >= 0) || self.try_shift_y(bx, &mut by, bzm, &mut box_, &mut boy, -1, dx, dy + 256, SurfaceType::TYPE04);
+                got_it = (dy >= 0)
+                    || self.try_shift_y(bx, &mut by, bzm, &mut box_, &mut boy, -1, dx, dy + 256, SurfaceType::TYPE04);
             } else {
                 got_it = is_solid_surface(twd);
             }
@@ -1289,7 +1327,14 @@ impl Mission {
 
     /// 對應 `tryNeighbourAdjustments(int &bx, int &by, int bzm, int &box, int &boy)`：依序試 (-1, 0)、(0, -1)、(-1, -1)
     /// 的格子是否為 0x01 或 0x04 斜坡且換算後的偏移落在格內。
-    pub fn try_neighbour_adjustments(&self, bx: &mut i32, by: &mut i32, bzm: i32, box_: &mut i32, boy: &mut i32) -> bool {
+    pub fn try_neighbour_adjustments(
+        &self,
+        bx: &mut i32,
+        by: &mut i32,
+        bzm: i32,
+        box_: &mut i32,
+        boy: &mut i32,
+    ) -> bool {
         let mut check = |offset_x: i32, offset_y: i32| -> bool {
             let twd = self.surface_at(*bx + offset_x, *by + offset_y, bzm);
             if twd == SurfaceType::TYPE01 || twd == SurfaceType::TYPE04 {
@@ -1616,7 +1661,10 @@ mod tests {
 
         // 起點或目標高於地圖、目標就是起點
         let mut t = far;
-        assert_eq!(m.check_blocked_by_tile(&WorldPoint::new(128, 128, 129), &mut t, true, 5000.0, None), BMASK_BLOCKER_TARGET_OUT_OF_MAP);
+        assert_eq!(
+            m.check_blocked_by_tile(&WorldPoint::new(128, 128, 129), &mut t, true, 5000.0, None),
+            BMASK_BLOCKER_TARGET_OUT_OF_MAP
+        );
         let mut t = WorldPoint::new(128, 128, 200);
         assert_eq!(m.check_blocked_by_tile(&origin, &mut t, true, 5000.0, None), BMASK_BLOCKER_TARGET_OUT_OF_MAP);
         let mut t = origin;
@@ -1689,7 +1737,11 @@ mod tests {
         let ctx = test_ctx_en();
         let anim = tiny_anim_mgr(2048);
         let mut counters = IdCounters::default();
-        let wid = m.add_weapon_instance(WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Pistol), -1, &mut counters));
+        let wid = m.add_weapon_instance(WeaponInstance::create_instance(
+            &weapon(&ctx, WeaponType::Pistol),
+            -1,
+            &mut counters,
+        ));
         m.weapon_mut(wid).base.set_position(8, 0, 0, 128, 128, 48);
         m.weapon_mut(wid).base.set_size(32, 32, 32);
         m.add_weapon_to_ground(wid, &anim);
@@ -1719,14 +1771,21 @@ mod tests {
 
         // 目標 B，A 擋在中間
         let mut target = Some(ObjRef::Ped(b));
-        assert_eq!(m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, false, 5000.0, None, None), 6);
+        assert_eq!(
+            m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, false, 5000.0, None, None),
+            6
+        );
         assert_eq!(target, Some(ObjRef::Ped(b)));
         // 只看地圖格
-        assert_eq!(m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, true, 5000.0, None, None), 1);
+        assert_eq!(
+            m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, true, 5000.0, None, None),
+            1
+        );
         // 改寫阻擋者與位置
         let mut target = None;
         let mut pos = b_pos;
-        let r = m.check_if_blockers_in_shooting_line(&origin, &mut target, Some(&mut pos), true, false, 5000.0, None, None);
+        let r =
+            m.check_if_blockers_in_shooting_line(&origin, &mut target, Some(&mut pos), true, false, 5000.0, None, None);
         assert_eq!(r, BMASK_BLOCKER_TARGET_OBJECT_UPDATED | BMASK_BLOCKER_TARGET_POS_UPDATED);
         assert_eq!(target, Some(ObjRef::Ped(a)));
         assert_eq!(pos, WorldPoint::new(864, 128, 0));
@@ -1735,10 +1794,25 @@ mod tests {
         m.ped_mut(a).shootable.set_health(0);
         let mut target = Some(ObjRef::Ped(b));
         let mut dist = 0.0;
-        assert_eq!(m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, false, 5000.0, Some(&mut dist), None), 1);
+        assert_eq!(
+            m.check_if_blockers_in_shooting_line(
+                &origin,
+                &mut target,
+                None,
+                false,
+                false,
+                5000.0,
+                Some(&mut dist),
+                None
+            ),
+            1
+        );
         assert_eq!(dist, (b_pos.x - origin.x) as f64);
         // 距離不夠
-        assert_eq!(m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, false, 512.0, None, None), 8);
+        assert_eq!(
+            m.check_if_blockers_in_shooting_line(&origin, &mut target, None, false, false, 512.0, None, None),
+            8
+        );
 
         // 起點高於地圖
         let high = WorldPoint::new(128, 128, 1000);
@@ -1755,7 +1829,8 @@ mod tests {
         let origin = WorldPoint::new(128, 128, 64);
         let mut target = Some(ObjRef::Ped(b));
         let mut pos = WorldPoint::default();
-        let r = m.check_if_blockers_in_shooting_line(&origin, &mut target, Some(&mut pos), true, false, 5000.0, None, None);
+        let r =
+            m.check_if_blockers_in_shooting_line(&origin, &mut target, Some(&mut pos), true, false, 5000.0, None, None);
         assert_eq!(r, 16);
         assert_eq!(target, None);
         // 起點 z = 64、目標 z = 0，線段向下斜，x 方向每步略小於 8，擋住前的最後一點在 x = 1023
@@ -1776,11 +1851,19 @@ mod tests {
         for (wall_x, max, expected) in [(-1, 5000.0, 0u8), (3, 5000.0, 1), (-1, 512.0, 1)] {
             let mut m = corridor(wall_x, 0x0A);
             let p = add_ped_at(&mut m, 1, 0, 0);
-            let wid = m.add_weapon_instance(WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Pistol), -1, &mut counters));
+            let wid = m.add_weapon_instance(WeaponInstance::create_instance(
+                &weapon(&ctx, WeaponType::Pistol),
+                -1,
+                &mut counters,
+            ));
             m.weapon_mut(wid).base.set_position(5, 0, 0, 128, 128, 0);
             m.add_weapon_to_ground(wid, &anim);
             let mut length = 0.0;
-            assert_eq!(m.get_path_length_between(p, ObjRef::Weapon(wid), max, &mut length), expected, "wall {wall_x} max {max}");
+            assert_eq!(
+                m.get_path_length_between(p, ObjRef::Weapon(wid), max, &mut length),
+                expected,
+                "wall {wall_x} max {max}"
+            );
             assert_eq!(length, ((1024 * 1024 + 96 * 96) as f64).sqrt());
         }
     }

@@ -305,7 +305,8 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
             let ih = d(48.0);
             let h = pad + ih * 3.0 + gap * 2.0 + pad;
             rect = centered(&vp.canvas_rect, w + pad * 2.0, h);
-            let entries = [(PanelItemKind::UseAll, "全隊使用"), (PanelItemKind::Drop, "丟棄"), (PanelItemKind::Close, "取消")];
+            let entries =
+                [(PanelItemKind::UseAll, "全隊使用"), (PanelItemKind::Drop, "丟棄"), (PanelItemKind::Close, "取消")];
             for (k, (kind, label)) in entries.into_iter().enumerate() {
                 items.push(PanelItem {
                     kind,

@@ -101,7 +101,12 @@ impl Mission {
 
     /// 對應 `WeaponHolder::selectRequiredWeapon`。依條件找出候選，`use_ranks` 時選等級最高（嚴格大於，同等級取先找到的），
     /// 否則選最後一個候選。有候選時回傳 `true`。
-    pub fn ped_select_required_weapon(&mut self, pid: PedId, criteria: &WeaponSelectCriteria, env: &mut SimEnv<'_>) -> bool {
+    pub fn ped_select_required_weapon(
+        &mut self,
+        pid: PedId,
+        criteria: &WeaponSelectCriteria,
+        env: &mut SimEnv<'_>,
+    ) -> bool {
         let mut found: Vec<WeaponId> = Vec::new();
         let ws = &self.weapons;
         let held = &self.peds[pid.index()].weapons;
@@ -176,14 +181,27 @@ impl Mission {
     }
 
     /// 對應 `selectShootingWeaponWithSameTypeFirst(pLeaderWeapon)`。
-    pub fn ped_select_shooting_weapon_with_same_type_first(&mut self, pid: PedId, leader_weapon: WeaponId, env: &mut SimEnv<'_>) {
-        self.ped_select_required_weapon(pid, &WeaponSelectCriteria::PlayerSelection { wi: leader_weapon, use_ranks: true }, env);
+    pub fn ped_select_shooting_weapon_with_same_type_first(
+        &mut self,
+        pid: PedId,
+        leader_weapon: WeaponId,
+        env: &mut SimEnv<'_>,
+    ) {
+        self.ped_select_required_weapon(
+            pid,
+            &WeaponSelectCriteria::PlayerSelection { wi: leader_weapon, use_ranks: true },
+            env,
+        );
     }
 
     /// 對應 `selectMedikitOrShield(weaponType)`：只接受醫療包與護盾。
     pub fn ped_select_medikit_or_shield(&mut self, pid: PedId, weapon_type: WeaponType, env: &mut SimEnv<'_>) {
         if weapon_type == WeaponType::MediKit || weapon_type == WeaponType::EnergyShield {
-            self.ped_select_required_weapon(pid, &WeaponSelectCriteria::WeaponType { wpn_type: weapon_type, use_ranks: false }, env);
+            self.ped_select_required_weapon(
+                pid,
+                &WeaponSelectCriteria::WeaponType { wpn_type: weapon_type, use_ranks: false },
+                env,
+            );
         }
     }
 
@@ -213,7 +231,12 @@ impl Mission {
         let p = &self.peds[pid.index()];
         let not_police = p.ped_type() != PedType::Police || p.is_persuaded();
         if is_persuadatron {
-            self.ped_handle_behaviour_event(pid, BehaviourEventType::PersuadotronDeactivated, BehaviourEventCtx::None, env);
+            self.ped_handle_behaviour_event(
+                pid,
+                BehaviourEventType::PersuadotronDeactivated,
+                BehaviourEventCtx::None,
+                env,
+            );
         } else if can_shoot && not_police {
             self.ped_fire_shooting_weapon_selected(pid, false, env);
         }
@@ -221,7 +244,13 @@ impl Mission {
     }
 
     /// 對應 `PedInstance::handleWeaponSelected`。
-    pub fn ped_handle_weapon_selected(&mut self, pid: PedId, wi: WeaponId, previous_weapon: Option<WeaponId>, env: &mut SimEnv<'_>) {
+    pub fn ped_handle_weapon_selected(
+        &mut self,
+        pid: PedId,
+        wi: WeaponId,
+        previous_weapon: Option<WeaponId>,
+        env: &mut SimEnv<'_>,
+    ) {
         match self.weapons[wi.index()].get_class().get_type() {
             WeaponType::EnergyShield => {
                 self.ped_add_action_use_energy_shield(pid, wi, env);
@@ -240,7 +269,12 @@ impl Mission {
                 self.ped_add_action_use_medikit(pid, wi, env);
             }
             WeaponType::Persuadatron => {
-                self.ped_handle_behaviour_event(pid, BehaviourEventType::PersuadotronActivated, BehaviourEventCtx::None, env);
+                self.ped_handle_behaviour_event(
+                    pid,
+                    BehaviourEventType::PersuadotronActivated,
+                    BehaviourEventCtx::None,
+                    env,
+                );
             }
             _ => {
                 if self.weapons[wi.index()].can_shoot() {
@@ -297,7 +331,11 @@ mod tests {
 
         let mut env = SimEnv { anim_mgr: &anim, counters: &mut counters };
         m.ped_select_shooting_weapon_with_ammo(pid, &mut env);
-        let best = *ids.iter().filter(|w| m.weapon(**w).can_shoot()).max_by_key(|w| (m.weapon(**w).rank(), std::cmp::Reverse(w.index()))).unwrap();
+        let best = *ids
+            .iter()
+            .filter(|w| m.weapon(**w).can_shoot())
+            .max_by_key(|w| (m.weapon(**w).rank(), std::cmp::Reverse(w.index())))
+            .unwrap();
         assert_eq!(m.ped(pid).selected_weapon(), Some(best));
         assert_eq!(m.events, vec![KernelEvent::ShootingWeaponSelected { ped: pid, is_selected: true }]);
 

@@ -104,11 +104,7 @@ const fn build_crc_table() -> [u16; 256] {
         let mut temp = i as u16;
         let mut j = 0;
         while j < 8 {
-            temp = if temp & 1 != 0 {
-                (temp >> 1) ^ 0xA001
-            } else {
-                temp >> 1
-            };
+            temp = if temp & 1 != 0 { (temp >> 1) ^ 0xA001 } else { temp >> 1 };
             j += 1;
         }
         table[i] = temp;
@@ -277,10 +273,7 @@ struct HuffmanTable {
 
 impl HuffmanTable {
     fn new() -> Self {
-        HuffmanTable {
-            node_count: 0,
-            table: [HuffmanNode::default(); 32],
-        }
+        HuffmanTable { node_count: 0, table: [HuffmanNode::default(); 32] }
     }
 }
 
@@ -321,14 +314,7 @@ struct Reader<'a> {
 
 impl<'a> Reader<'a> {
     fn new(data: &'a [u8], input: usize, input_end: usize) -> Self {
-        Reader {
-            data,
-            input,
-            input_end,
-            bit_buffer: 0,
-            bit_count: 0,
-            broken: false,
-        }
+        Reader { data, input, input_end, bit_buffer: 0, bit_count: 0, broken: false }
     }
 
     /// 讀一個位元組，越界讀成 0。
@@ -429,11 +415,8 @@ impl<'a> Reader<'a> {
         for i in 1..=leaf_max {
             for (j, &length) in leaf_length.iter().enumerate().take(count as usize) {
                 if length == i {
-                    huffman_table.table[node_count] = HuffmanNode {
-                        code: mirror(code_b, i),
-                        code_length: i,
-                        value: j as i32,
-                    };
+                    huffman_table.table[node_count] =
+                        HuffmanNode { code: mirror(code_b, i), code_length: i, value: j as i32 };
                     code_b = code_b.wrapping_add(1);
                     node_count += 1;
                 }
@@ -526,12 +509,7 @@ pub(crate) mod tests {
 
     impl BitWriter {
         fn new() -> Self {
-            BitWriter {
-                out: Vec::new(),
-                cur: 0,
-                nbits: 0,
-                cur_pos: 0,
-            }
+            BitWriter { out: Vec::new(), cur: 0, nbits: 0, cur_pos: 0 }
         }
 
         /// 由低位元先寫入 `n` 個位元。開新字時先在 `out` 預留 2 個位元組，之後的字面值會接在預留的字後面。
@@ -639,16 +617,10 @@ pub(crate) mod tests {
         v.push(("單一字面值", p, e));
         let (p, e) = make_packet(&[&[(b"ab", Some((1, 10))), (b"xyz", None)]]);
         v.push(("重疊回溯（距離 1）", p, e));
-        let (p, e) = make_packet(&[
-            &[(b"hello ", Some((6, 6))), (b"w", None)],
-            &[(b"orld", Some((3, 20))), (b"!", None)],
-        ]);
+        let (p, e) =
+            make_packet(&[&[(b"hello ", Some((6, 6))), (b"w", None)], &[(b"orld", Some((3, 20))), (b"!", None)]]);
         v.push(("兩個區塊", p, e));
-        let (p, e) = make_packet(&[&[
-            (&lit300, Some((100, 200))),
-            (&lit300[..40], Some((340, 33))),
-            (b"", None),
-        ]]);
+        let (p, e) = make_packet(&[&[(&lit300, Some((100, 200))), (&lit300[..40], Some((340, 33))), (b"", None)]]);
         v.push(("長字面值與長回溯", p, e));
         v
     }
@@ -670,39 +642,21 @@ pub(crate) mod tests {
             let mut bad = packed.clone();
             let last = bad.len() - 1;
             bad[last] ^= 0x55;
-            assert_eq!(
-                unpack(&bad, &mut out),
-                Err(RncError::PackedCrcError),
-                "{name}"
-            );
+            assert_eq!(unpack(&bad, &mut out), Err(RncError::PackedCrcError), "{name}");
             // 解壓後 CRC 被改
             let mut bad = packed.clone();
             bad[13] ^= 0xFF;
-            assert_eq!(
-                unpack(&bad, &mut out),
-                Err(RncError::UnpackedCrcError),
-                "{name}"
-            );
+            assert_eq!(unpack(&bad, &mut out), Err(RncError::UnpackedCrcError), "{name}");
             // 截斷
             let cut = &packed[..packed.len() - 1];
-            assert_eq!(
-                unpack(cut, &mut out),
-                Err(RncError::FileSizeMismatch),
-                "{name}"
-            );
+            assert_eq!(unpack(cut, &mut out), Err(RncError::FileSizeMismatch), "{name}");
             // 標頭長度與實際輸出不符：宣稱的解壓後長度多 1，解碼完仍差 1 個位元組
             let mut bad = packed.clone();
             let n = expected.len() as u32 + 1;
             bad[4..8].copy_from_slice(&n.to_be_bytes());
             let mut big = vec![0u8; expected.len() + 1];
             let r = unpack(&bad, &mut big);
-            assert!(
-                matches!(
-                    r,
-                    Err(RncError::HufDecodeError) | Err(RncError::FileSizeMismatch)
-                ),
-                "{name}: {r:?}"
-            );
+            assert!(matches!(r, Err(RncError::HufDecodeError) | Err(RncError::FileSizeMismatch)), "{name}: {r:?}");
         }
     }
 
@@ -717,10 +671,7 @@ pub(crate) mod tests {
         assert_eq!(error_string(-6), "Unknown error");
         assert_eq!(error_string(-100), "Unknown error");
         assert_eq!(error_string(7), "No error");
-        assert_eq!(
-            RncRetCode::PackedCrcError.error_string(),
-            "CRC error in packed data"
-        );
+        assert_eq!(RncRetCode::PackedCrcError.error_string(), "CRC error in packed data");
         assert_eq!(RncError::HufDecodeError.to_string(), "Huffman decode error");
         assert_eq!(RncError::UnpackedCrcError.ret_code() as i32, -5);
     }
@@ -732,14 +683,8 @@ pub(crate) mod tests {
         assert!(!is_rnc_compressed(b"RN"));
         assert!(!is_rnc_compressed(&[]));
         assert_eq!(unpacked_length(b"RNC\x01\x00\x00\x01\x00"), Ok(256));
-        assert_eq!(
-            unpacked_length(b"xxxx\x00\x00\x01\x00"),
-            Err(RncError::FileIsNotRnc)
-        );
-        assert_eq!(
-            unpacked_length(b"RNC\x01\x00"),
-            Err(RncError::FileSizeMismatch)
-        );
+        assert_eq!(unpacked_length(b"xxxx\x00\x00\x01\x00"), Err(RncError::FileIsNotRnc));
+        assert_eq!(unpacked_length(b"RNC\x01\x00"), Err(RncError::FileSizeMismatch));
     }
 
     #[test]
@@ -764,15 +709,9 @@ pub(crate) mod tests {
     fn rejects_malformed_packets() {
         let mut out = [0u8; 16];
         // 非 RNC
-        assert_eq!(
-            unpack(b"not rnc at all......", &mut out),
-            Err(RncError::FileIsNotRnc)
-        );
+        assert_eq!(unpack(b"not rnc at all......", &mut out), Err(RncError::FileIsNotRnc));
         // 標頭不足
-        assert_eq!(
-            unpack(b"RNC\x01\x00\x00\x00\x04", &mut out),
-            Err(RncError::FileSizeMismatch)
-        );
+        assert_eq!(unpack(b"RNC\x01\x00\x00\x00\x04", &mut out), Err(RncError::FileSizeMismatch));
         // 宣稱的封包長度超過實際資料
         let mut p = vec![0u8; 20];
         p[..4].copy_from_slice(b"RNC\x01");
@@ -817,10 +756,7 @@ pub(crate) mod tests {
         let mut raw_files = 0;
         let mut seen = 0;
         let mut skipped = 0;
-        for line in list
-            .lines()
-            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-        {
+        for line in list.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
             let f: Vec<&str> = line.split_whitespace().collect();
             let (name, kind, raw_sha, size, sha) = (f[0], f[1], f[2], f[3], f[4]);
             let size: usize = size.parse().unwrap();
@@ -932,21 +868,12 @@ pub(crate) mod tests {
     #[test]
     fn variants_match_cpp_oracle() {
         let cpp: std::collections::HashMap<&str, &str> =
-            include_str!("../../tests/fixtures/rnc_diff_cpp.txt")
-                .lines()
-                .filter_map(|l| l.split_once('\t'))
-                .collect();
+            include_str!("../../tests/fixtures/rnc_diff_cpp.txt").lines().filter_map(|l| l.split_once('\t')).collect();
         let variants = rnc_variants();
-        assert_eq!(
-            variants.len(),
-            cpp.len(),
-            "變體數量與 C++ 結果不同，種子或取樣方式改了就要重產 fixture"
-        );
+        assert_eq!(variants.len(), cpp.len(), "變體數量與 C++ 結果不同，種子或取樣方式改了就要重產 fixture");
         let (mut compared, mut skipped) = (0, 0);
         for (name, packed) in &variants {
-            let expected = cpp
-                .get(name.as_str())
-                .unwrap_or_else(|| panic!("fixture 缺 {name}"));
+            let expected = cpp.get(name.as_str()).unwrap_or_else(|| panic!("fixture 缺 {name}"));
             if *expected == "ub" {
                 skipped += 1;
                 continue;

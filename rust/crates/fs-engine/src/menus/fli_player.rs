@@ -300,7 +300,11 @@ impl FliPlayer {
                     OP_PACKETCOUNT => packet_count = opcode,
                     OP_UNDEFINED => {}
                     OP_LASTPIXEL => {
-                        Self::put(&mut self.offscreen, current_line as usize * w + (w.wrapping_sub(1)), (opcode & 0xFF) as u8);
+                        Self::put(
+                            &mut self.offscreen,
+                            current_line as usize * w + (w.wrapping_sub(1)),
+                            (opcode & 0xFF) as u8,
+                        );
                     }
                     OP_LINESKIPCOUNT => {
                         current_line = (current_line as i32 + -(opcode as i16 as i32)) as u16;
@@ -356,7 +360,12 @@ impl FliPlayer {
         let mut m = pos + 2;
 
         let color_at = |m: usize| {
-            Color::rgba(fli_color_component(byte_at(data, m)), fli_color_component(byte_at(data, m + 1)), fli_color_component(byte_at(data, m + 2)), 0xFF)
+            Color::rgba(
+                fli_color_component(byte_at(data, m)),
+                fli_color_component(byte_at(data, m + 1)),
+                fli_color_component(byte_at(data, m + 2)),
+                0xFF,
+            )
         };
 
         if read_u16(data, m) == 0 {

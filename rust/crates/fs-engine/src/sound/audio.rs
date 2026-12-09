@@ -72,13 +72,7 @@ pub type AudioRef = Arc<dyn Audio>;
 /// 音訊子系統的抽象，對應 `Audio`。實作：[`crate::sound::mixer::MixerAudio`] 與 [`DefaultAudio`]。
 pub trait Audio: Send + Sync {
     /// 初始化。成功回傳 true。`chunksize` 為 SDL_mixer 的緩衝大小，純 Rust 混音器不使用。
-    fn init(
-        &self,
-        frequency: EFrequency,
-        format: EFormat,
-        channels: EChannel,
-        chunksize: i32,
-    ) -> bool;
+    fn init(&self, frequency: EFrequency, format: EFormat, channels: EChannel, chunksize: i32) -> bool;
 
     /// 初始化成功與否。
     fn is_initialized(&self) -> bool;
@@ -187,12 +181,7 @@ mod tests {
     #[test]
     fn default_audio_is_silent_and_always_initialized() {
         let a = DefaultAudio::new();
-        assert!(a.init(
-            EFrequency::Default,
-            EFormat::Default,
-            EChannel::Default,
-            1024
-        ));
+        assert!(a.init(EFrequency::Default, EFormat::Default, EChannel::Default, 1024));
         assert!(a.is_initialized());
         assert_eq!(a.max_volume(), 0);
         assert_eq!(a.music_volume(), 0);

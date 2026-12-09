@@ -100,7 +100,8 @@ impl Menu<GameState> for LoadSaveMenu {
 
     fn handle_action(&mut self, ctx: &mut MenuCtx<'_, GameState>, action: &ActionDesc) {
         if action.id == self.load_but_id {
-            if self.edit_name_id != -1 && ctx.game.ctrl.load_game_from_file(ctx.app, &ctx.res.logos, self.edit_name_id) {
+            if self.edit_name_id != -1 && ctx.game.ctrl.load_game_from_file(ctx.app, &ctx.res.logos, self.edit_name_id)
+            {
                 self.edit_name_id = -1;
                 ctx.goto_menu(MENU_ID_MAIN);
             }

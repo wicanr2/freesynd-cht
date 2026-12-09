@@ -91,33 +91,24 @@ impl GameTime {
         // 不足一小時的毫秒留到下次
         self.time_elapsed %= self.hour_duration_in_ms;
 
-        self.current_hour = self
-            .current_hour
-            .wrapping_add(hours_in_elapsed % hour_in_day);
+        self.current_hour = self.current_hour.wrapping_add(hours_in_elapsed % hour_in_day);
         if self.current_hour >= hour_in_day {
             self.current_hour -= hour_in_day;
             self.current_day = self.current_day.wrapping_add(1);
         }
-        self.current_day = self
-            .current_day
-            .wrapping_add(days_in_elapsed % days_in_year);
+        self.current_day = self.current_day.wrapping_add(days_in_elapsed % days_in_year);
         if self.current_day >= days_in_year {
             self.current_day = 1;
             self.current_year = self.current_year.wrapping_add(1);
         }
-        self.current_year = self
-            .current_year
-            .wrapping_add(days_in_elapsed / days_in_year);
+        self.current_year = self.current_year.wrapping_add(days_in_elapsed / days_in_year);
 
         hours_in_elapsed
     }
 
     /// 時間字串，格式 `HH:日:年NC`，小時補零到兩位。
     pub fn get_time_as_str(&self) -> String {
-        format!(
-            "{:02}:{}:{}NC",
-            self.current_hour, self.current_day, self.current_year
-        )
+        format!("{:02}:{}:{}NC", self.current_hour, self.current_day, self.current_year)
     }
 
     /// 把一小時改成 1000 毫秒。
@@ -142,9 +133,7 @@ impl GameTime {
             nb_days = nb_days.wrapping_add(days_in_year.wrapping_sub(previous_time.current_day));
             // 再加後面幾年的天數
             nb_days = nb_days.wrapping_add(diff_in_years.wrapping_mul(self.current_day));
-        } else if self.current_year == previous_time.current_year
-            && self.current_day > previous_time.current_day
-        {
+        } else if self.current_year == previous_time.current_year && self.current_day > previous_time.current_day {
             nb_days = self.current_day - previous_time.current_day;
         }
 
@@ -161,10 +150,7 @@ mod tests {
     #[test]
     fn initial_values_and_string() {
         let t = GameTime::new();
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (0, 1, 85)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (0, 1, 85));
         assert_eq!(t.get_time_as_str(), "00:1:85NC");
     }
 
@@ -174,28 +160,16 @@ mod tests {
         assert_eq!(t.update_time(2000), 0);
 
         assert_eq!(t.update_time(3500), 1); // 剩 1500
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (1, 1, 85)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (1, 1, 85));
 
         assert_eq!(t.update_time(2500), 1); // 剩 0
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (2, 1, 85)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (2, 1, 85));
 
         assert_eq!(t.update_time(87000), 21); // 剩 3000
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (23, 1, 85)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (23, 1, 85));
 
         assert_eq!(t.update_time(1500), 1); // 剩 500
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (0, 2, 85)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (0, 2, 85));
         assert_eq!(t.get_time_as_str(), "00:2:85NC");
     }
 
@@ -204,16 +178,10 @@ mod tests {
         let mut t = GameTime::new();
         t.cheat_accelerate_time();
         assert_eq!(t.update_time(8_808_000), 8808);
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (0, 3, 86)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (0, 3, 86));
 
         t.reset();
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (0, 1, 85)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (0, 1, 85));
     }
 
     #[test]
@@ -222,10 +190,7 @@ mod tests {
         let mut t = GameTime::new();
         t.set_time(85, 364, 23);
         assert_eq!(t.update_time(4000), 1);
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (0, 1, 86)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (0, 1, 86));
     }
 
     #[test]
@@ -242,15 +207,9 @@ mod tests {
         t.set_time(90, 366, 3);
         assert_eq!(t, GameTime::new());
         t.set_time(90, 365, 3);
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (3, 365, 90)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (3, 365, 90));
         t.set_time(91, 0, 0);
-        assert_eq!(
-            (t.current_hour(), t.current_day(), t.current_year()),
-            (0, 0, 91)
-        );
+        assert_eq!((t.current_hour(), t.current_day(), t.current_year()), (0, 0, 91));
     }
 
     #[test]
@@ -302,11 +261,7 @@ mod tests {
         let mut b = GameTime::new();
         a.set_time(1, 10, 5);
         b.set_time(2, 5, 3);
-        out.push_str(&format!(
-            "diff {} {}\n",
-            b.diff_in_days(&a),
-            a.diff_in_days(&b)
-        ));
+        out.push_str(&format!("diff {} {}\n", b.diff_in_days(&a), a.diff_in_days(&b)));
         for _ in 0..30 {
             let v = lcg(&mut st) % 5_000_000;
             let (d, h) = t.get_day_hour_from_period(v);

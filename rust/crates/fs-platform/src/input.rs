@@ -48,8 +48,8 @@ fn modifier_bit(k: PhysicalKey) -> Option<i32> {
 fn physical_letter(k: PhysicalKey) -> Option<usize> {
     use PKey::*;
     const L: [PKey; 26] = [
-        KeyA, KeyB, KeyC, KeyD, KeyE, KeyF, KeyG, KeyH, KeyI, KeyJ, KeyK, KeyL, KeyM, KeyN, KeyO, KeyP, KeyQ, KeyR, KeyS,
-        KeyT, KeyU, KeyV, KeyW, KeyX, KeyY, KeyZ,
+        KeyA, KeyB, KeyC, KeyD, KeyE, KeyF, KeyG, KeyH, KeyI, KeyJ, KeyK, KeyL, KeyM, KeyN, KeyO, KeyP, KeyQ, KeyR,
+        KeyS, KeyT, KeyU, KeyV, KeyW, KeyX, KeyY, KeyZ,
     ];
     match k {
         PhysicalKey::Code(c) => L.iter().position(|&x| x == c),

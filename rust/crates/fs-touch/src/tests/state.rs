@@ -497,7 +497,8 @@ fn mode_panel_enter_exit_and_routing() {
     assert_eq!(r.t.mode(), OverlayMode::Normal);
     // 關閉鈕。
     r.tap_widget(9, WidgetKind::Ipa);
-    let close = r.t.overlay().panel.as_ref().unwrap().items.iter().find(|i| i.kind == PanelItemKind::Close).unwrap().rect;
+    let close =
+        r.t.overlay().panel.as_ref().unwrap().items.iter().find(|i| i.kind == PanelItemKind::Close).unwrap().rect;
     assert_eq!(r.tap_px(1, close.center()), vec![mods(KeyMods::NONE)]);
     assert_eq!(r.t.mode(), OverlayMode::Normal);
     // 面板內但不在項目上：不關。
@@ -547,7 +548,8 @@ fn mode_system_menu_enter_exit_and_routing() {
 #[test]
 fn mode_text_prompt_enter_exit_and_routing() {
     let mut s = menu_snap(ScreenId::LoadSave);
-    s.text_capture = Some(crate::snapshot::TextCapture { text: "A".into(), max_chars: 31, title: "存檔名稱".into() });
+    s.text_capture =
+        Some(crate::snapshot::TextCapture { text: "A".into(), max_chars: 31, title: "存檔名稱".into() });
     s.zones = vec![zone(1, Rect::new(200, 100, 200, 20), ZoneKind::List { pitch: 20, rows: 1 }, ZoneFlags::NONE)];
     let mut r = Rig::phone(s);
     // 按住畫布時開對話框：強制歸零，那根手指不再點擊。

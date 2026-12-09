@@ -96,7 +96,13 @@ impl AnimationPlayer {
     }
 
     /// 由參數組出動畫並登記，回傳它在清單中的位置。
-    pub fn add_animation_with(&mut self, frames_animation: u16, mode: AnimationMode, frame_per_sec: u8, max_play_time: u32) -> u16 {
+    pub fn add_animation_with(
+        &mut self,
+        frames_animation: u16,
+        mode: AnimationMode,
+        frame_per_sec: u8,
+        max_play_time: u32,
+    ) -> u16 {
         self.add_animation(MapObjectAnimation { frames_animation, frame_per_sec, mode, max_play_time })
     }
 
@@ -107,7 +113,13 @@ impl AnimationPlayer {
 
     /// 播放已登記的動畫，從 `start_frame` 開始。`new_max_play_time` 非 0 時蓋過動畫預設的 `max_play_time`。
     /// 找到該編號的動畫時回傳 `true`；否則重設播放器並回傳 `false`。
-    pub fn play(&mut self, anim_mgr: &AnimationManager, map_object_animation_id: u16, start_frame: u8, new_max_play_time: u32) -> bool {
+    pub fn play(
+        &mut self,
+        anim_mgr: &AnimationManager,
+        map_object_animation_id: u16,
+        start_frame: u8,
+        new_max_play_time: u32,
+    ) -> bool {
         self.play_with(anim_mgr, map_object_animation_id, start_frame, new_max_play_time, |_, _| {})
     }
 
@@ -155,7 +167,8 @@ impl AnimationPlayer {
     /// 更新動畫。`elapsed` 是距上次執行經過的毫秒數。目前動畫播完時回傳 `true`。
     pub fn handle_tick(&mut self, elapsed: u32) -> bool {
         if self.is_playing {
-            let max_time_reached = if self.current_animation.max_play_time != 0 { self.spent_time.update(elapsed) } else { false };
+            let max_time_reached =
+                if self.current_animation.max_play_time != 0 { self.spent_time.update(elapsed) } else { false };
             if self.current_animation.frame_per_sec == 0 {
                 log::error!(target: "AnimationPlayer", "framePerSec is 0 while an animation is playing");
                 return false;
@@ -219,7 +232,12 @@ impl AnimationPlayer {
 
     /// 在 `screen_pos` 畫目前動畫的目前影格。`anim_offset` 加在目前動畫編號上，得到要畫的動畫。
     pub fn draw(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, screen_pos: &Point2D, anim_offset: u16) {
-        anim_mgr.draw_frame(canvas, self.current_animation.frames_animation.wrapping_add(anim_offset), self.frame as i32, screen_pos);
+        anim_mgr.draw_frame(
+            canvas,
+            self.current_animation.frames_animation.wrapping_add(anim_offset),
+            self.frame as i32,
+            screen_pos,
+        );
     }
 
     /// 保留目前載入的動畫，但回到第一個影格並停止播放。
@@ -269,8 +287,18 @@ mod tests {
                 // 播放 1500ms
                 max_play_time: 1500,
             });
-            let animation3 = player.add_animation(MapObjectAnimation { frames_animation: 3, frame_per_sec: 5, mode: AnimationMode::Loop, max_play_time: 0 });
-            let animation4 = player.add_animation(MapObjectAnimation { frames_animation: 2, frame_per_sec: 5, mode: AnimationMode::Loop, max_play_time: 500 });
+            let animation3 = player.add_animation(MapObjectAnimation {
+                frames_animation: 3,
+                frame_per_sec: 5,
+                mode: AnimationMode::Loop,
+                max_play_time: 0,
+            });
+            let animation4 = player.add_animation(MapObjectAnimation {
+                frames_animation: 2,
+                frame_per_sec: 5,
+                mode: AnimationMode::Loop,
+                max_play_time: 500,
+            });
             Fixture { player, mgr, animation1, animation2, animation3, animation4 }
         }
 

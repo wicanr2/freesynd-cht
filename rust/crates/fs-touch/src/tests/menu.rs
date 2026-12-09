@@ -111,7 +111,10 @@ fn r9_5_03_release_clicks_at_last_move() {
     r.at(105);
     assert!(r.mv(1, (260, 110)).is_empty());
     r.at(108);
-    assert_eq!(r.up(1, (260, 110)), cat(vec![vec![mv(260, 110, 0)], vec![md(MouseButton::Left, 260, 110), mu(MouseButton::Left, 260, 110)]]));
+    assert_eq!(
+        r.up(1, (260, 110)),
+        cat(vec![vec![mv(260, 110, 0)], vec![md(MouseButton::Left, 260, 110), mu(MouseButton::Left, 260, 110)]])
+    );
 }
 
 fn select_snap() -> TouchSnapshot {
@@ -145,7 +148,10 @@ fn r9_5_04_long_press_right_click() {
     assert_eq!(r.move_px(1, offset(p0, r.dp(12.0), 0.0)), vec![mv(53, 100, 0)]);
     r.at(1500);
     assert!(r.tick().is_empty());
-    assert_eq!(r.up_px(1, offset(p0, r.dp(12.0), 0.0)), vec![md(MouseButton::Left, 53, 100), mu(MouseButton::Left, 53, 100)]);
+    assert_eq!(
+        r.up_px(1, offset(p0, r.dp(12.0), 0.0)),
+        vec![md(MouseButton::Left, 53, 100), mu(MouseButton::Left, 53, 100)]
+    );
 }
 
 /// 第 5 列，長按後拖曳（`RIGHT_DRAG`）：成立時右鍵按下；移動送 `Move(p)` 不做容錯；放開送右鍵放開。
@@ -183,7 +189,10 @@ fn r9_5_06_list_fine_select() {
     let m = r.t.overlay().magnifier.expect("放大鏡");
     assert_eq!(m.src, Rect::new(420, 270, 180, 14));
     r.at(80);
-    assert_eq!(r.up_px(1, offset(p0, 0.0, 1000.0)), vec![md(MouseButton::Left, 500, 283), mu(MouseButton::Left, 500, 283)]);
+    assert_eq!(
+        r.up_px(1, offset(p0, 0.0, 1000.0)),
+        vec![md(MouseButton::Left, 500, 283), mu(MouseButton::Left, 500, 283)]
+    );
     assert!(r.t.overlay().magnifier.is_none());
 }
 
@@ -220,7 +229,8 @@ fn r9_5_06_list_wide_pitch_is_normal() {
 #[test]
 fn r9_5_07_shortcut_hotkey() {
     let mut s = menu_snap(ScreenId::Main);
-    s.hotkeys = vec![hotkey(KeyCode::F1, "公司設定", ZoneFlags::NONE), hotkey(KeyCode::F2, "開始任務", ZoneFlags::NONE)];
+    s.hotkeys =
+        vec![hotkey(KeyCode::F1, "公司設定", ZoneFlags::NONE), hotkey(KeyCode::F2, "開始任務", ZoneFlags::NONE)];
     let mut r = Rig::phone(s);
     assert_eq!(r.t.overlay().widget(WidgetKind::Shortcut(0)).unwrap().label, "公司設定");
     assert_eq!(r.tap_widget(1, WidgetKind::Shortcut(1)), key(KeyCode::F2));
@@ -360,7 +370,10 @@ fn r9_5_11_brief_swipe_pages() {
     r.at(2020);
     assert_eq!(r.move_px(1, offset(p0, r.dp(47.0), 0.0)), vec![mv(352, 150, 0)]);
     r.at(2040);
-    assert_eq!(r.up_px(1, offset(p0, r.dp(47.0), 0.0)), vec![md(MouseButton::Left, 352, 150), mu(MouseButton::Left, 352, 150)]);
+    assert_eq!(
+        r.up_px(1, offset(p0, r.dp(47.0), 0.0)),
+        vec![md(MouseButton::Left, 352, 150), mu(MouseButton::Left, 352, 150)]
+    );
 }
 
 /// 第 12 列，Android 返回：`screen != Gameplay` 送 `Key(Escape)`。返回鈕相同。
@@ -418,7 +431,12 @@ fn r9_5_14_text_result_replaces_field() {
     // 公司設定的命名子面板進入時自動開對話框。
     assert_eq!(
         r.requests(),
-        vec![PlatformRequest::PromptText { request_id: 1, title: "公司名稱".into(), initial: "ABC".into(), max_chars: 16 }]
+        vec![PlatformRequest::PromptText {
+            request_id: 1,
+            title: "公司名稱".into(),
+            initial: "ABC".into(),
+            max_chars: 16
+        }]
     );
     assert_eq!(r.t.mode(), OverlayMode::TextPrompt);
     let expect = cat(vec![
@@ -434,7 +452,10 @@ fn r9_5_14_text_result_replaces_field() {
     // 取消：不送。
     assert!(r.text(None).is_empty());
     // 空字串：清空欄位。
-    assert_eq!(r.text(Some("")), cat(vec![key(KeyCode::End), key(KeyCode::Backspace), key(KeyCode::Backspace), key(KeyCode::Backspace)]));
+    assert_eq!(
+        r.text(Some("")),
+        cat(vec![key(KeyCode::End), key(KeyCode::Backspace), key(KeyCode::Backspace), key(KeyCode::Backspace)])
+    );
     // 控制字元略過。
     assert_eq!(r.text(Some("A\nB")).iter().filter(|e| matches!(e, EngineInput::Text { .. })).count(), 2);
 }
@@ -477,7 +498,9 @@ fn text_focus_hides_letter_hotkeys_and_shows_input() {
     assert!(r.has_widget(WidgetKind::Input));
     let input = r.widget(WidgetKind::Input);
     assert_eq!(r.tap_px(1, input), vec![mods(KeyMods::NONE)]);
-    assert!(matches!(&r.requests()[..], [PlatformRequest::PromptText { initial, max_chars: 31, .. }] if initial == "存檔一"));
+    assert!(
+        matches!(&r.requests()[..], [PlatformRequest::PromptText { initial, max_chars: 31, .. }] if initial == "存檔一")
+    );
     assert_eq!(r.t.mode(), OverlayMode::TextPrompt);
     assert!(r.down(2, (250, 110)).is_empty());
     assert!(r.up(2, (250, 110)).is_empty());

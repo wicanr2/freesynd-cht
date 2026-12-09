@@ -21,8 +21,8 @@ use fs_engine::gfx::animation_loader::{AnimationLoader, OriginalFilesAnimationLo
 use fs_engine::gfx::animation_manager::AnimationManager;
 use fs_engine::menus::audio::{MusicSongId, music_song_from_id};
 use fs_engine::menus::{MenuAudio, MenuResources};
-use fs_engine::sound::{Audio, AudioRef, EChannel, EFormat, EFrequency, MixerAudio, MusicManager, SoundManager};
 use fs_engine::sound::SharedAudio;
+use fs_engine::sound::{Audio, AudioRef, EChannel, EFormat, EFrequency, MixerAudio, MusicManager, SoundManager};
 use fs_utils::io::file::FilePaths;
 use fs_utils::misc::rng::GameRng;
 
@@ -68,8 +68,18 @@ impl GameCliParam {
 impl CliExtension for GameCliParam {
     fn options(&self) -> Vec<CliOptionSpec> {
         vec![
-            CliOptionSpec { short: Some('m'), long: "mission", value_name: Some("<id>"), help: "Jump directly to the specified mission." },
-            CliOptionSpec { short: Some('c'), long: "cheat", value_name: Some("<codes>"), help: "Set the list of cheatcodes separated by colon." },
+            CliOptionSpec {
+                short: Some('m'),
+                long: "mission",
+                value_name: Some("<id>"),
+                help: "Jump directly to the specified mission.",
+            },
+            CliOptionSpec {
+                short: Some('c'),
+                long: "cheat",
+                value_name: Some("<codes>"),
+                help: "Set the list of cheatcodes separated by colon.",
+            },
         ]
     }
 
@@ -211,7 +221,12 @@ impl AppHooks for GameState {
     }
 
     /// 對應 `BaseApp::initialize` 中載入動畫、檢查、初始化音效與音樂四步。
-    fn initialize_engine(&mut self, app: &mut AppContext, disable_sound: bool, load_intro: bool) -> Result<(), InitializationFailed> {
+    fn initialize_engine(
+        &mut self,
+        app: &mut AppContext,
+        disable_sound: bool,
+        load_intro: bool,
+    ) -> Result<(), InitializationFailed> {
         self.paths = app.paths.clone();
         OriginalFilesAnimationLoader.load_animations(&app.paths, &mut self.anim)?;
         self.anim.check_load_is_ok(&app.paths)?;

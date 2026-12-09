@@ -132,45 +132,28 @@ pub const SPE_AUTOMATIC: u32 = 0x1000;
 
 pub const WSPT_NONE: u32 = 0;
 pub const WSPT_PERSUADATRON: u32 = 0;
-pub const WSPT_PISTOL: u32 =
-    SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT;
-pub const WSPT_GAUSS_GUN: u32 = SPE_POINT_TO_POINT
-    | SPE_TARGET_REACH_NEED_TIME
-    | SPE_USES_AMMO
-    | SPE_RANGE_DAMAGE_ON_REACH
-    | SPE_CAN_SHOOT;
-pub const WSPT_SHOTGUN: u32 =
-    SPE_POINT_TO_MANY_POINTS | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT;
-pub const WSPT_UZI: u32 =
-    SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT | SPE_AUTOMATIC;
-pub const WSPT_MINIGUN: u32 = SPE_POINT_TO_MANY_POINTS
-    | SPE_TARGET_REACH_INSTANT
-    | SPE_USES_AMMO
-    | SPE_CAN_SHOOT
-    | SPE_AUTOMATIC;
-pub const WSPT_LASER: u32 = SPE_POINT_TO_POINT
-    | SPE_TARGET_REACH_INSTANT
-    | SPE_RANGE_DAMAGE_ON_REACH
-    | SPE_USES_AMMO
-    | SPE_CAN_SHOOT;
+pub const WSPT_PISTOL: u32 = SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT;
+pub const WSPT_GAUSS_GUN: u32 =
+    SPE_POINT_TO_POINT | SPE_TARGET_REACH_NEED_TIME | SPE_USES_AMMO | SPE_RANGE_DAMAGE_ON_REACH | SPE_CAN_SHOOT;
+pub const WSPT_SHOTGUN: u32 = SPE_POINT_TO_MANY_POINTS | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT;
+pub const WSPT_UZI: u32 = SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT | SPE_AUTOMATIC;
+pub const WSPT_MINIGUN: u32 =
+    SPE_POINT_TO_MANY_POINTS | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT | SPE_AUTOMATIC;
+pub const WSPT_LASER: u32 =
+    SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_RANGE_DAMAGE_ON_REACH | SPE_USES_AMMO | SPE_CAN_SHOOT;
 pub const WSPT_FLAMER: u32 =
     SPE_POINT_TO_POINT | SPE_TARGET_REACH_NEED_TIME | SPE_USES_AMMO | SPE_CAN_SHOOT | SPE_AUTOMATIC;
-pub const WSPT_LONG_RANGE: u32 =
-    SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT;
+pub const WSPT_LONG_RANGE: u32 = SPE_POINT_TO_POINT | SPE_TARGET_REACH_INSTANT | SPE_USES_AMMO | SPE_CAN_SHOOT;
 pub const WSPT_SCANNER: u32 = SPE_OWNER | SPE_CHANGE_ATTRIBUTE;
 pub const WSPT_MEDIKIT: u32 = SPE_OWNER | SPE_USES_AMMO;
-pub const WSPT_TIME_BOMB: u32 = SPE_SHOOTS_WHILE_NO_TARGET
-    | SPE_TARGET_REACH_INSTANT
-    | SPE_RANGE_DAMAGE_ON_REACH
-    | SPE_SELF_DESTRUCTION;
+pub const WSPT_TIME_BOMB: u32 =
+    SPE_SHOOTS_WHILE_NO_TARGET | SPE_TARGET_REACH_INSTANT | SPE_RANGE_DAMAGE_ON_REACH | SPE_SELF_DESTRUCTION;
 pub const WSPT_ACCESS_CARD: u32 = SPE_OWNER | SPE_CHANGE_ATTRIBUTE;
 pub const WSPT_ENERGY_SHIELD: u32 = SPE_OWNER | SPE_CHANGE_ATTRIBUTE | SPE_USES_AMMO;
 
 /// 對應 `Weapon::SearchTargetMask::stm_AllObjects`：行人、車輛、靜態物件、武器的 nature 聯集。
-pub const STM_ALL_OBJECTS: i32 = ObjectNature::Ped as i32
-    | ObjectNature::Vehicle as i32
-    | ObjectNature::Static as i32
-    | ObjectNature::Weapon as i32;
+pub const STM_ALL_OBJECTS: i32 =
+    ObjectNature::Ped as i32 | ObjectNature::Vehicle as i32 | ObjectNature::Static as i32 | ObjectNature::Weapon as i32;
 
 /// 讀取 `weapons.dat` 失敗。C++ 在 `initFromConfig` 捕捉例外後記錄錯誤，其餘欄位維持未初始化。
 #[derive(Debug, Error)]
@@ -237,57 +220,24 @@ fn type_traits(w_type: WeaponType) -> TypeTraits {
     use SfxType as F;
     use WeaponAnimIndex as A;
 
-    let t = |idx,
-             sample,
-             dmg_type,
-             shot_property,
-             ground_hit,
-             object_hit,
-             trace_anim,
-             rd_anim: SfxType| TypeTraits {
+    let t = |idx, sample, dmg_type, shot_property, ground_hit, object_hit, trace_anim, rd_anim: SfxType| TypeTraits {
         idx,
         sample,
         dmg_type,
         shot_property,
-        impact_anims: ImpactAnims {
-            ground_hit,
-            object_hit,
-            trace_anim,
-            rd_anim: rd_anim as i32,
-        },
+        impact_anims: ImpactAnims { ground_hit, object_hit, trace_anim, rd_anim: rd_anim as i32 },
     };
 
     match w_type {
-        WeaponType::Pistol => t(
-            A::PistolAnim,
-            S::Pistol,
-            D::Bullet,
-            WSPT_PISTOL,
-            F::BulletHit,
-            F::BulletHit,
-            F::Unknown,
-            F::Unknown,
-        ),
-        WeaponType::Minigun => t(
-            A::MinigunAnim,
-            S::Minigun,
-            D::Bullet,
-            WSPT_MINIGUN,
-            F::BulletHit,
-            F::BulletHit,
-            F::Unknown,
-            F::Unknown,
-        ),
-        WeaponType::Flamer => t(
-            A::FlamerAnim,
-            S::Flame,
-            D::Burn,
-            WSPT_FLAMER,
-            F::FlamerFire,
-            F::FlamerFire,
-            F::FlamerFire,
-            F::Unknown,
-        ),
+        WeaponType::Pistol => {
+            t(A::PistolAnim, S::Pistol, D::Bullet, WSPT_PISTOL, F::BulletHit, F::BulletHit, F::Unknown, F::Unknown)
+        }
+        WeaponType::Minigun => {
+            t(A::MinigunAnim, S::Minigun, D::Bullet, WSPT_MINIGUN, F::BulletHit, F::BulletHit, F::Unknown, F::Unknown)
+        }
+        WeaponType::Flamer => {
+            t(A::FlamerAnim, S::Flame, D::Burn, WSPT_FLAMER, F::FlamerFire, F::FlamerFire, F::FlamerFire, F::Unknown)
+        }
         WeaponType::LongRange => t(
             A::LongRangeAnim,
             S::Longrange,
@@ -308,26 +258,12 @@ fn type_traits(w_type: WeaponType) -> TypeTraits {
             F::Unknown,
             F::Unknown,
         ),
-        WeaponType::Uzi => t(
-            A::UziAnim,
-            S::Uzi,
-            D::Bullet,
-            WSPT_UZI,
-            F::BulletHit,
-            F::BulletHit,
-            F::Unknown,
-            F::Unknown,
-        ),
-        WeaponType::Laser => t(
-            A::LaserAnim,
-            S::Laser,
-            D::Laser,
-            WSPT_LASER,
-            F::FireLongSmoke,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-        ),
+        WeaponType::Uzi => {
+            t(A::UziAnim, S::Uzi, D::Bullet, WSPT_UZI, F::BulletHit, F::BulletHit, F::Unknown, F::Unknown)
+        }
+        WeaponType::Laser => {
+            t(A::LaserAnim, S::Laser, D::Laser, WSPT_LASER, F::FireLongSmoke, F::Unknown, F::Unknown, F::Unknown)
+        }
         WeaponType::GaussGun => t(
             A::GaussAnim,
             S::Gaussgun,
@@ -338,46 +274,18 @@ fn type_traits(w_type: WeaponType) -> TypeTraits {
             F::Smoke,
             F::LargeFire,
         ),
-        WeaponType::Shotgun => t(
-            A::ShotgunAnim,
-            S::Shotgun,
-            D::Bullet,
-            WSPT_SHOTGUN,
-            F::BulletHit,
-            F::BulletHit,
-            F::Unknown,
-            F::Unknown,
-        ),
-        WeaponType::MediKit => t(
-            A::UnarmedAnim,
-            S::NoSound,
-            D::None,
-            WSPT_MEDIKIT,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-        ),
-        WeaponType::Scanner => t(
-            A::UnarmedAnim,
-            S::NoSound,
-            D::None,
-            WSPT_SCANNER,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-        ),
-        WeaponType::AccessCard => t(
-            A::UnarmedAnim,
-            S::NoSound,
-            D::None,
-            WSPT_ACCESS_CARD,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-        ),
+        WeaponType::Shotgun => {
+            t(A::ShotgunAnim, S::Shotgun, D::Bullet, WSPT_SHOTGUN, F::BulletHit, F::BulletHit, F::Unknown, F::Unknown)
+        }
+        WeaponType::MediKit => {
+            t(A::UnarmedAnim, S::NoSound, D::None, WSPT_MEDIKIT, F::Unknown, F::Unknown, F::Unknown, F::Unknown)
+        }
+        WeaponType::Scanner => {
+            t(A::UnarmedAnim, S::NoSound, D::None, WSPT_SCANNER, F::Unknown, F::Unknown, F::Unknown, F::Unknown)
+        }
+        WeaponType::AccessCard => {
+            t(A::UnarmedAnim, S::NoSound, D::None, WSPT_ACCESS_CARD, F::Unknown, F::Unknown, F::Unknown, F::Unknown)
+        }
         WeaponType::TimeBomb => t(
             A::UnarmedAnim,
             S::Explosion,
@@ -399,16 +307,9 @@ fn type_traits(w_type: WeaponType) -> TypeTraits {
             F::Unknown,
         ),
         // C++ 的 default 分支只印除錯訊息，欄位未初始化；Rust 取零值。
-        WeaponType::Unknown => t(
-            A::UnarmedAnim,
-            S::NoSound,
-            D::None,
-            WSPT_NONE,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-            F::Unknown,
-        ),
+        WeaponType::Unknown => {
+            t(A::UnarmedAnim, S::NoSound, D::None, WSPT_NONE, F::Unknown, F::Unknown, F::Unknown, F::Unknown)
+        }
     }
 }
 
@@ -417,32 +318,18 @@ impl Weapon {
     ///
     /// 必要的鍵（`name`、`icon.small`、`icon.big`、`cost`、`range`、`anim`、`weight`）缺少時回傳 [`WeaponError`]。
     /// C++ 在這個情況記錄錯誤後繼續，剩餘欄位未初始化；`WeaponManager` 對應 C++ `loadWeapon` 回 NULL 的行為。
-    pub fn new(
-        w_type: WeaponType,
-        conf: &ConfigFile,
-        ctx: &AppContext,
-    ) -> Result<Weapon, WeaponError> {
+    pub fn new(w_type: WeaponType, conf: &ConfigFile, ctx: &AppContext) -> Result<Weapon, WeaponError> {
         let tr = type_traits(w_type);
         let type_as_int = w_type as i32;
         let key = |suffix: &str| format!("weapon.{}.{}", type_as_int, suffix);
         let required = |suffix: &str| -> Result<String, WeaponError> {
             let k = key(suffix);
-            if conf.key_exists(&k) {
-                Ok(k)
-            } else {
-                Err(WeaponError::MissingKey {
-                    weapon_type: type_as_int,
-                    key: k,
-                })
-            }
+            if conf.key_exists(&k) { Ok(k) } else { Err(WeaponError::MissingKey { weapon_type: type_as_int, key: k }) }
         };
         // 必要的鍵：先確認存在，再讀值（讀值本身不會失敗）
-        let req_str = |suffix: &str| -> Result<String, WeaponError> {
-            Ok(conf.read_or(&required(suffix)?, String::new()))
-        };
-        let req_i32 = |suffix: &str| -> Result<i32, WeaponError> {
-            Ok(conf.read_or(&required(suffix)?, 0i32))
-        };
+        let req_str =
+            |suffix: &str| -> Result<String, WeaponError> { Ok(conf.read_or(&required(suffix)?, String::new())) };
+        let req_i32 = |suffix: &str| -> Result<i32, WeaponError> { Ok(conf.read_or(&required(suffix)?, 0i32)) };
 
         // 讀取順序與 C++ 相同，缺少必要鍵時回報的就是 C++ 記錄的那一個
         let name = ctx.get_message(&req_str("name")?);
@@ -590,11 +477,7 @@ impl Weapon {
 
     /// 選擇器圖示：小圖示 28（能量護盾）對應 1618，其餘為 `小圖示 - 14 + 1602`。
     pub fn selector(&self) -> i32 {
-        if self.small_icon == 28 {
-            1618
-        } else {
-            self.small_icon - 14 + 1602
-        }
+        if self.small_icon == 28 { 1618 } else { self.small_icon - 14 + 1602 }
     }
 
     pub fn index(&self) -> WeaponAnimIndex {
@@ -693,21 +576,13 @@ impl ShootableMapObject for WeaponInstance {
 impl WeaponInstance {
     /// 對應 `WeaponInstance::createInstance(pWeaponClass, remainingAmmo = -1)`：取下一個 `obj_id`。
     /// `remaining_ammo` 為 -1 時裝滿。
-    pub fn create_instance(
-        class: &Arc<Weapon>,
-        remaining_ammo: i32,
-        counters: &mut IdCounters,
-    ) -> WeaponInstance {
+    pub fn create_instance(class: &Arc<Weapon>, remaining_ammo: i32, counters: &mut IdCounters) -> WeaponInstance {
         WeaponInstance::new(Arc::clone(class), counters.next_weapon_id(), remaining_ammo)
     }
 
     /// 對應 `WeaponInstance(w, id, pMap, remainingAmmo = -1)`。
     pub fn new(class: Arc<Weapon>, obj_id: u16, remaining_ammo: i32) -> WeaponInstance {
-        let ammo_remaining = if remaining_ammo == -1 {
-            class.ammo_capacity()
-        } else {
-            remaining_ammo
-        };
+        let ammo_remaining = if remaining_ammo == -1 { class.ammo_capacity() } else { remaining_ammo };
         // `Timer` 的最大值是 uint32_t；reloadTime() 是 int，C++ 隱含轉換
         let bomb_sound_timer = Timer::new(class.reload_time() as u32);
         let bomb_explosion_timer = Timer::new(class.time_for_shot());
@@ -716,7 +591,8 @@ impl WeaponInstance {
             base.set_size(32, 32, 32);
         }
         // C++ 的 addAnimation 參數是 uint16_t，int 隱含截斷
-        let on_ground_anim = base.anim.add_animation_with(class.on_ground_animation_id() as u16, AnimationMode::Loop, 8, 0);
+        let on_ground_anim =
+            base.anim.add_animation_with(class.on_ground_animation_id() as u16, AnimationMode::Loop, 8, 0);
         WeaponInstance {
             obj_id,
             base,
@@ -1040,10 +916,7 @@ mod tests {
     fn loads_all_fourteen_weapons_with_expected_fields() {
         let ctx = test_ctx_en();
         let conf = weapons_conf();
-        let weapons: Vec<Weapon> = ALL
-            .iter()
-            .map(|&t| Weapon::new(t, &conf, &ctx).unwrap())
-            .collect();
+        let weapons: Vec<Weapon> = ALL.iter().map(|&t| Weapon::new(t, &conf, &ctx).unwrap()).collect();
         assert_eq!(weapons.len(), 14);
 
         let pistol = &weapons[1];
@@ -1071,21 +944,13 @@ mod tests {
         // 能量護盾的選擇器是特例
         assert_eq!(weapons[9].selector(), 1618);
         // 自動武器
-        assert!(
-            weapons[3].is_automatic() && weapons[6].is_automatic() && weapons[7].is_automatic()
-        );
+        assert!(weapons[3].is_automatic() && weapons[6].is_automatic() && weapons[7].is_automatic());
         // 補彈費用：（容量 - 剩餘）乘單價
         let shotgun = &weapons[2];
-        assert_eq!(
-            shotgun.calculate_reloading_cost(0),
-            shotgun.ammo_capacity() * shotgun.ammo_cost()
-        );
+        assert_eq!(shotgun.calculate_reloading_cost(0), shotgun.ammo_capacity() * shotgun.ammo_cost());
         assert_eq!(shotgun.calculate_reloading_cost(shotgun.ammo_capacity()), 0);
         // 類別比較只看武器類型
-        assert_eq!(
-            weapons[1],
-            weapon(&ctx, WeaponType::Pistol).as_ref().clone()
-        );
+        assert_eq!(weapons[1], weapon(&ctx, WeaponType::Pistol).as_ref().clone());
         assert_ne!(weapons[1], weapons[2]);
     }
 
@@ -1155,10 +1020,7 @@ mod tests {
         conf.add("weapon.1.icon.small", 15);
         // icon.big 缺少
         let err = Weapon::new(WeaponType::Pistol, &conf, &ctx).unwrap_err();
-        assert!(matches!(
-            err,
-            WeaponError::MissingKey { weapon_type: 1, .. }
-        ));
+        assert!(matches!(err, WeaponError::MissingKey { weapon_type: 1, .. }));
         assert!(err.to_string().contains("weapon.1.icon.big"));
     }
 
@@ -1188,10 +1050,8 @@ mod tests {
     fn scanner_is_not_selectable() {
         let ctx = test_ctx_en();
         let mut counters = IdCounters::default();
-        let scanner =
-            WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Scanner), -1, &mut counters);
-        let pistol =
-            WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Pistol), -1, &mut counters);
+        let scanner = WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Scanner), -1, &mut counters);
+        let pistol = WeaponInstance::create_instance(&weapon(&ctx, WeaponType::Pistol), -1, &mut counters);
         assert!(!scanner.is_selectable());
         assert!(pistol.is_selectable());
     }
@@ -1201,11 +1061,7 @@ mod tests {
         // 護盾：容量 200、每次耗 1、時間單位 75 ms
         let ctx = test_ctx_en();
         let mut counters = IdCounters::default();
-        let mut shield = WeaponInstance::create_instance(
-            &weapon(&ctx, WeaponType::EnergyShield),
-            -1,
-            &mut counters,
-        );
+        let mut shield = WeaponInstance::create_instance(&weapon(&ctx, WeaponType::EnergyShield), -1, &mut counters);
         assert_eq!(shield.ammo_remaining(), 200);
         assert!(!shield.consume_ammo_for_energy_shield(74));
         assert_eq!(shield.ammo_remaining(), 200);

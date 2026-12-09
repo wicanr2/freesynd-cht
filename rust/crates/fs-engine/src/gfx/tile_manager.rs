@@ -58,7 +58,10 @@ fn unpack_blocks4(data: &[u8], base: usize, pixels: &mut [u8]) {
             pixels[j * 8 + i] = if (b(j) >> bit) & 1 != 0 {
                 255
             } else {
-                ((b(4 + j) >> bit) & 1) | (((b(8 + j) >> bit) & 1) << 1) | (((b(12 + j) >> bit) & 1) << 2) | (((b(16 + j) >> bit) & 1) << 3)
+                ((b(4 + j) >> bit) & 1)
+                    | (((b(8 + j) >> bit) & 1) << 1)
+                    | (((b(12 + j) >> bit) & 1) << 2)
+                    | (((b(16 + j) >> bit) & 1) << 3)
             };
         }
     }
@@ -128,7 +131,12 @@ impl TileManager {
         for i in 0..SUB_TILE_PER_WIDTH {
             for j in 0..SUB_TILE_PER_HEIGHT {
                 let o = offset + ((i * SUB_TILE_PER_HEIGHT + j) * 4) as usize;
-                let sub_tile_offset = i32::from_le_bytes([byte_at(tiles_data, o), byte_at(tiles_data, o + 1), byte_at(tiles_data, o + 2), byte_at(tiles_data, o + 3)]);
+                let sub_tile_offset = i32::from_le_bytes([
+                    byte_at(tiles_data, o),
+                    byte_at(tiles_data, o + 1),
+                    byte_at(tiles_data, o + 2),
+                    byte_at(tiles_data, o + 3),
+                ]);
                 Self::load_sub_tile(
                     tiles_data,
                     sub_tile_offset,
@@ -153,7 +161,8 @@ impl TileManager {
             }
         }
 
-        let texture_loc = Point2D::new((id % NUM_OF_TILES_PER_ROW) * TILE_WIDTH, (id / NUM_OF_TILES_PER_COL) * TILE_HEIGHT);
+        let texture_loc =
+            Point2D::new((id % NUM_OF_TILES_PER_ROW) * TILE_WIDTH, (id / NUM_OF_TILES_PER_COL) * TILE_HEIGHT);
         let type_ = to_tile_type(byte_at(types_data, id as usize));
         self.tiles[id as usize] = Some(Tile::new(id, not_alpha, type_, texture_loc));
     }

@@ -10,10 +10,7 @@ pub struct FormatVersion {
 
 impl FormatVersion {
     pub fn new(v_maj: u8, v_min: u8) -> Self {
-        FormatVersion {
-            major_version: v_maj as i32,
-            minor_version: v_min as i32,
-        }
+        FormatVersion { major_version: v_maj as i32, minor_version: v_min as i32 }
     }
 
     pub fn major_version(&self) -> i32 {

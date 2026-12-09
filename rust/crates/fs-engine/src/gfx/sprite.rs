@@ -52,7 +52,10 @@ fn unpack_blocks1(data: &[u8], pixels: &mut [u8]) {
         *px = if (data[0] >> bit) & 1 != 0 {
             255
         } else {
-            ((data[1] >> bit) & 1) | (((data[2] >> bit) & 1) << 1) | (((data[3] >> bit) & 1) << 2) | (((data[4] >> bit) & 1) << 3)
+            ((data[1] >> bit) & 1)
+                | (((data[2] >> bit) & 1) << 1)
+                | (((data[3] >> bit) & 1) << 2)
+                | (((data[4] >> bit) & 1) << 3)
         };
     }
 }
@@ -103,7 +106,12 @@ impl Sprite {
         let o = index * Self::TAB_ENTRY_SIZE;
         SpriteTabEntry {
             sprite_id: index,
-            sprite_offset: u32::from_le_bytes([byte_at(tab_data, o), byte_at(tab_data, o + 1), byte_at(tab_data, o + 2), byte_at(tab_data, o + 3)]),
+            sprite_offset: u32::from_le_bytes([
+                byte_at(tab_data, o),
+                byte_at(tab_data, o + 1),
+                byte_at(tab_data, o + 2),
+                byte_at(tab_data, o + 3),
+            ]),
             width: byte_at(tab_data, o + 4) as i32,
             height: byte_at(tab_data, o + 5) as i32,
         }
@@ -203,7 +211,13 @@ impl Sprite {
 
     /// 把 `load_sprite` 解出的像素逐列複製到圖集緩衝區的 `texture_location()` 處，每列複製 `stride` 個位元組。
     /// 放不下（右邊或下邊超出）時什麼都不做，與 C++ 相同。
-    pub fn copy_to_buffer(&self, sprite_pixels: &[u8], sprite_buffer: &mut [u8], buffer_width: i32, buffer_height: i32) {
+    pub fn copy_to_buffer(
+        &self,
+        sprite_pixels: &[u8],
+        sprite_buffer: &mut [u8],
+        buffer_width: i32,
+        buffer_height: i32,
+    ) {
         if self.location.x + self.stride > buffer_width || self.location.y + self.height > buffer_height {
             return;
         }

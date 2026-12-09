@@ -64,7 +64,11 @@ impl AgentSelectorRenderer {
                 for t in types {
                     let bar_top = Self::get_ipa_bar_top(a, t);
                     if y >= bar_top && y <= bar_top + IPA_BAR_HEIGHT {
-                        return SelectorEvent::SelectIpa { agent_slot: a, ipa_type: t, percentage: Self::get_percentage(bar_left, x) };
+                        return SelectorEvent::SelectIpa {
+                            agent_slot: a,
+                            ipa_type: t,
+                            percentage: Self::get_percentage(bar_left, x),
+                        };
                     }
                 }
             }
@@ -137,19 +141,33 @@ impl AgentSelectorRenderer {
         // 目前值到依賴值之間的條
         let (left, width) = boxify(amount_x, dependency_x);
         if width > 0 {
-            canvas.draw_fill_rect(Point2D::new(bar_left + left, bar_top), width, IPA_BAR_HEIGHT, Self::colour_for_ipa_type(ipa_type, palette));
+            canvas.draw_fill_rect(
+                Point2D::new(bar_left + left, bar_top),
+                width,
+                IPA_BAR_HEIGHT,
+                Self::colour_for_ipa_type(ipa_type, palette),
+            );
         }
 
         // 與目前值相同時不畫（C++ 註解）
         if amount_x != effect_x {
             let (left, width) = boxify(effect_x, dependency_x);
             if width > 0 {
-                canvas.draw_fill_rect(Point2D::new(bar_left + left, bar_top), width, IPA_BAR_HEIGHT, Self::dim_colour(ipa_type, palette));
+                canvas.draw_fill_rect(
+                    Point2D::new(bar_left + left, bar_top),
+                    width,
+                    IPA_BAR_HEIGHT,
+                    Self::dim_colour(ipa_type, palette),
+                );
             }
         }
 
         // 依賴值的白色直線
-        canvas.draw_vline(Point2D::new(bar_left + dependency_x, bar_top), IPA_BAR_HEIGHT, palette[game_color::WHITE as usize]);
+        canvas.draw_vline(
+            Point2D::new(bar_left + dependency_x, bar_top),
+            IPA_BAR_HEIGHT,
+            palette[game_color::WHITE as usize],
+        );
     }
 
     /// 畫一格幹員選取格，對應 `drawSelectorForAgent`。
@@ -169,7 +187,11 @@ impl AgentSelectorRenderer {
         let sprite_unselected = 1748 + if agent_slot > 1 { agent_slot as i32 + 2 } else { agent_slot as i32 };
 
         // 選取格的背景
-        anim_mgr.draw_sprite(canvas, if is_selected { sprite_selected } else { sprite_unselected }, &Point2D::new(top_x, top_y));
+        anim_mgr.draw_sprite(
+            canvas,
+            if is_selected { sprite_selected } else { sprite_unselected },
+            &Point2D::new(top_x, top_y),
+        );
         anim_mgr.draw_sprite(canvas, if is_selected { 1778 } else { 1754 }, &Point2D::new(top_x, top_y + 46));
 
         let Some(pid) = mission.get_squad().member(agent_slot) else {
@@ -179,7 +201,12 @@ impl AgentSelectorRenderer {
         // 生命值
         let sh = agent.shootable();
         let ydiff = 36 * sh.health() / sh.start_health();
-        canvas.draw_fill_rect(Point2D::new(top_x + 51, top_y + 6 + 36 - ydiff), 7, ydiff, palette[game_color::WHITE as usize]);
+        canvas.draw_fill_rect(
+            Point2D::new(top_x + 51, top_y + 6 + 36 - ydiff),
+            7,
+            ydiff,
+            palette[game_color::WHITE as usize],
+        );
 
         // 選取格內的幹員動畫
         let top = Point2D::new(top_x + 32, top_y + 38);
@@ -194,7 +221,14 @@ impl AgentSelectorRenderer {
     }
 
     /// 畫四格幹員選取格，對應 `render`。
-    pub fn render(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, selection: &SquadSelection, mission: &Mission, palette: &Palette) {
+    pub fn render(
+        &self,
+        canvas: &mut Canvas,
+        anim_mgr: &AnimationManager,
+        selection: &SquadSelection,
+        mission: &Mission,
+        palette: &Palette,
+    ) {
         for a in 0..Squad::MAX_SLOT {
             Self::draw_selector_for_agent(canvas, anim_mgr, a, mission, selection.is_agent_selected(a), palette);
         }

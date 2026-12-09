@@ -67,29 +67,68 @@ fn render_menu_sprites_and_cjk_to_png() {
     // 2. 字型：四種大小的亮暗兩組，以及載入 CJK 字型包後的中文。
     let mut fm = FontManager::new();
     fm.load_fonts(&paths, &menu, &pal, true).unwrap();
-    assert!(fm.load_cjk_font(fs_paths.get_freesynd_data_full_path("fonts/chinese-16.fnt"), fs_paths.get_freesynd_data_full_path("fonts/chinese-12.fnt"), &pal));
+    assert!(fm.load_cjk_font(
+        fs_paths.get_freesynd_data_full_path("fonts/chinese-16.fnt"),
+        fs_paths.get_freesynd_data_full_path("fonts/chinese-12.fnt"),
+        &pal
+    ));
 
     // 範例文字中字型包沒有收錄的字，畫出來會是空白。
     for (size, label) in [(FontSize::Size3, "16px"), (FontSize::Size1, "12px")] {
         let font = fm.menu_font(size).unwrap();
-        let missing: String = "極道梟雄任務簡報：中文化測試變灰的按鈕雙倍遊戲暫停片頭字幕版本研究武器探員購買裝備".chars().filter(|ch| !font.is_printable(*ch as u32)).collect();
+        let missing: String = "極道梟雄任務簡報：中文化測試變灰的按鈕雙倍遊戲暫停片頭字幕版本研究武器探員購買裝備"
+            .chars()
+            .filter(|ch| !font.is_printable(*ch as u32))
+            .collect();
         eprintln!("{label} 字型包缺字：{missing}");
     }
 
     let mut c = Canvas::new(640, 440);
     c.clear(bg);
     let mut y = 6;
-    for (size, label) in [(FontSize::Size4, "SIZE 4"), (FontSize::Size3, "SIZE 3"), (FontSize::Size2, "SIZE 2"), (FontSize::Size1, "SIZE 1")] {
+    for (size, label) in [
+        (FontSize::Size4, "SIZE 4"),
+        (FontSize::Size3, "SIZE 3"),
+        (FontSize::Size2, "SIZE 2"),
+        (FontSize::Size1, "SIZE 1"),
+    ] {
         let h = fm.menu_font(size).unwrap().text_height(false);
-        fm.draw_menu_text(&mut c, &menu, size, 6, y, &format!("{label} DARK: SYNDICATE 0123456789 (A-Z) -.,:/"), false, false);
+        fm.draw_menu_text(
+            &mut c,
+            &menu,
+            size,
+            6,
+            y,
+            &format!("{label} DARK: SYNDICATE 0123456789 (A-Z) -.,:/"),
+            false,
+            false,
+        );
         y += h + 4;
-        fm.draw_menu_text(&mut c, &menu, size, 6, y, &format!("{label} LIGHT: MISSION BRIEFING 1-9 -.,:/"), true, false);
+        fm.draw_menu_text(
+            &mut c,
+            &menu,
+            size,
+            6,
+            y,
+            &format!("{label} LIGHT: MISSION BRIEFING 1-9 -.,:/"),
+            true,
+            false,
+        );
         y += h + 4;
         fm.draw_menu_text(&mut c, &menu, size, 6, y, "極道梟雄 任務簡報：中文化測試 ABC 123", false, false);
         y += fm.menu_font(size).unwrap().text_height(false).max(16) + 8;
     }
     // 變灰的按鈕標籤與雙倍大小
-    fm.draw_menu_text_tinted(&mut c, &mut menu, FontSize::Size2, 6, y, "GREYED LABEL 變灰的按鈕", Color::rgb(104, 124, 104), false);
+    fm.draw_menu_text_tinted(
+        &mut c,
+        &mut menu,
+        FontSize::Size2,
+        6,
+        y,
+        "GREYED LABEL 變灰的按鈕",
+        Color::rgb(104, 124, 104),
+        false,
+    );
     y += 24;
     fm.draw_menu_text(&mut c, &menu, FontSize::Size1, 6, y, "x2 DOUBLE 雙倍", true, true);
     y += 40;

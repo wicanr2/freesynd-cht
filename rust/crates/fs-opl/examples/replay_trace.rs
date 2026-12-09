@@ -26,12 +26,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let rate: u32 = args[3].parse()?;
     let wav = std::fs::read(&args[2])?;
-    let oracle: Vec<i16> = wav[44..]
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|b| i16::from_le_bytes(*b))
-        .collect();
+    let oracle: Vec<i16> = wav[44..].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
     let frames = oracle.len() / 2;
 
     // 項目：寫入（取樣框、暫存器、值），或晶片重設（暫存器欄為 None）。
@@ -55,10 +50,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let mut chip = Opl3Chip::new(rate);
-    let mut dump = std::env::var_os("REPLAY_DUMP")
-        .map(std::fs::File::create)
-        .transpose()?
-        .map(std::io::BufWriter::new);
+    let mut dump = std::env::var_os("REPLAY_DUMP").map(std::fs::File::create).transpose()?.map(std::io::BufWriter::new);
     let mut next = 0usize;
     let mut max_diff = 0i32;
     let mut sum_diff = 0u64;

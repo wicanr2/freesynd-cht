@@ -38,7 +38,9 @@ use fs_engine::gfx::canvas::Canvas;
 use fs_engine::gfx::font_manager::FontSize;
 use fs_engine::gfx::tile::TILE_HEIGHT;
 use fs_engine::io::keys::{Key, KeyCode, key_mod};
-use fs_engine::menus::menu::{CursorType, MOUSE_LEFT_BUTTON, MOUSE_MIDDLE_BUTTON, MOUSE_MIDDLE_BUTTON_MASK, MOUSE_RIGHT_BUTTON};
+use fs_engine::menus::menu::{
+    CursorType, MOUSE_LEFT_BUTTON, MOUSE_MIDDLE_BUTTON, MOUSE_MIDDLE_BUTTON_MASK, MOUSE_RIGHT_BUTTON,
+};
 use fs_engine::menus::{Menu, MenuBase, MenuCtx, MenuResources};
 use fs_engine::sound::musicmanager::{MusicManager, MusicSong};
 use fs_engine::sound::sound::InGameSample;
@@ -58,7 +60,9 @@ use fs_utils::misc::timer::{BoolTimer, Timer};
 
 use crate::app::GameState;
 use crate::menus::agent_selector_renderer::{AgentSelectorRenderer, SelectorEvent};
-use crate::menus::game_menu_id::{MENU_ID_DEBRIEF, MENU_ID_FLI_FAILED_MISSION, MENU_ID_FLI_MISSION_ABORTED, MENU_ID_FLI_SUCCESS, MENU_ID_GAMEPLAY};
+use crate::menus::game_menu_id::{
+    MENU_ID_DEBRIEF, MENU_ID_FLI_FAILED_MISSION, MENU_ID_FLI_MISSION_ABORTED, MENU_ID_FLI_SUCCESS, MENU_ID_GAMEPLAY,
+};
 use crate::menus::map_renderer::{GAMEPLAY_PANEL_WIDTH, MapRenderer};
 use crate::menus::minimap_renderer::{GamePlayMinimapRenderer, MINIMAP_SIZE_PX};
 use crate::menus::squad_selection::SquadSelection;
@@ -758,13 +762,24 @@ impl GameplayMenu {
         let txt_height = ctx.res.menu_text_height(FontSize::Size1, false);
         let txt_posy = ctx.sys.game_height() / 2 - txt_height / 2;
 
-        ctx.canvas.draw_fill_rect(Point2D::new(txt_posx - 10, txt_posy - 5), txt_width + 20, txt_height + 10, ctx.res.color_black);
+        ctx.canvas.draw_fill_rect(
+            Point2D::new(txt_posx - 10, txt_posy - 5),
+            txt_width + 20,
+            txt_height + 10,
+            ctx.res.color_black,
+        );
         let a_color = ctx.res.get_color_from_menu_palette(11).unwrap_or_default();
         ctx.res.fonts.draw_game_text(ctx.canvas, txt_posx, txt_posy, &str_paused, a_color);
     }
 
     /// 隊長的八個武器格；游標指著地上的武器而背包還有空位時，第一個空格顯示它。對應 `drawWeaponSelectors`。
-    fn draw_weapon_selectors(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, res: &MenuResources, m: &Mission) {
+    fn draw_weapon_selectors(
+        &self,
+        canvas: &mut Canvas,
+        anim_mgr: &AnimationManager,
+        res: &MenuResources,
+        m: &Mission,
+    ) {
         let Some(leader) = self.selection.leader(m) else {
             for j in 0..2 {
                 for i in 0..4 {
@@ -943,7 +958,9 @@ impl GameplayMenu {
             self.select_all_agents(&mut p);
         } else if (KeyCode::Key1 as i32..=KeyCode::Key4 as i32).contains(&code_i) {
             let agent_idx = code_i - KeyCode::Key1 as i32;
-            if self.last_agent_key_index == agent_idx && self.tick_count.wrapping_sub(self.last_agent_key_time) < DOUBLE_PRESS_MS {
+            if self.last_agent_key_index == agent_idx
+                && self.tick_count.wrapping_sub(self.last_agent_key_time) < DOUBLE_PRESS_MS
+            {
                 self.center_view_on_agent(p.m, agent_idx as usize, ctx.sys.game_width(), ctx.sys.game_height());
                 // 用掉這次連按
                 self.last_agent_key_index = -1;
@@ -1029,7 +1046,9 @@ impl GameplayMenu {
             }
 
             // 左右鍵同按：攻擊性移動
-            if (button == MOUSE_RIGHT_BUTTON && self.is_left_button_down) || (button == MOUSE_LEFT_BUTTON && self.is_player_shooting) {
+            if (button == MOUSE_RIGHT_BUTTON && self.is_left_button_down)
+                || (button == MOUSE_LEFT_BUTTON && self.is_player_shooting)
+            {
                 self.stop_shooting_event(&mut p);
                 self.activate_panic_mode(p.m);
 

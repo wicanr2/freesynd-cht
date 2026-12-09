@@ -32,17 +32,19 @@ use fs_engine::gfx::tile::TILE_HEIGHT;
 
 use crate::events::{KernelEvent, MissionStatus};
 use crate::ia::actions::{ActionArena, ActionId, ActionSource, ActionType, MovementAction, UseWeaponAction};
-use crate::ia::behaviour::{Behaviour, BehaviourComponent, BehaviourComponentKind, BehaviourEventCtx, BehaviourEventType};
+use crate::ia::behaviour::{
+    Behaviour, BehaviourComponent, BehaviourComponentKind, BehaviourEventCtx, BehaviourEventType,
+};
 
 use super::cpp_cast::{f32_to_i32, f64_to_i32};
 use super::damage::{DamageToInflict, DamageType};
+use super::game_mod::{ModType, ModVersion};
 use super::ids::{ObjRef, ObjectNature, PedId, VehicleId, WeaponId};
 use super::ipa_stim::{IPAStim, IPAType};
 use super::map::Map;
 use super::map_object::{MapObject, MapObjectBase, MovableData, MovableMapObject, ShootableData, ShootableMapObject};
 use super::mission::{Mission, SimEnv};
 use super::mod_owner::ModOwner;
-use super::game_mod::{ModType, ModVersion};
 use super::position::WorldPoint;
 use super::squad::Squad;
 use super::weapon::{Weapon, WeaponAnimIndex, WeaponInstance, WeaponType};
@@ -647,11 +649,7 @@ impl PedInstance {
 
     /// `isInEmulatedGroupDef(r_egd, id_only = true)`。
     pub fn is_in_emulated_group_defs(&self, r_egd: &Mmuu32, id_only: bool) -> bool {
-        if id_only {
-            self.emulated_group_defs.is_in_key_only(r_egd)
-        } else {
-            self.emulated_group_defs.is_in_all(r_egd)
-        }
+        if id_only { self.emulated_group_defs.is_in_key_only(r_egd) } else { self.emulated_group_defs.is_in_all(r_egd) }
     }
 
     pub fn emulated_group_defs_empty(&self) -> bool {
@@ -930,7 +928,11 @@ impl PedInstance {
 
     pub fn play_stand_or_walk_animation(&mut self, anim_mgr: &AnimationManager, weapons: &[WeaponInstance]) {
         let idx = self.selected_weapon_anim_index(weapons);
-        let a = if self.movable.is_moving() { self.animations.walk_animations[idx] } else { self.animations.stand_animations[idx] };
+        let a = if self.movable.is_moving() {
+            self.animations.walk_animations[idx]
+        } else {
+            self.animations.stand_animations[idx]
+        };
         self.base.play(anim_mgr, a);
     }
 
@@ -1007,7 +1009,13 @@ impl PedInstance {
     }
 
     /// 對應 `PedInstance::draw`。C++ 的 `kScreenHeight` 在 Rust 取畫布高度（HD 設定檔下為 480）。
-    pub fn draw(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, screen_pos: &Point2D, weapons: &[WeaponInstance]) {
+    pub fn draw(
+        &self,
+        canvas: &mut Canvas,
+        anim_mgr: &AnimationManager,
+        screen_pos: &Point2D,
+        weapons: &[WeaponInstance],
+    ) {
         if screen_pos.y < 0 || !self.base.is_drawable() {
             return;
         }
@@ -1020,7 +1028,13 @@ impl PedInstance {
     }
 
     /// 對應 `drawSelectorAnim`：在選擇器上畫幹員，不加位置偏移。
-    pub fn draw_selector_anim(&self, canvas: &mut Canvas, anim_mgr: &AnimationManager, screen_pos: &Point2D, weapons: &[WeaponInstance]) {
+    pub fn draw_selector_anim(
+        &self,
+        canvas: &mut Canvas,
+        anim_mgr: &AnimationManager,
+        screen_pos: &Point2D,
+        weapons: &[WeaponInstance],
+    ) {
         let offset = self.anim_offset_for_draw(weapons);
         self.base.anim.draw(canvas, anim_mgr, screen_pos, offset);
     }
@@ -1234,7 +1248,13 @@ impl Mission {
 
     /// 對應 `behaviour_.handleBehaviourEvent(evtType, pCtxt)`。行為取出執行中時（ADR 0002 第 5 點）改排入
     /// `pending_behaviour_events`。
-    pub fn ped_handle_behaviour_event(&mut self, pid: PedId, evt_type: BehaviourEventType, ctxt: BehaviourEventCtx, env: &mut SimEnv<'_>) {
+    pub fn ped_handle_behaviour_event(
+        &mut self,
+        pid: PedId,
+        evt_type: BehaviourEventType,
+        ctxt: BehaviourEventCtx,
+        env: &mut SimEnv<'_>,
+    ) {
         self.behaviour_handle_event(pid, evt_type, ctxt, env);
     }
 
@@ -1266,7 +1286,9 @@ impl Mission {
                     self.ped_action_suspend(pid, c, env);
                 }
                 // C++ 解參考空指標
-                None => log::error!(target: "PedInstance", "handleSelectedWeaponHasNoAmmo: ped {} has no current action", pid.index()),
+                None => {
+                    log::error!(target: "PedInstance", "handleSelectedWeaponHasNoAmmo: ped {} has no current action", pid.index())
+                }
             }
             let mut drop = MovementAction::putdown_weapon(0);
             drop.warn_behaviour = true;
@@ -1321,7 +1343,12 @@ impl Mission {
             self.create_explosion(env, ObjRef::Ped(pid), 512.0, 16);
         } else {
             // 傷害值設為幹員生命上限，一次死亡
-            let mut dit = DamageToInflict { dtype: DamageType::Bullet, d_owner: Some(ObjRef::Ped(pid)), dvalue: AGENT_MAX_HEALTH, ..Default::default() };
+            let mut dit = DamageToInflict {
+                dtype: DamageType::Bullet,
+                d_owner: Some(ObjRef::Ped(pid)),
+                dvalue: AGENT_MAX_HEALTH,
+                ..Default::default()
+            };
             self.ped_handle_hit(pid, &mut dit, env);
         }
     }
@@ -1437,8 +1464,16 @@ impl Mission {
                 || smo.as_vehicle().is_some_and(|v| self.vehicle_contains_hostiles_for_ped(v, pid, hostile_desc))
                 || {
                     let mut t = Some(smo);
-                    self.check_if_blockers_in_shooting_line(&cur_xyz, &mut t, None, false, false, f64::from(check_rng), Some(&mut dist_to), None)
-                        != 1
+                    self.check_if_blockers_in_shooting_line(
+                        &cur_xyz,
+                        &mut t,
+                        None,
+                        false,
+                        false,
+                        f64::from(check_rng),
+                        Some(&mut dist_to),
+                        None,
+                    ) != 1
                 };
             if remove {
                 rm_set.push(smo);
@@ -1451,7 +1486,12 @@ impl Mission {
 
     /// 對應 `adjustAimedPtWithRangeAndAccuracy`：瞄準點超出射程時拉回到射程上（2D 距離，同原版 `getrdist`）。
     /// 精準度由武器的 `shotAngle` 在擊中時處理，這裡不加亂數。
-    pub fn ped_adjust_aimed_pt_with_range_and_accuracy(&self, pid: PedId, weapon_class: &Weapon, aimed_loc_w: &mut WorldPoint) {
+    pub fn ped_adjust_aimed_pt_with_range_and_accuracy(
+        &self,
+        pid: PedId,
+        weapon_class: &Weapon,
+        aimed_loc_w: &mut WorldPoint,
+    ) {
         let origin_loc_w = WorldPoint::from_tile_point(self.peds[pid.index()].base.position());
         let max_world_z = (self.map.max_z() - 1) * 128;
         if origin_loc_w.z > max_world_z || aimed_loc_w.z > max_world_z {
@@ -1486,7 +1526,8 @@ impl Mission {
         if !o.is_persuaded() && o.shootable.is_alive() && p.base.is_close_to_object(&o.base, persuadotron_range) {
             let points = p.get_required_points_to_persuade(o.ped_type());
             // 感知倍率 0.5 到 2.0；C++ static_cast<uint16_t>(uint16_t * float)
-            let effective_points = f32_to_i32(f32::from(p.total_persuasion_points) * p.perception.get_multiplier()) as u16;
+            let effective_points =
+                f32_to_i32(f32::from(p.total_persuasion_points) * p.perception.get_multiplier()) as u16;
             return points <= effective_points;
         }
         false
@@ -1535,7 +1576,9 @@ impl Mission {
             match self.peds[pid.index()].owner {
                 Some(o) => self.peds[o.index()].rmv_persuaded(pid),
                 // C++ 解參考空指標
-                None => log::error!(target: "PedInstance", "updatePersuadedRelations: persuaded ped {} has no owner", pid.index()),
+                None => {
+                    log::error!(target: "PedInstance", "updatePersuadedRelations: persuaded ped {} has no owner", pid.index())
+                }
             }
             self.peds[pid.index()].owner = None;
         } else if self.peds[pid.index()].is_our_agent() {
@@ -1556,7 +1599,12 @@ impl Mission {
     pub fn ped_inform_persuaded_to_enter_vehicle(&mut self, pid: PedId, vehicle: VehicleId, env: &mut SimEnv<'_>) {
         let persuaded: Vec<PedId> = self.peds[pid.index()].persuaded_set.iter().copied().collect();
         for p in persuaded {
-            self.ped_handle_behaviour_event(p, BehaviourEventType::EnterVehicle, BehaviourEventCtx::Vehicle(vehicle), env);
+            self.ped_handle_behaviour_event(
+                p,
+                BehaviourEventType::EnterVehicle,
+                BehaviourEventCtx::Vehicle(vehicle),
+                env,
+            );
         }
     }
 

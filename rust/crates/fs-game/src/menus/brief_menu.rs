@@ -65,9 +65,11 @@ impl BriefMenu {
         let txt_time_id = base.add_static(&env, 500, 9, "", FontSize::Size2, true); // 時間
 
         // 簡報的翻頁按鈕
-        let next_but_id = base.add_image_option(&env, 461, 316, Sprite::MSPR_RIGHT_ARROW2_D, Sprite::MSPR_RIGHT_ARROW2_L, true);
+        let next_but_id =
+            base.add_image_option(&env, 461, 316, Sprite::MSPR_RIGHT_ARROW2_D, Sprite::MSPR_RIGHT_ARROW2_L, true);
         base.register_hot_key(KeyCode::Right, next_but_id);
-        let prev_but_id = base.add_image_option(&env, 427, 316, Sprite::MSPR_LEFT_ARROW2_D, Sprite::MSPR_LEFT_ARROW2_L, true);
+        let prev_but_id =
+            base.add_image_option(&env, 427, 316, Sprite::MSPR_LEFT_ARROW2_D, Sprite::MSPR_LEFT_ARROW2_L, true);
         base.register_hot_key(KeyCode::Left, prev_but_id);
 
         // 接受

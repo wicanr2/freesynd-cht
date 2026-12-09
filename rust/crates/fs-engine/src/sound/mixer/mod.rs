@@ -110,13 +110,7 @@ struct Channel {
 
 impl Channel {
     fn new() -> Channel {
-        Channel {
-            chunk: None,
-            pos: 0.0,
-            playing: false,
-            looping: 0,
-            volume: MAX_VOLUME,
-        }
+        Channel { chunk: None, pos: 0.0, playing: false, looping: 0, volume: MAX_VOLUME }
     }
 }
 
@@ -317,10 +311,7 @@ impl Mixer {
         if which == -1 {
             self.channels.iter().filter(|c| c.playing).count() as i32
         } else {
-            usize::try_from(which)
-                .ok()
-                .and_then(|i| self.channels.get(i))
-                .map_or(0, |c| i32::from(c.playing))
+            usize::try_from(which).ok().and_then(|i| self.channels.get(i)).map_or(0, |c| i32::from(c.playing))
         }
     }
 
@@ -334,10 +325,7 @@ impl Mixer {
             }
             if n == 0 { 0 } else { sum / n }
         } else {
-            let Some(ch) = usize::try_from(which)
-                .ok()
-                .and_then(|i| self.channels.get_mut(i))
-            else {
+            let Some(ch) = usize::try_from(which).ok().and_then(|i| self.channels.get_mut(i)) else {
                 return 0;
             };
             let prev = ch.volume;
@@ -391,11 +379,7 @@ impl Mixer {
         self.chunks
             .iter()
             .flatten()
-            .map(|c| ChunkInfo {
-                rate: c.rate,
-                channels: c.channels,
-                frames: c.frames(),
-            })
+            .map(|c| ChunkInfo { rate: c.rate, channels: c.channels, frames: c.frames() })
             .collect()
     }
 
@@ -405,10 +389,7 @@ impl Mixer {
 
     /// 對應 `Mix_VolumeChunk`。回傳設定前的音量；樣本不存在回傳 -1。`volume < 0` 只查詢。
     pub fn volume_chunk(&mut self, id: Option<ChunkId>, volume: i32) -> i32 {
-        let Some(chunk) = id
-            .and_then(|i| self.chunks.get_mut(i.0))
-            .and_then(Option::as_mut)
-        else {
+        let Some(chunk) = id.and_then(|i| self.chunks.get_mut(i.0)).and_then(Option::as_mut) else {
             return -1;
         };
         let prev = chunk.volume;
@@ -438,11 +419,7 @@ impl Mixer {
     }
 
     fn sync_music_player_volume(&mut self) {
-        let v = if self.music_volume_applied {
-            self.music_volume
-        } else {
-            MAX_VOLUME
-        };
+        let v = if self.music_volume_applied { self.music_volume } else { MAX_VOLUME };
         if let Some(ms) = &mut self.music {
             ms.player.set_volume(v as u8);
         }
@@ -536,11 +513,7 @@ impl Mixer {
             if !ch.playing {
                 continue;
             }
-            let Some(chunk) = ch
-                .chunk
-                .and_then(|id| self.chunks.get(id.0))
-                .and_then(Option::as_ref)
-            else {
+            let Some(chunk) = ch.chunk.and_then(|id| self.chunks.get(id.0)).and_then(Option::as_ref) else {
                 ch.playing = false;
                 continue;
             };
@@ -576,12 +549,8 @@ impl Mixer {
                 } else {
                     let l0 = u8_to_f32(chunk.data[i0 * 2]);
                     let r0 = u8_to_f32(chunk.data[i0 * 2 + 1]);
-                    let (l1, r1) = i1.map_or((l0, r0), |j| {
-                        (
-                            u8_to_f32(chunk.data[j * 2]),
-                            u8_to_f32(chunk.data[j * 2 + 1]),
-                        )
-                    });
+                    let (l1, r1) =
+                        i1.map_or((l0, r0), |j| (u8_to_f32(chunk.data[j * 2]), u8_to_f32(chunk.data[j * 2 + 1])));
                     (l0 + (l1 - l0) * t, r0 + (r1 - r0) * t)
                 };
                 frame[0] += l * gain;
@@ -630,10 +599,7 @@ impl AudioRender for Mixer {
         stereo.resize(frames * 2, 0.0);
         self.mix_music(&mut stereo, sample_rate);
         self.mix_channels(&mut stereo, sample_rate);
-        for (dst, src) in out
-            .chunks_exact_mut(channels)
-            .zip(stereo.as_chunks::<2>().0.iter())
-        {
+        for (dst, src) in out.chunks_exact_mut(channels).zip(stereo.as_chunks::<2>().0.iter()) {
             let l = src[0].clamp(-1.0, 1.0);
             let r = src[1].clamp(-1.0, 1.0);
             match channels {

@@ -14,8 +14,8 @@
 //! - `MiniMap::p_target_` 在 C++ 建構時未初始化；Rust 版初始為 `None`。
 
 use fs_engine::common::Point2D;
-use fs_engine::gfx::tile::{EType, Tile, TILE_HEIGHT, TILE_WIDTH};
-use fs_engine::gfx::tile_manager::{TileManager, NUM_OF_TILES};
+use fs_engine::gfx::tile::{EType, TILE_HEIGHT, TILE_WIDTH, Tile};
+use fs_engine::gfx::tile_manager::{NUM_OF_TILES, TileManager};
 use fs_utils::common::read_le_uint32;
 
 use super::cpp_cast::f32_to_i32;
@@ -247,9 +247,8 @@ impl Map {
     pub fn is_tile_walkable_by_car(&self, x: i32, y: i32, z: i32) -> bool {
         let tile = self.get_tile_at(x, y, z);
         let tile_id = tile.id();
-        let is_road_side_or_cross = |t: EType| -> bool {
-            !((t < EType::RoadSideEW || t > EType::RoadSideNS) && t != EType::RoadPedCross)
-        };
+        let is_road_side_or_cross =
+            |t: EType| -> bool { !((t < EType::RoadSideEW || t > EType::RoadSideNS) && t != EType::RoadPedCross) };
         if tile_id == 80 {
             return is_road_side_or_cross(self.get_tile_at(x, y - 1, z).type_())
                 && is_road_side_or_cross(self.get_tile_at(x, y + 1, z).type_());

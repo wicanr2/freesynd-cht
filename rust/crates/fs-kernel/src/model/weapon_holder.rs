@@ -52,9 +52,7 @@ impl WeaponHolder {
     /// 把武器加到庫存尾端並設為不可繪製。庫存已滿（8 把）或庫存內已有同 `obj_id` 的武器時不做事。
     /// 回傳是否加入；沒加入時 `w` 被丟棄，與 C++ 把指標留在呼叫端等價。
     pub fn add_weapon(&mut self, mut w: WeaponInstance) -> bool {
-        if self.weapons.len() < usize::from(MAX_HELD_WEAPONS)
-            && !self.weapons.iter().any(|x| x.obj_id == w.obj_id)
-        {
+        if self.weapons.len() < usize::from(MAX_HELD_WEAPONS) && !self.weapons.iter().any(|x| x.obj_id == w.obj_id) {
             w.set_drawable(false);
             self.weapons.push(w);
             return true;
@@ -191,11 +189,7 @@ mod tests {
         let f = fixture();
         let mut holder = WeaponHolder::new();
         for id in 0..10u16 {
-            let added = holder.add_weapon(WeaponInstance::new(
-                Arc::clone(&f.pistol_class),
-                100 + id,
-                -1,
-            ));
+            let added = holder.add_weapon(WeaponInstance::new(Arc::clone(&f.pistol_class), 100 + id, -1));
             assert_eq!(added, id < u16::from(MAX_HELD_WEAPONS));
         }
         assert_eq!(holder.num_weapons(), 8);
@@ -241,11 +235,7 @@ mod tests {
         let mut from = WeaponHolder::new();
         let mut to = WeaponHolder::new();
         for id in 0..8u16 {
-            to.add_weapon(WeaponInstance::new(
-                Arc::clone(&f.pistol_class),
-                200 + id,
-                -1,
-            ));
+            to.add_weapon(WeaponInstance::new(Arc::clone(&f.pistol_class), 200 + id, -1));
         }
         from.add_weapon(f.pistol1.clone());
         from.transfer_weapons(&mut to);

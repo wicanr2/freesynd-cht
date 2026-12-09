@@ -23,8 +23,7 @@ pub(crate) fn test_ctx(lang: Lang) -> AppContext {
     let mut paths = FilePaths::default();
     paths.set_freesynd_data_folder(&data.display().to_string());
     let mut ctx = AppContext::new();
-    ctx.read_configuration_with_paths(paths, &conf_dir.display().to_string(), lang)
-        .expect("AppContext 初始化失敗");
+    ctx.read_configuration_with_paths(paths, &conf_dir.display().to_string(), lang).expect("AppContext 初始化失敗");
     let _ = std::fs::remove_dir_all(&conf_dir);
     ctx
 }
@@ -70,9 +69,7 @@ pub(crate) fn lcg(s: &mut u32) -> u32 {
 }
 
 /// 以 `PortableFile` 寫入暫存檔，回傳檔案內容後刪除暫存檔。
-pub(crate) fn save_bytes(
-    f: impl FnOnce(&mut fs_utils::io::portable_file::PortableFile),
-) -> Vec<u8> {
+pub(crate) fn save_bytes(f: impl FnOnce(&mut fs_utils::io::portable_file::PortableFile)) -> Vec<u8> {
     use fs_utils::io::portable_file::PortableFile;
     let path = temp_file("save.bin");
     let mut pf = PortableFile::new();

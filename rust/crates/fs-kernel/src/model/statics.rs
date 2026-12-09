@@ -71,13 +71,39 @@ pub enum StateWindows {
 /// 各子類別的資料。
 #[derive(Debug, Clone, PartialEq)]
 pub enum StaticKind {
-    Door { closed_anim: u16, closing_anim: u16, opened_anim: u16, opening_anim: u16, state: StateDoors },
-    LargeDoor { closed_anim: u16, closing_anim: u16, opening_anim: u16, state: StateDoors },
-    Tree { idle_anim: u16, burning_anim: u16, burnt_anim: u16 },
-    Window { breaking_anim: u16, damaged_anim: u16 },
-    EtcObj { idle_anim: u16 },
+    Door {
+        closed_anim: u16,
+        closing_anim: u16,
+        opened_anim: u16,
+        opening_anim: u16,
+        state: StateDoors,
+    },
+    LargeDoor {
+        closed_anim: u16,
+        closing_anim: u16,
+        opening_anim: u16,
+        state: StateDoors,
+    },
+    Tree {
+        idle_anim: u16,
+        burning_anim: u16,
+        burnt_anim: u16,
+    },
+    Window {
+        breaking_anim: u16,
+        damaged_anim: u16,
+    },
+    EtcObj {
+        idle_anim: u16,
+    },
     NeonSign,
-    Semaphore { elapsed_left_smaller: i32, elapsed_left_bigger: i32, up_down: i32, color_timer: Timer, anim_offset: u16 },
+    Semaphore {
+        elapsed_left_smaller: i32,
+        elapsed_left_bigger: i32,
+        up_down: i32,
+        color_timer: Timer,
+        anim_offset: u16,
+    },
     AnimWindow {
         anim_light_off: u16,
         anim_light_switching: u16,
@@ -404,7 +430,14 @@ impl Static {
         if s.stype == StaticType::Advertisement {
             z += 1;
         }
-        s.base.set_position(gamdata.mapposx[1] as i32, gamdata.mapposy[1] as i32, z, gamdata.mapposx[0] as i32, gamdata.mapposy[0] as i32, oz);
+        s.base.set_position(
+            gamdata.mapposx[1] as i32,
+            gamdata.mapposy[1] as i32,
+            z,
+            gamdata.mapposx[0] as i32,
+            gamdata.mapposy[0] as i32,
+            oz,
+        );
         s.base.set_direction(ori as i32);
         Some(s)
     }
@@ -485,7 +518,14 @@ impl Static {
             anim_ped_disappears,
         } = self.kind
         {
-            Some([anim_light_off, anim_light_switching, anim_light_on, anim_ped_appears, anim_show_ped, anim_ped_disappears])
+            Some([
+                anim_light_off,
+                anim_light_switching,
+                anim_light_on,
+                anim_ped_appears,
+                anim_show_ped,
+                anim_ped_disappears,
+            ])
         } else {
             None
         }
@@ -607,7 +647,9 @@ impl Static {
     fn semaphore_do_update_state(&mut self, elapsed: u32) {
         let pos = &mut self.base.pos;
         let dead = self.shootable.is_dead();
-        let StaticKind::Semaphore { elapsed_left_smaller, elapsed_left_bigger, up_down, color_timer, anim_offset } = &mut self.kind else {
+        let StaticKind::Semaphore { elapsed_left_smaller, elapsed_left_bigger, up_down, color_timer, anim_offset } =
+            &mut self.kind
+        else {
             return;
         };
         if dead {
@@ -700,7 +742,13 @@ impl Mission {
                     };
                     let mut si = 0usize;
                     loop {
-                        let p = self.find_object_with_nature_at_pos(x + inc_rel, y + rel_inc, z, ObjectNature::Ped, &mut si);
+                        let p = self.find_object_with_nature_at_pos(
+                            x + inc_rel,
+                            y + rel_inc,
+                            z,
+                            ObjectNature::Ped,
+                            &mut si,
+                        );
                         let cur_state = self.statics[sid.index()].door_state();
                         match p.and_then(ObjRef::as_ped) {
                             None => {
@@ -733,7 +781,9 @@ impl Mission {
                         return;
                     };
                     let mut si = 0usize;
-                    while let Some(r) = self.find_object_with_nature_at_pos(x + inc_rel, y + rel_inc, z, ObjectNature::Ped, &mut si) {
+                    while let Some(r) =
+                        self.find_object_with_nature_at_pos(x + inc_rel, y + rel_inc, z, ObjectNature::Ped, &mut si)
+                    {
                         let Some(pid) = r.as_ped() else { break };
                         if self.peds[pid.index()].shootable.is_alive() {
                             if !found {
@@ -783,7 +833,13 @@ impl Mission {
                     for iv in -2..3 {
                         let (inc_rel, rel_inc) = axes(iv, jv);
                         let mut si = 0usize;
-                        let v = self.find_object_with_nature_at_pos(x + inc_rel, y + rel_inc, z, ObjectNature::Vehicle, &mut si);
+                        let v = self.find_object_with_nature_at_pos(
+                            x + inc_rel,
+                            y + rel_inc,
+                            z,
+                            ObjectNature::Vehicle,
+                            &mut si,
+                        );
                         let s = &mut self.statics[sid.index()];
                         match v.and_then(ObjRef::as_vehicle) {
                             None => {
@@ -852,7 +908,13 @@ impl Mission {
                 for (jv, iv) in [(-sign, -2), (sign, 2)] {
                     let (inc_rel, rel_inc) = axes(iv, jv);
                     let mut si = 0usize;
-                    let v = self.find_object_with_nature_at_pos(x + inc_rel, y + rel_inc, z, ObjectNature::Vehicle, &mut si);
+                    let v = self.find_object_with_nature_at_pos(
+                        x + inc_rel,
+                        y + rel_inc,
+                        z,
+                        ObjectNature::Vehicle,
+                        &mut si,
+                    );
                     if let Some(vid) = v.and_then(ObjRef::as_vehicle) {
                         if state == StateDoors::Closed && !found {
                             let s = &mut self.statics[sid.index()];
@@ -902,7 +964,16 @@ impl Mission {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn set_large_door_hold_on(&mut self, pid: crate::model::ids::PedId, sid: StaticId, way_free: i8, x: i32, y: i32, z: i32, orientation: i32) {
+    fn set_large_door_hold_on(
+        &mut self,
+        pid: crate::model::ids::PedId,
+        sid: StaticId,
+        way_free: i8,
+        x: i32,
+        y: i32,
+        z: i32,
+        orientation: i32,
+    ) {
         let h = &mut self.peds[pid.index()].movable.hold_on;
         h.way_free = way_free;
         h.tilex = x;
@@ -923,7 +994,9 @@ impl Mission {
         let s = &mut self.statics[sid.index()];
         match s.kind.clone() {
             StaticKind::Tree { burning_anim, .. } => {
-                if s.shootable.is_alive() && matches!(d.dtype, DamageType::Laser | DamageType::Burn | DamageType::Explosion) {
+                if s.shootable.is_alive()
+                    && matches!(d.dtype, DamageType::Laser | DamageType::Burn | DamageType::Explosion)
+                {
                     s.shootable.decrease_health(d.dvalue);
                     if s.shootable.is_dead() {
                         s.base.play(anim_mgr, burning_anim);
@@ -941,30 +1014,31 @@ impl Mission {
                 }
             }
             StaticKind::Semaphore { .. }
-                if s.shootable.is_alive() && matches!(d.dtype, DamageType::Laser | DamageType::Explosion) => {
-                    s.shootable.decrease_health(d.dvalue);
-                    if s.shootable.is_dead() {
-                        let pos = s.base.pos;
-                        let mut z = pos.tz;
-                        let mut indx = pos.tx + pos.ty * self.mmax_x + pos.tz * self.mmax_m_xy;
-                        let mut bigger = 0;
-                        while z != 0 {
-                            z -= 1;
-                            indx -= self.mmax_m_xy;
-                            let twd = self.mtsurfaces.get(indx as usize).copied().unwrap_or(0);
-                            if twd == 0x0F {
-                                bigger = (pos.tz - z) * 128 + pos.oz;
-                                break;
-                            }
+                if s.shootable.is_alive() && matches!(d.dtype, DamageType::Laser | DamageType::Explosion) =>
+            {
+                s.shootable.decrease_health(d.dvalue);
+                if s.shootable.is_dead() {
+                    let pos = s.base.pos;
+                    let mut z = pos.tz;
+                    let mut indx = pos.tx + pos.ty * self.mmax_x + pos.tz * self.mmax_m_xy;
+                    let mut bigger = 0;
+                    while z != 0 {
+                        z -= 1;
+                        indx -= self.mmax_m_xy;
+                        let twd = self.mtsurfaces.get(indx as usize).copied().unwrap_or(0);
+                        if twd == 0x0F {
+                            bigger = (pos.tz - z) * 128 + pos.oz;
+                            break;
                         }
-                        let s = &mut self.statics[sid.index()];
-                        if let StaticKind::Semaphore { anim_offset, elapsed_left_bigger, .. } = &mut s.kind {
-                            *anim_offset = SEMAPHORE_DAMAGED_OFFSET;
-                            *elapsed_left_bigger = bigger;
-                        }
-                        s.set_excluded_from_blockers(true);
                     }
+                    let s = &mut self.statics[sid.index()];
+                    if let StaticKind::Semaphore { anim_offset, elapsed_left_bigger, .. } = &mut s.kind {
+                        *anim_offset = SEMAPHORE_DAMAGED_OFFSET;
+                        *elapsed_left_bigger = bigger;
+                    }
+                    s.set_excluded_from_blockers(true);
                 }
+            }
             _ => {}
         }
     }

@@ -236,7 +236,8 @@ pub(crate) fn battle_zones() -> Vec<TouchZone> {
 pub(crate) fn battle_snap() -> TouchSnapshot {
     let mut s = TouchSnapshot::new(ScreenId::Gameplay, (640, 400));
     s.zones = battle_zones();
-    s.battle = Some(BattleSnapshot { selected: 0b0001, alive: 0b1111, paused: false, ended: false, targets: Vec::new() });
+    s.battle =
+        Some(BattleSnapshot { selected: 0b0001, alive: 0b1111, paused: false, ended: false, targets: Vec::new() });
     s
 }
 

@@ -59,8 +59,7 @@ impl ModOwner {
 
     /// 是否裝有指定類型、版本不低於 `version` 的改造。
     pub fn has_minimum_version_of_mod(&self, t: ModType, version: ModVersion) -> bool {
-        self.slot_of_type(t)
-            .is_some_and(|m| m.get_version() >= version)
+        self.slot_of_type(t).is_some_and(|m| m.get_version() >= version)
     }
 
     /// 清空所有欄位。
@@ -207,14 +206,8 @@ mod tests {
         b.add_mod(Some(&m(ModType::Eyes, ModVersion::V1)));
         b.add_mod(Some(&m(ModType::Heart, ModVersion::V2)));
         a.transfer_mods(&mut b);
-        assert_eq!(
-            b.slot_of_type(ModType::Eyes).map(Mod::get_version),
-            Some(ModVersion::V3)
-        );
-        assert_eq!(
-            b.slot_of_type(ModType::Heart).map(Mod::get_version),
-            Some(ModVersion::V2)
-        );
+        assert_eq!(b.slot_of_type(ModType::Eyes).map(Mod::get_version), Some(ModVersion::V3));
+        assert_eq!(b.slot_of_type(ModType::Heart).map(Mod::get_version), Some(ModVersion::V2));
         assert!(b.slot_of_type(ModType::Legs).is_none());
     }
 }
