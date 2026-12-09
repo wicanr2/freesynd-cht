@@ -19,7 +19,7 @@ enum Status {
     Stale,
 }
 
-const SRC_EXT: &[&str] = &["rs", "kt", "java", "toml", "gradle", "sh", "wgsl"];
+const SRC_EXT: &[&str] = &["rs", "kt", "java", "toml", "gradle", "sh", "wgsl", "json"];
 
 fn is_test_file(p: &Path) -> bool {
     let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("");

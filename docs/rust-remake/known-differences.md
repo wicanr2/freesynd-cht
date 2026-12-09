@@ -69,6 +69,15 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `doInitialize` 失敗 | 不顯示錯誤，主迴圈直接結束 |
 | HD 背景複製 | `copyFromBackground` 1:1 複製，背景卻是 640×400 拉伸到 480；`selectmenu` 在 HD 下以 `mapY` 座標複製，取到錯位的列 |
 | FLI 在 HD | 兩條 HD 分支都沒改 FLI，仍以 2 倍畫在左上 640×400，下方黑邊 |
+| `Cars::offset_of_driver` | `uint8`，`driverindx` 永遠不相符，駕駛改由 `addPassenger` 產生 |
+| LargeDoor | 行人座標 x、y 對調；`isBlocker` 的 z 判斷錯誤 |
+| 超過 8 把的武器 | 裝不下仍然 `setOwner` |
+| 射擊武器之間切換 | 只送出 `ShootingWeaponSelected` false，不送 true |
+| `init_minimap` | 座標轉換做兩次 |
+| `SurfaceType::UNKNOWN` | 值 0x11，與 walkdata 0x11 相撞 |
+| 對火車車廂 `dynamic_cast<TrainHead*>` | 得到 null |
+| ObjEliminate | 不送任務目標事件 |
+| 第 49 關 38 個行人的 tz | 超出地圖高度（13 到 31），由 `setSurfaces` 改成 `mmax_z - 1` |
 
 ## 音樂（fs-opl 與 libADLMIDI 的差異）
 
@@ -142,3 +151,19 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 讀設定的時機 | `initialize` 內 | 主程式開視窗前先讀，因為顯示設定檔要在開視窗前決定 |
 | `addImageOption` 的 sprite 不存在 | 空指標取值 | 寬高記為 0 |
 | 系統語言 | `SDL_GetPreferredLocales` | 只讀 `LC_ALL`、`LC_MESSAGES`、`LANG`；Windows、macOS 通常回英文。設定檔 `language` 非 0 時不受影響 |
+
+## kernel 任務模擬
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| 以指標為鍵的集合（hostiles、friends、persuaded） | `std::set<T*>`，走訪順序依記憶體位址 | 以 `ObjRef`／`PedId` 為鍵的 `BTreeSet`／`BTreeMap`，走訪順序固定 |
+| 亂數 | 全域 `rand()` 與 `thread_local` mt19937 | 每個 `Mission` 持有一個 `GameRng` |
+| 事件與音效 | 發生處直接送出或播放 | 排入 `mission.events`、`mission.sounds`，由 game 層處理 |
+| AnimWindow 0x24 的消失動畫 | 編號 1975、1976 超出 HSTA 的 1970 個動畫，讀到索引表外 | 記錄錯誤、不播放（第 32、34 關） |
+| `load_level_data` 短檔 | `memcpy` 越界讀 | 補零 |
+| 索引越界（pindx、vindx、scenario） | 越界讀 | 當作找不到 |
+| 沒有車頭的 TrainBody、對非汽車 `setDriver`、MediKit／EnergyShield 的 null | 解參考 null | 記錄錯誤後略過 |
+| 走訪中刪除地上武器 | 迴圈內 `erase`，tick 中撿武器為未定義行為 | 以索引走訪 |
+| `precision` 沒有射擊時 | 除以 0 | 回 0 |
+| `Mmuu32::isIn_All`、`Mmuu32::rm` | 無窮迴圈、解參考 `end()`（都沒有呼叫路徑） | 回 true、走到尾端就停 |
+| 文字壞 UTF-8 | 無窮迴圈 | 不會 |
