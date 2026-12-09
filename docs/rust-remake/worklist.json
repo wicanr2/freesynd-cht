@@ -10,9 +10,6 @@
     {"id":"mod-engine-logoutmenu","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/logoutmenu.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/logoutmenu.cpp`"}},
     {"id":"mod-engine-menu","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/menu.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/menu.cpp`"}},
     {"id":"mod-engine-menumanager","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/menumanager.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/menumanager.cpp`"}},
-    {"id":"mod-engine-musicmanager","layer":"module","group":"engine-sound","title":"移植 engine/src/sound/musicmanager.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/sound/musicmanager.cpp`"}},
-    {"id":"mod-engine-sound","layer":"module","group":"engine-sound","title":"移植 engine/include/fs-engine/sound/sound.h","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/include/fs-engine/sound/sound.h`"}},
-    {"id":"mod-engine-soundmanager","layer":"module","group":"engine-sound","title":"移植 engine/src/sound/soundmanager.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/sound/soundmanager.cpp`"}},
     {"id":"mod-engine-widget","layer":"module","group":"engine-menus","title":"移植 engine/src/menus/widget.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `engine/src/menus/widget.cpp`"}},
     {"id":"mod-game-agentselectorrenderer","layer":"module","group":"game","title":"移植 game/menus/agentselectorrenderer.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/menus/agentselectorrenderer.cpp`"}},
     {"id":"mod-game-app","layer":"module","group":"game","title":"移植 game/app.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `game/app.cpp`"}},
@@ -71,7 +68,6 @@
     {"id":"mod-kernel-weaponmanager","layer":"module","group":"kernel-meta","title":"移植 kernel/src/mgr/weaponmanager.cpp","verify":{"kind":"absent","paths":["rust/crates","rust/apps"],"pattern":"移植自 FreeSynd `kernel/src/mgr/weaponmanager.cpp`"}},
     {"id":"feat-weapon-instance","layer":"feature","group":"kernel-sim","title":"WeaponInstance 地圖物件（weapon.h 後半）","acceptance":"地上與身上的武器在 Mission::weapons arena，射擊、撿拾、丟棄可用","verify":{"kind":"absent","paths":["rust/crates/fs-kernel/src"],"pattern":"pub struct WeaponInstance"}},
     {"id":"feat-game-app","layer":"feature","group":"game","title":"桌面主程式跑真正的遊戲，不再是測試畫面","acceptance":"apps/freesynd 啟動後進入 FreeSynd 的 App，播片頭或主選單","verify":{"kind":"present","paths":["rust/apps/freesynd/src"],"pattern":"struct TestPattern"}},
-    {"id":"feat-mixer","layer":"feature","group":"engine-sound","title":"混音器：音效通道與音樂，實作 AudioRender","verify":{"kind":"absent","paths":["rust/crates/fs-engine/src/sound"],"pattern":"impl AudioRender for"}},
     {"id":"feat-touch","layer":"feature","group":"android","title":"觸控翻譯層 TouchTranslator（ui-design.md 第 9 節）","verify":{"kind":"absent","paths":["rust/crates/fs-platform/src"],"pattern":"pub struct TouchTranslator"}},
     {"id":"ver-decode-hashes","layer":"verification","group":"engine-menus","title":"FLI 解碼與 C++ 參考版雜湊一致（sprite、tile、調色盤、動畫、logo 已由 fs-engine gfx::oracle_tests 對拍通過）；字型繪製尚無 C++ 對拍","verify":{"kind":"manual","note":"完成後綁 rust/tests 的 oracle 雜湊測試名稱"}},
     {"id":"ver-menu-pixels","layer":"verification","group":"engine-menus","title":"主選單等非戰場畫面與 C++ 畫布逐像素一致","verify":{"kind":"manual","note":"完成後綁 docs/rust-remake/oracle 報告"}},
@@ -80,7 +76,8 @@
     {"id":"plat-linux","layer":"platform","group":"platform","title":"Linux AppImage","verify":{"kind":"manual"}},
     {"id":"plat-windows","layer":"platform","group":"platform","title":"Windows zip（mingw 交叉編譯，Wine 驗證）","verify":{"kind":"manual","note":"測試畫面已在 Wine 跑通（lavapipe Vulkan），遊戲本體待驗"}},
     {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（GitHub Actions，推送前先問使用者）","verify":{"kind":"manual"}},
-    {"id":"plat-android","layer":"platform","group":"android","title":"Android APK（NDK 映像、GameActivity、Gradle）","verify":{"kind":"absent","paths":["rust/apps"],"pattern":"android_main"}}
-    ,{"id":"ver-cjk-tint-leak","layer":"verification","group":"engine-gfx","title":"在 C++ 版確認 GameFont 畫 CJK 後色調外洩到選單字型是否玩家可見；可見就另開修正項並登記刻意差異","verify":{"kind":"manual","note":"見 known-differences「照搬的 C++ 行為」"}}
+    {"id":"plat-android","layer":"platform","group":"android","title":"Android APK（NDK 映像、GameActivity、Gradle）","verify":{"kind":"absent","paths":["rust/apps"],"pattern":"android_main"}},
+    {"id":"ver-cjk-tint-leak","layer":"verification","group":"engine-gfx","title":"在 C++ 版確認 GameFont 畫 CJK 後色調外洩到選單字型是否玩家可見；可見就另開修正項並登記刻意差異","verify":{"kind":"manual","note":"見 known-differences「照搬的 C++ 行為」"}},
+    {"id":"ver-music-volume","layer":"verification","group":"engine-sound","title":"在 C++ 版確認音量鍵是否改變音樂音量；若會，Rust 改成 set_music_volume_applied(true) 並更新 known-differences","verify":{"kind":"manual"}}
   ]
 }

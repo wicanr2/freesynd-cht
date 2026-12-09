@@ -53,6 +53,11 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `FontRange` 的 `strtol` | 數字截成 `u8`、空區段讀成 0、`"0x30-"` 被接受且範圍為空 |
 | 換行位移 | 固定用 `text_height(true)`，不管 `x2` |
 | `.fnt` 檔頭 | 只比對前 7 個位元組 |
+| 音樂音量 | `Mix_VolumeMusic` 對 `Mix_HookMusic` 的輸出無效，音量鍵不改變音樂音量（依 SDL_mixer 2.x 原始碼推得，待在 C++ 版確認，見 worklist `ver-music-volume`）；Rust 預設照搬，`MixerAudio::set_music_volume_applied(true)` 可讓它生效 |
+| `MusicManager::currentFile_` | 從不更新，每次 `playSong` 都重新開檔 |
+| `stopMusic` | 只清 `is_playing`（`Mix_HaltMusic` 被註解），之後 `resume` 從原處繼續 |
+| `SoundManager::loadSounds` | 忽略 `loadSound` 回傳值，載入失敗的樣本仍佔一個索引 |
+| 沒有空通道 | 每次播放都記一筆 error 日誌 |
 
 ## 音樂（fs-opl 與 libADLMIDI 的差異）
 
@@ -85,3 +90,14 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 字型缺 `A` 的 sprite、CJK 圖集缺失 | 空指標取值 | 回 `InitializationFailed` 或略過還原 |
 | CJK 字型包載入失敗 | 圖集指標變空，字型仍握舊指標 | 保留原圖集與字型綁定 |
 | 自訂動畫文字檔的 `sscanf` | 讀不到 `%c` 時用未初始化變數；每行 1024 位元組上限 | 視為不翻轉；不限行長 |
+
+## 音效（fs-engine sound）
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| 混音後端 | SDL_mixer，載入時 `SDL_ConvertAudio` 轉成 S16 立體聲 | 純 Rust `Mixer`，保留 8 位元原始樣本，算繪時線性內插到輸出取樣率，輸出 f32 並夾在 ±1；取樣點與 SDL 不逐位元相同 |
+| 音樂取樣率 | `adl_init(44100)`，SDL 再轉到裝置 | `MusicPlayer` 以 44100 Hz 合成，輸出取樣率不同時線性內插 |
+| 音色庫 | libADLMIDI 內建 bank 19 | 第一次 `play_song` 讀玩家的 `SAMPLE.OPL` 並快取；讀不到只記錄錯誤、不播 |
+| 音樂檔開啟失敗 | `SDL_CloseAudio()` 加 `adl_close()`，整個音訊關閉，播放器指標懸空 | 只丟掉音樂來源，音效不受影響 |
+| 音效 tab/dat 損壞 | 對 NULL 做指標運算、越界讀 | 記錄錯誤並略過；原版資料不會觸發 |
+| VOC 標記區塊（4） | SDL_mixer 讀 2 位元組後多略過一次區塊長度 | 依宣告長度略過；原版資料沒有此區塊 |
