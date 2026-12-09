@@ -59,6 +59,7 @@
 //! （例如「找最近的敵人」在距離相同時取哪一個）時要留意。
 
 pub mod agent;
+pub mod briefing_public;
 pub mod cpp_cast;
 pub mod damage;
 pub mod game_mod;

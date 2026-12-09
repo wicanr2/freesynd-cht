@@ -167,3 +167,9 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | `precision` 沒有射擊時 | 除以 0 | 回 0 |
 | `Mmuu32::isIn_All`、`Mmuu32::rm` | 無窮迴圈、解參考 `end()`（都沒有呼叫路徑） | 回 true、走到尾端就停 |
 | 文字壞 UTF-8 | 無窮迴圈 | 不會 |
+
+## 中文簡報
+
+| 項目 | 極道梟雄 C++ 版 | Rust remake |
+|---|---|---|
+| 繁體中文簡報來源 | 讀 FreeSynd 資料夾的 `lang/chinese-tw/missNN.txt`，由玩家先跑 `tools/apply_public.py` 產生 | 有 txt 就照讀；沒有時由原版 `MISSnn.DAT` 加編譯時內嵌的 `translations_public/missNN.json` 在記憶體中產生，內容與 `apply_public.py` 逐位元組相同（50 關已對拍） |

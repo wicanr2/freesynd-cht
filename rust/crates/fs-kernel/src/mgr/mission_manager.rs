@@ -132,7 +132,11 @@ impl MissionManager {
         let data = if use_utf8_path {
             match std::fs::read(paths.get_freesynd_data_full_path(&filename)) {
                 Ok(d) if !d.is_empty() => d,
-                _ => return None,
+                // Rust 自有：沒有 txt 時由原版 DAT 加內嵌的公開譯文表產生（見 `briefing_public`）
+                _ => {
+                    let raw = paths.load_original_file(&format!("miss{n:02}.dat")).ok()?;
+                    crate::model::briefing_public::build_zh_briefing(u32::try_from(n).ok()?, &raw)?.into_bytes()
+                }
             }
         } else {
             paths.load_original_file(&filename).ok()?

@@ -7,6 +7,7 @@
 #   --xvfb         以 Xvfb 包住指令（headless 視窗測試）。
 #   --sh           第一個參數改當 shell 指令執行，不自動加 cargo。
 #   --mount H:C    額外把主機目錄 H 掛到容器 C（可重複）。H 必須是已存在的目錄。
+#   --env K=V      把環境變數傳進容器（可重複）。
 #
 # 環境變數：
 #   FSR_CACHE      快取根目錄，預設 <freesynd-cht 上一層>/.rs-cache
@@ -31,6 +32,7 @@ while [[ $# -gt 0 ]]; do
         --tgt) TGT=$2; shift 2 ;;
         --xvfb) XVFB=1; shift ;;
         --sh) SH=1; shift ;;
+        --env) EXTRA_MOUNT+=(-e "$2"); shift 2 ;;
         --mount) EXTRA_MOUNT+=(-v "$2"); test -d "${2%%:*}" || { echo "--mount 來源不是目錄：${2%%:*}" >&2; exit 2; }; shift 2 ;;
         *) break ;;
     esac
