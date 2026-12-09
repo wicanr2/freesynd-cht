@@ -12,6 +12,11 @@
 //! `Mission::events` 與 `Mission::sounds`：先交給小地圖（C++ 在建構時登記，順序在前），再交給本選單，
 //! 處理中新推入的事件同一輪接著處理。音效以預設聲道播放一次。
 //!
+//! `onAgentDiedEvent` 與 `onShootingWeaponSelectedEvent` 中會改 kernel 狀態的部分（全隊陣亡時結束任務；更新持槍名單
+//! 並通知其他行人）已由 kernel 在事件發生的當下執行（見 fs-kernel `ped.rs` 模組說明）。本選單收到這兩個事件時
+//! 只做 kernel 以外的事：更新選取。重做一次會讓 `end_with_status` 重複執行（統計重複累計、失敗語音重播），
+//! 其他行人也會收到兩次 `WeaponOut`／`WeaponCleared`。
+//!
 //! ## 與 C++ 的差異
 //!
 //! - 不持有任務指標，每個鉤子從 [`GameController::mission`](crate::core::game_controller::GameController::mission)
@@ -40,7 +45,6 @@ use fs_engine::sound::sound::InGameSample;
 use fs_engine::sound::soundmanager::SoundManager;
 use fs_engine::system::{CursorKind, System};
 use fs_kernel::events::{KernelEvent, MissionStatus};
-use fs_kernel::ia::behaviour::{BehaviourEventCtx, BehaviourEventType};
 use fs_kernel::model::ids::{ObjRef, PedId, VehicleId, WeaponId};
 use fs_kernel::model::ipa_stim::IPAType;
 use fs_kernel::model::map_object::{MapObject, MovableMapObject, ShootableMapObject};
@@ -856,29 +860,12 @@ impl GameplayMenu {
             }
             KernelEvent::AgentDied { ped } => {
                 log::debug!(target: "GameplayMenu", "AgentDiedEvent received");
-                // 幹員全部陣亡：任務失敗
-                if m.get_squad().is_all_dead(m.peds()) {
-                    m.end_with_status(MissionStatus::Failed);
-                }
-                // 不論如何更新選取
+                // 全隊陣亡時的 endWithStatus(Failed) 已由 kernel 在死亡當下執行（`ped_handle_death`），這裡只更新選取
                 self.update_selection_for_dead_agent(m, env.anim_mgr, ped);
             }
-            KernelEvent::ShootingWeaponSelected { ped, is_selected } => {
-                let evt_type = if is_selected {
-                    log::debug!(target: "GameplayMenu", "shooting weapon was selected");
-                    m.add_armed_ped(ped);
-                    BehaviourEventType::WeaponOut
-                } else {
-                    log::debug!(target: "GameplayMenu", "shooting weapon was deselected");
-                    m.remove_armed_ped(ped);
-                    BehaviourEventType::WeaponCleared
-                };
-                for i in 0..m.num_peds() {
-                    let pid = PedId(i as u16);
-                    if pid != ped {
-                        m.ped_handle_behaviour_event(pid, evt_type, BehaviourEventCtx::Ped(ped), env);
-                    }
-                }
+            KernelEvent::ShootingWeaponSelected { is_selected, .. } => {
+                // 持槍名單與通知其他行人（WeaponOut、WeaponCleared）已由 kernel 執行（`ped_fire_shooting_weapon_selected`）
+                log::debug!(target: "GameplayMenu", "shooting weapon was {}", if is_selected { "selected" } else { "deselected" });
             }
             KernelEvent::MissionEnded { status } => match status {
                 MissionStatus::Completed => {

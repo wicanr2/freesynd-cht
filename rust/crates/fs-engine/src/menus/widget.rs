@@ -116,6 +116,8 @@ pub struct MenuText {
     highlighted: bool,
     /// 假時以原尺寸畫（CJK 的 SIZE_1 維持 12 像素）。
     double_size: bool,
+    /// 假時 CJK 字形以原尺寸畫，ASCII 字形仍照 `double_size`（Rust 版新增）。
+    cjk_double_size: bool,
     centered: bool,
     anchor_x: i32,
     anchor_y: i32,
@@ -137,6 +139,7 @@ impl MenuText {
             text: String::new(),
             highlighted,
             double_size: true,
+            cjk_double_size: true,
             centered: false,
             anchor_x: x,
             anchor_y: y,
@@ -166,6 +169,7 @@ impl MenuText {
             text: String::new(),
             highlighted,
             double_size: true,
+            cjk_double_size: true,
             centered,
             anchor_x: x,
             anchor_y: y,
@@ -236,6 +240,18 @@ impl MenuText {
         self.double_size = double_size;
     }
 
+    /// 只讓 CJK 字形以原尺寸畫（12 像素的字型維持 12 像素），ASCII 字形照 `double_size`。
+    /// C++ 的 `setDoubleSize(false)` 連西文一起縮小；這個設定讓西文畫面與 C++ 相同，只改中文字形（Rust 版新增）。
+    /// 文字寬度與置中仍照兩倍計算，與 `setDoubleSize` 相同。
+    pub fn set_cjk_double_size(&mut self, cjk_double_size: bool) {
+        self.cjk_double_size = cjk_double_size;
+    }
+
+    /// CJK 字形實際的放大設定。
+    fn cjk_x2(&self) -> bool {
+        self.double_size && self.cjk_double_size
+    }
+
     /// 字型大小，對應 `getFont()`。
     pub fn font_size(&self) -> FontSize {
         self.size
@@ -248,13 +264,13 @@ impl MenuText {
 
     /// 對應 `MenuText::draw`。
     pub fn draw(&self, res: &MenuResources, canvas: &mut Canvas) {
-        res.draw_menu_text(canvas, self.size, self.anchor_x, self.anchor_y, &self.text, self.highlighted, self.double_size);
+        res.draw_menu_text_scaled(canvas, self.size, self.anchor_x, self.anchor_y, &self.text, self.highlighted, self.double_size, self.cjk_x2());
     }
 
     /// 變灰的文字（停用的按鈕），對應 `drawGreyed`。
     pub fn draw_greyed(&self, res: &mut MenuResources, canvas: &mut Canvas) {
         let grey = Color::rgba(104, 124, 104, 255);
-        res.draw_menu_text_tinted(canvas, self.size, self.anchor_x, self.anchor_y, &self.text, grey, self.double_size);
+        res.draw_menu_text_tinted_scaled(canvas, self.size, self.anchor_x, self.anchor_y, &self.text, grey, self.double_size, self.cjk_x2());
     }
 }
 

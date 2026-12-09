@@ -20,8 +20,9 @@
 //!   實際會無窮迴圈；這個情況在 Rust 不會發生。
 //! - 碼位 1600 時，C++ 的 `codePoint > sizeof(unicodeToCp437)` 讀陣列外一格；Rust 視為沒有對應。
 //! - 色彩調變是 sprite 集的持久狀態。[`MenuFont::draw_text_tinted`] 結束時還原成白色，
-//!   [`GameFont::draw_text`] 不還原，所以它畫過 CJK 字之後，共用同一張 16 像素 CJK 圖集的
-//!   選單字型與 intro 字型會沿用那個顏色，直到下一次 `draw_text_tinted` 還原。這是 C++ 的行為，照搬。
+//!   [`GameFont::draw_text`] 結束時把 CJK 圖集還原成白色。C++ 的 `GameFont::drawText` 不還原，共用同一張
+//!   16 像素 CJK 圖集的選單字型與 intro 字型會沿用戰場提示的顏色，任務結束後結算標題與主選單的中文因此變暗
+//!   甚至看不見；Rust 版刻意修正（見 known-differences「刻意不照做」）。ASCII 字形用自己的 sprite 集，不受影響。
 //! - [`MenuFont::draw_text_tinted`] 結束時 C++ 無條件對 `cjkSprites_` 設白色，沒載入 CJK 字型時是空指標，會當機；
 //!   Rust 版沒有 CJK 圖集時略過。
 //! - `Font::setPalette` 屬於 sprite 集的操作，由 `FontManager` 提供。
@@ -300,7 +301,13 @@ impl Font {
 
     /// 文字畫出來的寬度（像素）。
     pub fn text_width(&self, sprites: &SpriteManager, cjk: Option<&SpriteManager>, text: &str, x2: bool) -> i32 {
+        self.text_width_scaled(sprites, cjk, text, x2, x2)
+    }
+
+    /// 同 [`text_width`](Self::text_width)，CJK 字形另以 `cjk_x2` 決定是否放大。C++ 沒有這個分別（Rust 版新增）。
+    pub fn text_width_scaled(&self, sprites: &SpriteManager, cjk: Option<&SpriteManager>, text: &str, x2: bool, cjk_x2: bool) -> i32 {
         let sc = if x2 { 2 } else { 1 };
+        let csc = if cjk_x2 { 2 } else { 1 };
         let mut x = 0;
 
         for ch in text.chars() {
@@ -311,7 +318,7 @@ impl Font {
                 continue;
             }
             if let Some(g) = self.get_cjk_sprite_for_codepoint(cjk, code_point) {
-                x += g.width() * sc; // 全形前進：CJK 字格相接
+                x += g.width() * csc; // 全形前進：CJK 字格相接
                 continue;
             }
             if let Some(s) = self.get_sprite_for_codepoint(sprites, code_point) {
@@ -401,7 +408,25 @@ impl MenuFont {
     ///
     /// CJK 字形只有一種，沒有暗亮之分（亮暗由選單的選取列底色表達）。
     pub fn draw_text(&self, canvas: &mut Canvas, sprites: &SpriteManager, cjk: Option<&SpriteManager>, x: i32, y: i32, text: &str, highlighted: bool, x2: bool) {
+        self.draw_text_scaled(canvas, sprites, cjk, x, y, text, highlighted, x2, x2);
+    }
+
+    /// 同 [`draw_text`](Self::draw_text)，CJK 字形另以 `cjk_x2` 決定是否放大，ASCII 字形照 `x2`。
+    /// C++ 的 `x2` 同時決定兩者（Rust 版新增）。`cjk_x2 == x2` 時與 `draw_text` 相同。
+    pub fn draw_text_scaled(
+        &self,
+        canvas: &mut Canvas,
+        sprites: &SpriteManager,
+        cjk: Option<&SpriteManager>,
+        x: i32,
+        y: i32,
+        text: &str,
+        highlighted: bool,
+        x2: bool,
+        cjk_x2: bool,
+    ) {
         let sc = if x2 { 2 } else { 1 };
+        let csc = if cjk_x2 { 2 } else { 1 };
         let ox = x;
         let (mut x, mut y) = (x, y);
 
@@ -422,9 +447,9 @@ impl MenuFont {
 
             if let Some(g) = self.font.get_cjk_sprite_for_codepoint(cjk, code_point) {
                 if let Some(cjk) = cjk {
-                    cjk.draw_sprite(canvas, g.id() as i32, x, y, false, x2);
+                    cjk.draw_sprite(canvas, g.id() as i32, x, y, false, cjk_x2);
                 }
-                x += g.width() * sc; // 全形前進：CJK 字格相接
+                x += g.width() * csc; // 全形前進：CJK 字格相接
                 continue;
             }
 
@@ -444,14 +469,31 @@ impl MenuFont {
         &self,
         canvas: &mut Canvas,
         sprites: &mut SpriteManager,
-        mut cjk: Option<&mut SpriteManager>,
+        cjk: Option<&mut SpriteManager>,
         x: i32,
         y: i32,
         text: &str,
         to_color: Color,
         x2: bool,
     ) {
+        self.draw_text_tinted_scaled(canvas, sprites, cjk, x, y, text, to_color, x2, x2);
+    }
+
+    /// 同 [`draw_text_tinted`](Self::draw_text_tinted)，CJK 字形另以 `cjk_x2` 決定是否放大（Rust 版新增）。
+    pub fn draw_text_tinted_scaled(
+        &self,
+        canvas: &mut Canvas,
+        sprites: &mut SpriteManager,
+        mut cjk: Option<&mut SpriteManager>,
+        x: i32,
+        y: i32,
+        text: &str,
+        to_color: Color,
+        x2: bool,
+        cjk_x2: bool,
+    ) {
         let sc = if x2 { 2 } else { 1 };
+        let csc = if cjk_x2 { 2 } else { 1 };
         let ox = x;
         let (mut x, mut y) = (x, y);
 
@@ -471,9 +513,9 @@ impl MenuFont {
             if let Some(g) = self.font.get_cjk_sprite_for_codepoint(cjk.as_deref(), code_point) {
                 if let Some(cjk) = cjk.as_deref_mut() {
                     cjk.set_color_modulation(to_color);
-                    cjk.draw_sprite(canvas, g.id() as i32, x, y, false, x2);
+                    cjk.draw_sprite(canvas, g.id() as i32, x, y, false, cjk_x2);
                 }
-                x += g.width() * sc;
+                x += g.width() * csc;
                 continue;
             }
 
@@ -522,7 +564,7 @@ impl GameFont {
 
     /// 在 `(x, y)` 畫文字，顏色為 `to_color`。
     ///
-    /// 色彩調變畫完不還原（見模組說明）。
+    /// 畫完把 CJK 圖集的色彩調變還原成白色（C++ 不還原，見模組說明）。
     pub fn draw_text(&self, canvas: &mut Canvas, sprites: &mut SpriteManager, mut cjk: Option<&mut SpriteManager>, x: i32, y: i32, text: &str, to_color: Color) {
         let sc = 1;
         let ox = x;
@@ -563,6 +605,10 @@ impl GameFont {
 
                 x += sprite.width() * sc - sc;
             }
+        }
+        // Rust 版修正：共用的 CJK 圖集還原成不調色，避免戰場提示的顏色外洩到選單與 intro 字型。
+        if let Some(cjk) = cjk {
+            cjk.set_color_modulation(Color::WHITE);
         }
     }
 }
@@ -870,7 +916,7 @@ mod tests {
         // 沒有 CJK 圖集也不會 panic
         mf.draw_text_tinted(&mut c, &mut m, None, 0, 0, "A", grey, false);
 
-        // GameFont：畫完不還原。它畫 CJK 字之後，圖集的調變停在該顏色。
+        // GameFont：畫完把 CJK 圖集還原成白色（C++ 不還原，Rust 刻意修正）。
         let gf = {
             let mut g = GameFont::new(&m, 0, 0, "0x21-0x7e").unwrap();
             g.register_cjk_glyph(0x4e2d, 0);
@@ -883,7 +929,7 @@ mod tests {
         assert_eq!(c.get(0, 0), Some(Color::rgb(254, 0, 0)));
         let mut c = Canvas::new(40, 20);
         mf.draw_text(&mut c, &m, Some(&atlas), 0, 0, "\u{4e2d}", false, false);
-        assert_eq!(c.get(0, 0), Some(Color::rgb(254, 0, 0)), "C++ 的色彩調變外洩：選單字型沿用戰場字型的顏色");
+        assert_eq!(c.get(0, 0), Some(Color::rgb(254, 254, 254)), "戰場字型的顏色不外洩到選單字型");
     }
 
     #[test]

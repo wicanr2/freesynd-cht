@@ -345,9 +345,25 @@ impl FontManager {
         highlighted: bool,
         x2: bool,
     ) -> bool {
+        self.draw_menu_text_scaled(canvas, menu_sprites, size, x, y, text, highlighted, x2, x2)
+    }
+
+    /// 同 [`draw_menu_text`](Self::draw_menu_text)，CJK 字形另以 `cjk_x2` 決定是否放大（Rust 版新增）。
+    pub fn draw_menu_text_scaled(
+        &self,
+        canvas: &mut Canvas,
+        menu_sprites: &SpriteManager,
+        size: FontSize,
+        x: i32,
+        y: i32,
+        text: &str,
+        highlighted: bool,
+        x2: bool,
+        cjk_x2: bool,
+    ) -> bool {
         let Some(font) = self.menu_font(size) else { return false };
         let cjk = font.cjk_atlas().and_then(|id| self.cjk_atlas(id));
-        font.draw_text(canvas, menu_sprites, cjk, x, y, text, highlighted, x2);
+        font.draw_text_scaled(canvas, menu_sprites, cjk, x, y, text, highlighted, x2, cjk_x2);
         true
     }
 
@@ -363,21 +379,42 @@ impl FontManager {
         to_color: Color,
         x2: bool,
     ) -> bool {
+        self.draw_menu_text_tinted_scaled(canvas, menu_sprites, size, x, y, text, to_color, x2, x2)
+    }
+
+    /// 同 [`draw_menu_text_tinted`](Self::draw_menu_text_tinted)，CJK 字形另以 `cjk_x2` 決定是否放大（Rust 版新增）。
+    pub fn draw_menu_text_tinted_scaled(
+        &mut self,
+        canvas: &mut Canvas,
+        menu_sprites: &mut SpriteManager,
+        size: FontSize,
+        x: i32,
+        y: i32,
+        text: &str,
+        to_color: Color,
+        x2: bool,
+        cjk_x2: bool,
+    ) -> bool {
         let Some(font) = self.menu_fonts[size as usize].as_ref() else { return false };
         let cjk = match font.cjk_atlas() {
             Some(CjkAtlasId::Px16) => self.cjk_sprites.as_mut(),
             Some(CjkAtlasId::Px12) => self.cjk_sprites12.as_mut(),
             None => None,
         };
-        font.draw_text_tinted(canvas, menu_sprites, cjk, x, y, text, to_color, x2);
+        font.draw_text_tinted_scaled(canvas, menu_sprites, cjk, x, y, text, to_color, x2, cjk_x2);
         true
     }
 
     /// 選單字型的文字寬度。字型尚未載入時為 0。
     pub fn menu_text_width(&self, menu_sprites: &SpriteManager, size: FontSize, text: &str, x2: bool) -> i32 {
+        self.menu_text_width_scaled(menu_sprites, size, text, x2, x2)
+    }
+
+    /// 同 [`menu_text_width`](Self::menu_text_width)，CJK 字形另以 `cjk_x2` 決定是否放大（Rust 版新增）。
+    pub fn menu_text_width_scaled(&self, menu_sprites: &SpriteManager, size: FontSize, text: &str, x2: bool, cjk_x2: bool) -> i32 {
         let Some(font) = self.menu_font(size) else { return 0 };
         let cjk = font.cjk_atlas().and_then(|id| self.cjk_atlas(id));
-        font.text_width(menu_sprites, cjk, text, x2)
+        font.text_width_scaled(menu_sprites, cjk, text, x2, cjk_x2)
     }
 
     /// 以戰場字型畫文字，顏色為 `to_color`。色彩調變畫完不還原（見 [`crate::gfx::font`]）。
@@ -645,8 +682,8 @@ mod tests {
     }
 
     #[test]
-    fn game_font_leaks_modulation_into_shared_16px_atlas() {
-        // C++ 的行為（照搬）：GameFont 畫完 CJK 不還原色調，與選單 SIZE_3/4 及 intro 字型共用同一張 16 像素圖集。
+    fn game_font_does_not_leak_modulation_into_shared_16px_atlas() {
+        // GameFont 與選單 SIZE_3/4 及 intro 字型共用同一張 16 像素圖集。C++ 畫完 CJK 不還原色調，Rust 刻意修正。
         let (mut fm, menu, pal) = synthetic_fonts(true);
         let pack16 = build_pack(MAGIC16, 16, &[(0x4e2d, vec![0xffffu16; 16])]);
         assert!(fm.install_cjk_pack(&pack16, &pal, CjkAtlasId::Px16, "p16"));
@@ -655,10 +692,10 @@ mod tests {
         assert_eq!(c.get(0, 0), Some(Color::rgb(254, 0, 0)));
         let mut c = Canvas::new(40, 20);
         assert!(fm.draw_menu_text(&mut c, &menu, FontSize::Size4, 0, 0, "\u{4e2d}", false, false));
-        assert_eq!(c.get(0, 0), Some(Color::rgb(254, 0, 0)));
+        assert_eq!(c.get(0, 0), Some(Color::rgb(254, 254, 254)));
         let mut c = Canvas::new(40, 20);
         assert!(fm.draw_intro_text(&mut c, 0, 0, "\u{4e2d}", false));
-        assert_eq!(c.get(0, 0), Some(Color::rgb(254, 0, 0)));
+        assert_eq!(c.get(0, 0), Some(Color::rgb(254, 254, 254)));
     }
 
     #[test]
