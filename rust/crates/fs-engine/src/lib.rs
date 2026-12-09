@@ -4,6 +4,7 @@
 
 pub mod app;
 pub mod app_context;
+pub mod base_app;
 pub mod common;
 pub mod gfx;
 pub mod io;
