@@ -6,7 +6,7 @@ use fs_engine::sound::SharedAudio;
 
 /// 開啟中的輸出串流。丟棄即停止。
 pub struct AudioOut {
-    _stream: cpal::Stream,
+    stream: cpal::Stream,
     pub sample_rate: u32,
     pub channels: usize,
 }
@@ -78,5 +78,21 @@ pub fn start(src: SharedAudio) -> Option<AudioOut> {
         return None;
     }
     log::info!(target: "Audio", "音訊輸出 {rate} Hz、{channels} 聲道");
-    Some(AudioOut { _stream: stream, sample_rate: rate, channels })
+    Some(AudioOut { stream, sample_rate: rate, channels })
+}
+
+impl AudioOut {
+    /// 暫停輸出（Android 切背景，設計文件 8.3 節）。
+    pub fn pause(&self) {
+        if let Err(e) = self.stream.pause() {
+            log::info!(target: "Audio", "無法暫停串流：{e}");
+        }
+    }
+
+    /// 恢復輸出。
+    pub fn resume(&self) {
+        if let Err(e) = self.stream.play() {
+            log::info!(target: "Audio", "無法恢復串流：{e}");
+        }
+    }
 }

@@ -75,6 +75,7 @@ dependencies = [
  "ndk-context",
  "ndk-sys",
  "num_enum",
+ "simd_cesu8",
  "thiserror 2.0.21",
 ]
 
@@ -613,6 +614,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "freesynd-android"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "fs-engine",
+ "fs-game",
+ "fs-platform",
+ "fs-touch",
+ "fs-utils",
+ "jni",
+ "log",
+ "winit",
+]
+
+[[package]]
 name = "fs-engine"
 version = "0.1.0"
 dependencies = [
@@ -663,6 +679,7 @@ dependencies = [
  "bytemuck",
  "cpal",
  "fs-engine",
+ "fs-touch",
  "log",
  "png",
  "pollster",

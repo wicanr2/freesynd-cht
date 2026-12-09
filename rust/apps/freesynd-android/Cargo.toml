@@ -1,0 +1,33 @@
+[package]
+name = "freesynd-android"
+description = "極道梟雄 Android 版的 Rust 端：GameActivity 載入的 libfreesynd.so。非 Android 目標只編譯選單對應、測試與桌面觸控模擬範例。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+# Java 端以 System.loadLibrary("freesynd") 載入，AndroidManifest 的 android.app.lib_name 也是 freesynd。
+# rlib 給 examples/touch_sim.rs 使用（桌面以 Android 版的快照來源跑觸控模擬）。
+name = "freesynd"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+fs-engine.workspace = true
+fs-game.workspace = true
+fs-platform.workspace = true
+fs-touch.workspace = true
+fs-utils.workspace = true
+log.workspace = true
+
+# winit 的 android-game-activity 只在這個 crate、只在 Android 目標開啟。
+[target.'cfg(target_os = "android")'.dependencies]
+winit = { workspace = true, features = ["android-game-activity"] }
+jni.workspace = true
+
+[dev-dependencies]
+env_logger.workspace = true
+
+[lints]
+workspace = true

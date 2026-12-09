@@ -1,0 +1,20 @@
+// 極道梟雄 Android 版的 Gradle 專案。不直接執行，由 rust/packaging/android-apk.sh 在
+// freesynd-rs-android 映像內呼叫（-PfsJniLibs、-PfsAssets 指向打包腳本產生的目錄）。
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'freesynd-cht'
+include ':app'

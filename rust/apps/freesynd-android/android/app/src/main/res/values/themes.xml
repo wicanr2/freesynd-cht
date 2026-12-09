@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GameActivity 繼承 AppCompatActivity，主題必須是 AppCompat 系列 -->
+    <style name="Theme.FreeSynd.Game" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+    <style name="Theme.FreeSynd.Import" parent="Theme.AppCompat">
+    </style>
+</resources>
