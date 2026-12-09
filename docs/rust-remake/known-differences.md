@@ -58,6 +58,10 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `stopMusic` | 只清 `is_playing`（`Mix_HaltMusic` 被註解），之後 `resume` 從原處繼續 |
 | `SoundManager::loadSounds` | 忽略 `loadSound` 回傳值，載入失敗的樣本仍佔一個索引 |
 | 沒有空通道 | 每次播放都記一筆 error 日誌 |
+| 讀檔時冷凍艙第 9 格以後的幹員 | `new Agent` 載入後沒有放回清單，幹員連同武器與 Mod 遺失（`reset()` 後只有前 8 格有幹員）；見 worklist `fix-load-agents-beyond-8` |
+| `createAgent(true)`、`reset(true)` | `onlyWomen ? true : ...` 讓性別旗標為真 |
+| `IPAStim` 建構後 | `effect` 為 0（先設 50 又被預設引數蓋掉） |
+| `calculateReloadingCost` | 剩餘彈藥超過容量時為負值 |
 
 ## 音樂（fs-opl 與 libADLMIDI 的差異）
 
@@ -101,3 +105,18 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 音樂檔開啟失敗 | `SDL_CloseAudio()` 加 `adl_close()`，整個音訊關閉，播放器指標懸空 | 只丟掉音樂來源，音效不受影響 |
 | 音效 tab/dat 損壞 | 對 NULL 做指標運算、越界讀 | 記錄錯誤並略過；原版資料不會觸發 |
 | VOC 標記區塊（4） | SDL_mixer 讀 2 位元組後多略過一次區塊長度 | 依宣告長度略過；原版資料沒有此區塊 |
+
+## kernel 任務外資料層
+
+| 項目 | C++ 參考版 | Rust remake |
+|---|---|---|
+| `Weapon::submittedToSearch_` | 放在 `Weapon` | 放在 `WeaponManager`，`Weapon` 建立後不變、以 `Arc` 共用 |
+| `ModManager` | 延遲建立加 `preFetch_` | 建構時一次建立 18 個 `Mod` |
+| 研究項目 | 完成即 `delete` | arena 保留到下次 `reset` 或讀檔，供事件接收端讀取；之後舊 `ResearchId` 失效 |
+| 小隊成員 | 指向冷凍艙幹員的指標 | 存冷凍艙欄位索引，對外以幹員 id 存取；讀檔後的指向與 C++ 相同（已對拍） |
+| 不存在的武器或 Mod 類型 | 取得 NULL 後解參考 | 回 `None` 並略過 |
+| 研究讀檔失敗、資金係數越界、每小時資金為 0、護盾耗彈參數為 0 | 當機、越界讀、除以 0 | 回 false、不更新、取 0、略過消耗 |
+| 讀檔串流失敗 | 照宣稱的數量跑完迴圈 | 中斷迴圈 |
+| 讀檔時清除冷凍艙第 4 格以後 | `destroyAgentSlot(i)` 把冷凍艙索引當小隊索引，越界寫入 | 直接刪除冷凍艙第 `i` 格 |
+| 研究名稱在多位元組字元中間截斷 | 保留位元組 | 讀回時壞位元組以 U+FFFD 取代 |
+| `createAgent` 兩個 `rand()` 引數 | 求值順序未指定，GCC 由右至左 | 固定先抽性別再抽名字（與 GCC 版相同） |
