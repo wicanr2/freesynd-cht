@@ -10,5 +10,6 @@
 pub mod app;
 pub mod core;
 pub mod menus;
+pub mod touch;
 
 pub use app::{GameCliParam, GameState, new_app};

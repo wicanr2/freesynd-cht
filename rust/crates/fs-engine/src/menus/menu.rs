@@ -154,6 +154,11 @@ pub trait Menu<G> {
     fn fli_menu_mut(&mut self) -> Option<&mut FliMenu> {
         None
     }
+
+    /// 給平台層以外的唯讀查詢（例如觸控快照）向下轉型成具體選單。C++ 沒有對應（Rust 版新增）；預設不提供。
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
 }
 
 /// 選單的共通欄位與 widget，對應 C++ `Menu` 的資料成員（ADR 0005 第 4 點）。
@@ -532,6 +537,13 @@ impl MenuBase {
     /// 快速鍵對應的按鈕。
     pub fn hot_key(&self, code: KeyCode) -> Option<WidgetId> {
         self.hot_keys.get(&code).copied()
+    }
+
+    /// 所有快速鍵，依元件代號再依鍵碼排序（`HashMap` 的走訪順序不固定）。Rust 版新增，給觸控快照用。
+    pub fn hot_keys(&self) -> Vec<(KeyCode, WidgetId)> {
+        let mut v: Vec<(KeyCode, WidgetId)> = self.hot_keys.iter().map(|(k, w)| (*k, *w)).collect();
+        v.sort_by_key(|(k, w)| (*w, *k as i32));
+        v
     }
 
     /// 選取群組中的 `id`，其餘取消，對應 `selectToggleAction`（`Group::selectButton`）。

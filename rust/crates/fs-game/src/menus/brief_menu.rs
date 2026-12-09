@@ -350,6 +350,10 @@ impl BriefMenu {
 }
 
 impl Menu<GameState> for BriefMenu {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn base(&self) -> &MenuBase {
         &self.base
     }
@@ -486,5 +490,43 @@ impl Menu<GameState> for BriefMenu {
             return true;
         }
         false
+    }
+}
+
+impl BriefMenu {
+    /// 觸控快照：情報與增強是代點鈕；內文區可左右滑動翻頁；小地圖四個捲動區可按住重複（設計文件 5.2 節）。
+    /// 捲動區照 `handle_mouse_down` 的判定：左 40、右 40、上 40、下 40 像素。
+    pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
+        use fs_touch::{Rect, TouchZone, ZoneFlags, ZoneKind};
+        for id in [self.infos_but_id, self.enh_but_id] {
+            crate::touch::flag_zone(snap, id, ZoneFlags::PROMOTE);
+        }
+        let base_id = crate::touch::EXTRA_ZONE_ID_BASE;
+        let text_top = map_y(88);
+        let text = Rect::new(24, text_top, LINE_WIDTH_LIMIT, map_y(88 + MAX_LINE_PER_PAGE * 24) - text_top);
+        snap.zones.push(TouchZone {
+            id: base_id,
+            rect: text,
+            kind: ZoneKind::PageText,
+            flags: ZoneFlags::NO_SNAP,
+            label: None,
+        });
+        let mm_y = map_y(MINI_MAP_SCREEN_POS.y);
+        let mmx = MINI_MAP_SCREEN_POS.x;
+        let scroll = [
+            Rect::new(mmx, mm_y, 40, MINI_MAP_HEIGHT),
+            Rect::new(584, mm_y, 40, MINI_MAP_HEIGHT),
+            Rect::new(mmx, mm_y, MINI_MAP_WIDTH, 40),
+            Rect::new(mmx, mm_y + 80, MINI_MAP_WIDTH, 40),
+        ];
+        for (i, rect) in scroll.into_iter().enumerate() {
+            snap.zones.push(TouchZone {
+                id: base_id + 1 + i as u32,
+                rect,
+                kind: ZoneKind::Raw,
+                flags: ZoneFlags::REPEAT,
+                label: None,
+            });
+        }
     }
 }

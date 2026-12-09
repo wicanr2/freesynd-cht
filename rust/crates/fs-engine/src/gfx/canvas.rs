@@ -197,29 +197,27 @@ impl Canvas {
         }
     }
 
-    /// 對應 `drawDashedHLine`：畫 dash_length、空 dash_length，交錯；dash_offset 為起始相位。
+    /// 對應 `drawDashedHLine`，見 [`dash_segments`]。
     pub fn draw_dashed_hline(&mut self, start: Point2D, length: i32, dash_length: i32, dash_offset: i32, c: Color) {
         if dash_length <= 0 {
             self.span_h(start, length, c);
             return;
         }
-        let period = dash_length * 2;
-        for i in 0..length.max(0) {
-            if (i + dash_offset).rem_euclid(period) < dash_length {
+        for (a, b) in dash_segments(length, dash_length, dash_offset) {
+            for i in a.min(b)..=a.max(b) {
                 self.blend(start.x + i, start.y, c);
             }
         }
     }
 
-    /// 對應 `drawDashedVLine`。
+    /// 對應 `drawDashedVLine`，見 [`dash_segments`]。
     pub fn draw_dashed_vline(&mut self, start: Point2D, length: i32, dash_length: i32, dash_offset: i32, c: Color) {
         if dash_length <= 0 {
             self.span_v(start, length, c);
             return;
         }
-        let period = dash_length * 2;
-        for i in 0..length.max(0) {
-            if (i + dash_offset).rem_euclid(period) < dash_length {
+        for (a, b) in dash_segments(length, dash_length, dash_offset) {
+            for i in a.min(b)..=a.max(b) {
                 self.blend(start.x, start.y + i, c);
             }
         }
@@ -325,6 +323,34 @@ impl Canvas {
     }
 }
 
+/// 虛線各段的起點與終點（相對線的起點，兩端都含），照 C++ `SystemSDL::drawDashedHLine`／`drawDashedVLine`：
+///
+/// - 相位取 `dash_offset % (2 * dash_length)`（C++ 的餘數，負值保留）。
+/// - 第一段：相位不超過 `dash_length` 時為 `[0, 相位]`，否則為 `[相位 - dash_length, 相位]`。
+/// - 之後每段從上一段終點加 `dash_length` 起，到起點加 `dash_length` 為止（超過線尾就截到線尾）；
+///   上一段終點加 `dash_length` 超過線尾時停止，最多再畫 100 段。
+///
+/// 每段由 `SDL_RenderDrawLine` 畫，兩端都含，所以一段是 `dash_length + 1` 像素、間隔 `dash_length - 1` 像素。
+/// 線尾 `length` 本身也可能畫到（C++ 同樣如此）。
+pub fn dash_segments(length: i32, dash_length: i32, dash_offset: i32) -> Vec<(i32, i32)> {
+    let off = dash_offset % (2 * dash_length);
+    let (mut seg_start, mut seg_end) = if off <= dash_length { (0, off) } else { (off - dash_length, off) };
+    let mut out = vec![(seg_start, seg_end)];
+    let mut distance_done = off;
+    let mut i = 0;
+    while distance_done < length && i < 100 {
+        if seg_end + dash_length > length {
+            break;
+        }
+        seg_start = seg_end + dash_length;
+        seg_end = (seg_start + dash_length).min(length);
+        out.push((seg_start, seg_end));
+        distance_done += dash_length + (seg_end - seg_start);
+        i += 1;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -364,10 +390,23 @@ mod tests {
 
     #[test]
     fn dashed_line_phase() {
+        // 相位 0：第一段只有起點一個像素，之後每段 3 像素（兩端都含）、間隔 1 像素
         let mut c = Canvas::new(8, 1);
         c.draw_dashed_hline(Point2D::new(0, 0), 8, 2, 0, Color::WHITE);
         let on: Vec<bool> = (0..8).map(|x| c.get(x, 0).unwrap().a == 255).collect();
-        assert_eq!(on, [true, true, false, false, true, true, false, false]);
+        assert_eq!(on, [true, false, true, true, true, false, true, true]);
+        assert_eq!(dash_segments(8, 2, 0), [(0, 0), (2, 4), (6, 8)]);
+    }
+
+    #[test]
+    fn dash_segments_follow_cpp() {
+        // 選取框的參數（線長 57 與 65、段長 8）：相位 5 從起點畫到 5，之後 [13, 21]、[29, 37]…
+        assert_eq!(dash_segments(57, 8, 5), [(0, 5), (13, 21), (29, 37), (45, 53)]);
+        // 相位超過段長：第一段從 相位 - 段長 起
+        assert_eq!(dash_segments(20, 8, 12), [(4, 12), (20, 20)]);
+        // reverseOffset = 16 時取餘數為 0
+        assert_eq!(dash_segments(65, 8, 16), dash_segments(65, 8, 0));
+        assert_eq!(dash_segments(65, 8, 0), [(0, 0), (8, 16), (24, 32), (40, 48), (56, 64)]);
     }
 
     #[test]

@@ -446,6 +446,17 @@ impl TouchTranslator {
 
 `TouchEvent` 來自 winit 的 `WindowEvent::Touch`，帶指標代號、階段、實體像素座標。`dp_scale` 取 `Window::scale_factor()`，第 1 期以實機數值核對它等於 density / 160。
 
+型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）與 `ZoneFlags::OFF_HAND`（快捷鈕放在副手側）。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
+
+| 來源 | 內容 |
+|---|---|
+| 目前選單可見且啟用的元件 | 按鈕、清單、文字欄位，代號沿用元件代號，矩形照 `is_mouse_over`（左邊界不含） |
+| 選單的快速鍵 | 指向同一元件的熱鍵 |
+| 文字欄位焦點 | `text_capture` |
+| 各選單的 `touch_extras` | 5.2 節的代點鈕與按住重複、領地圖與簡報小地圖等非元件區、9.7 節的戰場面板、`battle` |
+
+非元件區的代號從 `0x1_0000` 起。測試 `touch_snapshot_*`（`fs-game/src/menus/mission_tests.rs`）以原版資料逐一核對：每個可點區的中心與兩角都落在對應元件或戰場面板的命中判定內，目標框中心經戰場的游標判定抓得到目標。
+
 ### 9.2 座標換算
 
 ```text

@@ -427,6 +427,10 @@ impl ResearchMenu {
 }
 
 impl Menu<GameState> for ResearchMenu {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn base(&self) -> &MenuBase {
         &self.base
     }
@@ -584,6 +588,23 @@ impl Menu<GameState> for ResearchMenu {
                 let curr = ctx.game.ctrl.session().research_manager().research(res).map_or(0, |r| r.get_curr_funding());
                 self.set_static_formated(ctx, self.fund_curr_lbl_id, "%d", &[FormatArg::from(curr)]);
             }
+        }
+    }
+}
+
+impl ResearchMenu {
+    /// 觸控快照：強化、裝備是代點鈕；經費增減鈕與方向鍵可按住重複（設計文件 5.2 節）。
+    /// 經費鈕只在引擎顯示它們時出現（不可見的元件不進快照）。
+    pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
+        use fs_touch::ZoneFlags;
+        for id in [self.mods_but_id, self.equip_but_id] {
+            crate::touch::flag_zone(snap, id, ZoneFlags::PROMOTE);
+        }
+        for id in [self.incr_fund_id, self.decr_fund_id] {
+            crate::touch::flag_zone(snap, id, ZoneFlags::REPEAT);
+        }
+        for key in [KeyCode::Up, KeyCode::Down] {
+            crate::touch::flag_hot_key(snap, key, ZoneFlags::REPEAT);
         }
     }
 }

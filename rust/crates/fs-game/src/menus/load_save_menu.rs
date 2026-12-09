@@ -68,6 +68,10 @@ impl LoadSaveMenu {
 }
 
 impl Menu<GameState> for LoadSaveMenu {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn base(&self) -> &MenuBase {
         &self.base
     }
@@ -122,5 +126,14 @@ impl Menu<GameState> for LoadSaveMenu {
             }
         }
         false
+    }
+}
+
+impl LoadSaveMenu {
+    /// 觸控快照：載入、儲存是代點鈕（設計文件 5.2 節）。十個存檔格是文字欄位，由共通流程產生。
+    pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
+        for id in [self.load_but_id, self.save_but_id] {
+            crate::touch::flag_zone(snap, id, fs_touch::ZoneFlags::PROMOTE);
+        }
     }
 }

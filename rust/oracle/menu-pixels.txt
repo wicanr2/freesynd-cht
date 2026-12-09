@@ -1,0 +1,27 @@
+# 選單畫面逐像素對照的情境（classic 640 × 400 座標），格式同 rust/tests/play/，另加 burst（見 menu-pixels.sh）。
+# 地圖的連線虛線 5 個相位、每 200 ms 換一個；簡報小地圖每 500 ms 閃一次；隊伍畫面的選取框虛線 16 個相位、每 250 ms 換一個。
+# burst 的 Rust 張數乘間隔幀數（每幀 20 ms）涵蓋各自一整個週期。
+10 key Space
+150 dump /out/010-main.png
+160 key F1
+250 dump /out/020-conf.png
+260 click 80 358
+370 key F2
+480 burst 030-map 10 5 8
+540 click 80 358
+650 burst 040-brief 10 5 6
+710 click 80 358
+820 burst 050-select 34 6 20
+1030 click 560 117
+1040 burst 060-select-weapon 34 6 3
+1250 click 80 223
+1260 burst 070-select-team 34 6 3
+1470 click 80 275
+1480 burst 080-select-mods 34 6 3
+1690 click 80 246
+1800 dump /out/090-research.png
+1810 click 80 358
+1920 click 560 358
+2030 key F3
+2140 dump /out/100-loadsave.png
+2150 exit

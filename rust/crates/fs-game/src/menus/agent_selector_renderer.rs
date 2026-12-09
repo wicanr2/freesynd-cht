@@ -99,6 +99,22 @@ impl AgentSelectorRenderer {
     }
 
     /// 某格所有 IPA 條的左緣，對應 `getIpaBarLeftForAgent`。
+    /// 第 `agent` 名幹員第 `ipa`（0 腎上腺素、1 感知、2 智力）條的命中範圍 `(x, y, w, h)`。
+    /// `scan_coords_for_ipa` 兩端都含，所以寬高各多 1。給觸控快照用（Rust 版新增）。
+    pub(crate) fn ipa_bar_bounds(agent: usize, ipa: u8) -> (i32, i32, i32, i32) {
+        let t = match ipa {
+            0 => IPAType::Adrenaline,
+            1 => IPAType::Perception,
+            _ => IPAType::Intelligence,
+        };
+        (
+            Self::get_ipa_bar_left_for_agent(agent),
+            Self::get_ipa_bar_top(agent, t),
+            IPA_BAR_WIDTH + 1,
+            IPA_BAR_HEIGHT + 1,
+        )
+    }
+
     fn get_ipa_bar_left_for_agent(agent: usize) -> i32 {
         if agent % 2 == 1 { IPA_BAR_LEFT_24 } else { IPA_BAR_LEFT_13 }
     }

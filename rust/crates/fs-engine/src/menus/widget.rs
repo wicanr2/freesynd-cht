@@ -899,6 +899,11 @@ impl TextField {
     }
 
     /// 游標位置（字元數）。
+    /// 最多幾個字元。Rust 版新增的存取子，給觸控快照用。
+    pub fn max_size(&self) -> usize {
+        self.max_size
+    }
+
     pub fn caret_position(&self) -> usize {
         self.caret_position
     }

@@ -1,0 +1,32 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：GameSession::rng_ 也讀 FSR_ORACLE_MT_SEED。只由 rust/oracle/build-cpp.sh 套到
+~/syndicates/.rs-cache/cpp-oracle/src（git archive 6f34330 解開的副本），不改 C++ repo。
+
+- game/core/gamesession.cpp：rng_ 原本以 std::random_device 播種，新遊戲時敵對辛迪加的地區分配因此每次不同，
+  補丁 0001 的 FSR_ORACLE_MT_SEED 只管到 mission.cpp 的 mt19937。補丁在環境變數有設時改用它，
+  rust/oracle/menu-pixels.sh 以此讓世界地圖的地區顏色與 Rust 版（FSR_SEED）相同。沒設時行為不變。
+
+--- a/game/core/gamesession.cpp
++++ b/game/core/gamesession.cpp
+@@ -92,9 +92,19 @@
+ const int GameSession::NB_MISSION = 50;
+ const int GameSession::kNameMaxSize = 16;
+ 
++namespace {
++    // 對拍補丁：環境變數 FSR_ORACLE_MT_SEED 有設時以它為 rng_ 的種子，否則照原樣用 random_device。
++    std::mt19937::result_type oracleSessionSeed() {
++        if (const char *seed = std::getenv("FSR_ORACLE_MT_SEED")) {
++            return static_cast<std::mt19937::result_type>(std::strtoul(seed, nullptr, 0));
++        }
++        return std::random_device{}();
++    }
++}
++
+ GameSession::GameSession(fs_knl::WeaponManager *pWeaponManager, fs_knl::ModManager *pModManager) : 
+         researchMan_(pWeaponManager, pModManager),
+-        rng_(std::random_device{}()),
++        rng_(oracleSessionSeed()),
+         syndicateDist_(0, kMaxSyndicate - 2) {
+     enable_all_mis_ = false;
+     replay_mission_ = false;

@@ -12,7 +12,7 @@ use fs_engine::menus::menu::{
     MOUSE_LEFT_BUTTON, MOUSE_MIDDLE_BUTTON, MOUSE_MIDDLE_BUTTON_MASK, key_event, key_up_event, leave, mouse_down_event,
     mouse_motion_event, mouse_up_event, render,
 };
-use fs_engine::menus::{FormatArg, Menu, MenuCtx, WidgetId, c_format};
+use fs_engine::menus::{FormatArg, Menu, MenuCtx, MenuFactory, WidgetId, c_format};
 use fs_engine::system::{CursorKind, System};
 use fs_kernel::events::{KernelEvent, MissionStatus};
 use fs_kernel::mgr::agent_manager::MAX_AGENT;
@@ -27,11 +27,18 @@ use fs_kernel::model::weapon::{WeaponInstance, WeaponType};
 use super::tests::{Harness, count_painted, save_preview};
 use crate::app::GameState;
 use crate::core::game_session::StatusBlk;
+use crate::menus::agent_selector_renderer::{AgentSelectorRenderer, SelectorEvent};
 use crate::menus::brief_menu::{BriefMenu, MINI_MAP_SCREEN_POS};
 use crate::menus::debrief_menu::DebriefMenu;
+use crate::menus::game_menu_factory::GameMenuFactory;
+use crate::menus::game_menu_id::{
+    MENU_ID_BRIEF, MENU_ID_CONF, MENU_ID_LD_SAVE, MENU_ID_MAIN, MENU_ID_MAP, MENU_ID_RESEARCH, MENU_ID_SELECT,
+};
 use crate::menus::game_menu_id::{MENU_ID_FLI_MISSION_ABORTED, MENU_ID_FLI_SUCCESS};
 use crate::menus::gameplay_menu::GameplayMenu;
 use crate::menus::minimap_renderer::Zoom;
+use crate::touch::{EXTRA_ZONE_ID_BASE, screen_of, snapshot_of_menu};
+use fs_touch::{ScreenId, TargetKind, ZoneFlags, ZoneKind};
 
 /// 選第一個可玩的地區，資金設成一百萬。
 fn select_first_available_block(h: &mut Harness) -> usize {
@@ -802,4 +809,172 @@ fn squad_suicide_ends_mission_once() {
     assert_eq!(m.get_status(), MissionStatus::Failed);
     assert_eq!(m.stats().civil_killed(), 1);
     leave(&mut menu, &mut h.ctx());
+}
+
+// ---- 觸控快照 ----
+
+/// 各選單的觸控快照：每個元件區的中心與兩個角都落在該元件的 `is_mouse_over` 內，觸控落點才會與滑鼠一致；
+/// 熱鍵指向存在的可點區；各畫面的特別處理照設計文件 5.2 節。
+#[test]
+fn touch_snapshot_widget_zones_hit_their_widgets() {
+    let Some(mut h) = Harness::with_original_data("touch-menus") else { return };
+    select_first_available_block(&mut h);
+    let mut factory = GameMenuFactory::new();
+    for id in
+        [MENU_ID_MAIN, MENU_ID_CONF, MENU_ID_MAP, MENU_ID_BRIEF, MENU_ID_SELECT, MENU_ID_RESEARCH, MENU_ID_LD_SAVE]
+    {
+        let mut ctx = h.ctx();
+        let mut menu = factory.create_custom_menu(&mut ctx, id).unwrap();
+        assert!(menu.handle_before_show(&mut ctx), "選單 {id}");
+        menu.handle_tick(&mut ctx, 16);
+        let snap = snapshot_of_menu(menu.as_ref(), ctx.game);
+        assert_eq!(snap.screen, screen_of(id));
+        let (cw, ch) = (i32::from(snap.canvas.0), i32::from(snap.canvas.1));
+        assert!(!snap.zones.is_empty(), "選單 {id} 沒有可點區");
+        for z in &snap.zones {
+            let r = z.rect;
+            let inside = r.x >= 0 && r.y >= 0 && r.x + r.w <= cw && r.y + r.h <= ch;
+            assert!(!r.is_empty() && inside, "選單 {id}：{z:?} 超出畫布");
+            if z.id < EXTRA_ZONE_ID_BASE {
+                let a = menu.base().action(z.id as i32).expect("元件").action_base();
+                for (x, y) in [r.center(), (r.x, r.y), (r.x + r.w - 1, r.y + r.h - 1)] {
+                    assert!(a.is_mouse_over(Point2D::new(x, y)), "選單 {id}：{z:?} 的 ({x}, {y}) 不在元件上");
+                }
+            }
+        }
+        for hk in &snap.hotkeys {
+            if let Some(zid) = hk.zone {
+                assert!(snap.zone(zid).is_some(), "選單 {id}：熱鍵 {hk:?} 指向不存在的區域");
+            }
+        }
+        let promoted = snap.zones.iter().filter(|z| z.flags.contains(ZoneFlags::PROMOTE)).count();
+        match id {
+            MENU_ID_MAIN => {
+                for k in [KeyCode::F1, KeyCode::F2, KeyCode::F3, KeyCode::F4, KeyCode::F5] {
+                    let hk = snap.hotkeys.iter().find(|h| h.key == k).unwrap_or_else(|| panic!("主選單缺 {k:?}"));
+                    assert!(hk.zone.is_some() && !hk.label.is_empty());
+                }
+            }
+            MENU_ID_MAP => {
+                assert!(snap.zones.iter().any(|z| z.kind == ZoneKind::Raw && z.flags.contains(ZoneFlags::NO_SNAP)));
+                assert_eq!((snap.hotkeys[0].key, snap.hotkeys[1].key), (KeyCode::Left, KeyCode::Right));
+                // 稅率鈕只在我方領地顯示；顯示時熱鍵長按送 Ctrl 版本並可重複
+                for hk in snap.hotkeys.iter().filter(|h| h.key == KeyCode::Up || h.key == KeyCode::Down) {
+                    assert!(hk.flags.contains(ZoneFlags::CTRL_VARIANT | ZoneFlags::REPEAT));
+                }
+            }
+            MENU_ID_BRIEF => {
+                assert!(snap.zone_of_kind(ZoneKind::PageText).is_some());
+                assert_eq!(snap.zones.iter().filter(|z| z.flags.contains(ZoneFlags::REPEAT)).count(), 4);
+                assert_eq!(promoted, 2, "情報與增強");
+            }
+            MENU_ID_SELECT => {
+                for n in 0..4 {
+                    let z = snap.zone_of_kind(ZoneKind::AgentSlot(n)).unwrap();
+                    assert!(z.flags.contains(ZoneFlags::RIGHT_CLICK));
+                }
+                for i in 0..8 {
+                    let z = snap.zone_of_kind(ZoneKind::WeaponCell(i)).unwrap();
+                    assert!(z.flags.contains(ZoneFlags::RIGHT_DRAG));
+                }
+                assert!(promoted >= 5, "研究、隊伍、強化、裝備、全員套用：{promoted}");
+                assert_eq!(snap.zones.iter().filter(|z| z.flags.contains(ZoneFlags::OFF_HAND)).count(), 1);
+                assert!(snap.zones.iter().any(|z| matches!(z.kind, ZoneKind::List { pitch: 14, .. })));
+            }
+            MENU_ID_RESEARCH => assert_eq!(promoted, 2, "強化與裝備"),
+            MENU_ID_LD_SAVE => {
+                assert_eq!(snap.zones.iter().filter(|z| z.kind == ZoneKind::TextField).count(), 10);
+                assert_eq!(promoted, 2, "載入與儲存");
+            }
+            _ => {}
+        }
+        leave(menu.as_mut(), &mut ctx);
+    }
+}
+
+/// 戰場的觸控快照：面板各區的中心與角落經戰場的點擊判定得到同一格；戰場狀態；
+/// 目標框中心經戰場的游標判定抓得到目標。
+#[test]
+fn touch_snapshot_battle_matches_panel_hit_tests() {
+    let Some(mut h) = Harness::with_original_data("touch-battle") else { return };
+    select_first_available_block(&mut h);
+    install_mission(&mut h);
+    // 把第一個非我方行人移到隊長旁邊一格，讓它一定在開場視野裡
+    let civilian = {
+        let m = h.game.ctrl.mission_mut().unwrap();
+        let civ = PedId(m.get_squad().size() as u16);
+        let lp = *m.ped(m.get_squad().member(0).unwrap()).base().position();
+        m.ped_mut(civ).base_mut().set_position(lp.tx + 1, lp.ty, lp.tz, lp.ox, lp.oy, lp.oz);
+        civ
+    };
+    let mut menu = GameplayMenu::new(&mut h.ctx());
+    assert!(menu.handle_before_show(&mut h.ctx()));
+    menu.handle_tick(&mut h.ctx(), 16);
+    let snap = snapshot_of_menu(&menu, &h.game);
+    assert_eq!(snap.screen, ScreenId::Gameplay);
+
+    let sel = AgentSelectorRenderer;
+    let ipa_types = [IPAType::Adrenaline, IPAType::Perception, IPAType::Intelligence];
+    let map_view = snap.zone_of_kind(ZoneKind::MapView).expect("地圖區").rect;
+    for z in &snap.zones {
+        let r = z.rect;
+        for (x, y) in [r.center(), (r.x, r.y), (r.x + r.w - 1, r.y + r.h - 1)] {
+            let ev = sel.has_clicked_on_agent_selector(x, y);
+            match z.kind {
+                ZoneKind::AgentSlot(n) => {
+                    assert_eq!(ev, SelectorEvent::SelectAgent { agent_slot: usize::from(n) }, "{z:?} ({x}, {y})")
+                }
+                ZoneKind::IpaBar { agent, ipa } => assert!(
+                    matches!(ev, SelectorEvent::SelectIpa { agent_slot, ipa_type, .. }
+                        if agent_slot == usize::from(agent) && ipa_type == ipa_types[usize::from(ipa)]),
+                    "{z:?} ({x}, {y})：{ev:?}"
+                ),
+                ZoneKind::SelectAll => {
+                    assert_eq!(ev, SelectorEvent::None);
+                    assert!((42 + 48..42 + 48 + 10).contains(&y));
+                }
+                ZoneKind::WeaponCell(i) => {
+                    assert_eq!(ev, SelectorEvent::None);
+                    assert_eq!(((y - 207) / 32) * 4 + x / 32, i32::from(i), "{z:?} ({x}, {y})");
+                }
+                ZoneKind::Minimap => assert!(x < 128 && y > 271 && ev == SelectorEvent::None),
+                ZoneKind::MapView => assert!(x >= 128),
+                _ => panic!("戰場不該有 {z:?}"),
+            }
+        }
+    }
+
+    let b = snap.battle.as_ref().expect("戰場狀態");
+    let m = mission(&h);
+    let alive = (0..4).filter(|&i| m.get_squad().member(i).is_some_and(|p| m.ped(p).shootable().is_alive()));
+    assert_eq!(b.alive, alive.fold(0u8, |acc, i| acc | 1 << i));
+    assert_eq!(b.selected, 1, "開場只選第 0 格");
+    assert!(!b.paused && !b.ended);
+    let civ = m.ped(civilian);
+    let diag = format!(
+        "路人 {civilian:?} 存活 {} 可繪 {}，目標 {:?}",
+        civ.shootable().is_alive(),
+        civ.base().is_drawable(),
+        b.targets
+    );
+    assert!(b.targets.iter().any(|t| t.kind == TargetKind::Ped), "{diag}");
+    let targets = b.targets.clone();
+    for t in &targets {
+        let r = t.rect;
+        assert!(r.x >= map_view.x && r.x + r.w <= map_view.x + map_view.w && r.y >= 0 && r.y + r.h <= map_view.h);
+        // 游標移到目標框中心，戰場自己的目標判定要抓到東西
+        let (cx, cy) = r.center();
+        mouse_motion_event(&mut menu, &mut h.ctx(), Point2D::new(cx, cy), 0);
+        let kind = match menu.target() {
+            Some(ObjRef::Ped(_)) => Some(TargetKind::Ped),
+            Some(ObjRef::Vehicle(_)) => Some(TargetKind::Vehicle),
+            Some(ObjRef::Weapon(_)) => Some(TargetKind::Weapon),
+            _ => None,
+        };
+        assert!(kind.is_some(), "{t:?} 的中心沒有抓到目標");
+        // 框重疊時，後找到的種類覆蓋先找到的（照 C++）；中心只落在一個框時種類要相同
+        if targets.iter().filter(|o| o.rect.contains((cx, cy))).count() == 1 {
+            assert_eq!(kind, Some(t.kind), "{t:?}");
+        }
+    }
 }
