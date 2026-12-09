@@ -369,21 +369,34 @@ impl PlatformSystem {
     }
 }
 
-/// 系統語言。對應 C++ `SystemSDL::getLanguageFromSystem`；目前只讀 `LC_ALL`、`LC_MESSAGES`、`LANG`，
-/// Windows 與 macOS 沒有這些變數時回英文（C++ 經 `SDL_GetPreferredLocales` 讀系統偏好，見 known-differences）。
+/// 系統語言。對應 C++ `SystemSDL::getLanguageFromSystem`：依偏好順序逐一比對，第一個認得的語言勝出，都不認得回英文。
+///
+/// 偏好來源依序為環境變數 `LC_ALL`、`LC_MESSAGES`、`LANG`（`C`、`POSIX` 與空值略過），再來是作業系統的偏好語言清單
+/// （`sys_locale::get_locales`，對應 C++ 的 `SDL_GetPreferredLocales`；Windows、macOS、Android 從 Finder 或桌面啟動時沒有環境變數）。
+/// Rust 自有：`zh` 開頭的語言對應繁體中文（C++ 不認 `zh`，回英文），見 known-differences。
 pub fn system_language() -> Lang {
-    let v = std::env::var("LC_ALL").or_else(|_| std::env::var("LC_MESSAGES")).or_else(|_| std::env::var("LANG"));
-    let v = v.unwrap_or_default().to_ascii_lowercase();
-    if v.starts_with("fr") {
-        Lang::French
-    } else if v.starts_with("it") {
-        Lang::Italian
-    } else if v.starts_with("de") {
-        Lang::German
-    } else {
-        // C++ 版：沒有對應語言就回英文。
-        Lang::English
+    let env = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .filter(|v| !v.is_empty() && v != "C" && v != "POSIX");
+    language_from_locales(env.chain(sys_locale::get_locales()))
+}
+
+/// 由偏好語言標記（`zh_TW.UTF-8`、`zh-Hant-TW`、`fr-FR` 等）決定遊戲語言。
+pub fn language_from_locales(locales: impl IntoIterator<Item = String>) -> Lang {
+    for loc in locales {
+        let tag = loc.to_ascii_lowercase();
+        let lang = tag.split(['_', '-', '.', '@']).next().unwrap_or("");
+        match lang {
+            "en" => return Lang::English,
+            "fr" => return Lang::French,
+            "it" => return Lang::Italian,
+            "de" => return Lang::German,
+            "zh" => return Lang::ChineseTc,
+            _ => {}
+        }
     }
+    Lang::English
 }
 
 impl System for PlatformSystem {
@@ -859,5 +872,25 @@ mod script_tests {
         assert_eq!(key_code_from_name("a"), None);
         assert_eq!(key_code_from_name("F13"), None);
         assert_eq!(key_code_from_name("Key5"), None);
+    }
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::*;
+
+    fn langs(v: &[&str]) -> Lang {
+        language_from_locales(v.iter().map(|s| (*s).to_owned()))
+    }
+
+    #[test]
+    fn first_known_language_wins() {
+        assert_eq!(langs(&["zh_TW.UTF-8"]), Lang::ChineseTc);
+        assert_eq!(langs(&["zh-Hant-TW", "en-US"]), Lang::ChineseTc);
+        assert_eq!(langs(&["ja-JP", "fr-FR", "en"]), Lang::French);
+        assert_eq!(langs(&["de_DE@euro"]), Lang::German);
+        assert_eq!(langs(&["IT"]), Lang::Italian);
+        assert_eq!(langs(&["ja-JP", "ko-KR"]), Lang::English);
+        assert_eq!(langs(&[]), Lang::English);
     }
 }

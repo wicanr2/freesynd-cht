@@ -193,7 +193,7 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 命令列解析 | CLI11 | 自寫，支援同樣的寫法 |
 | 讀設定的時機 | `initialize` 內 | 主程式開視窗前先讀，因為顯示設定檔要在開視窗前決定 |
 | `addImageOption` 的 sprite 不存在 | 空指標取值 | 寬高記為 0 |
-| 系統語言 | `SDL_GetPreferredLocales` | 只讀 `LC_ALL`、`LC_MESSAGES`、`LANG`；Windows、macOS 通常回英文。設定檔 `language` 非 0 時不受影響 |
+| 系統語言 | `SDL_GetPreferredLocales`，只認 en、fr、it、de | 先讀 `LC_ALL`、`LC_MESSAGES`、`LANG`，再讀作業系統偏好清單（`sys-locale`）；另認 `zh` 對應繁體中文，讓中文系統第一次啟動就進中文。設定檔 `language` 非 0 時不受影響 |
 
 ## kernel 任務模擬
 
