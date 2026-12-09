@@ -642,6 +642,7 @@ dependencies = [
  "fs-engine",
  "fs-utils",
  "log",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 
@@ -666,6 +667,13 @@ dependencies = [
  "pollster",
  "wgpu",
  "winit",
+]
+
+[[package]]
+name = "fs-touch"
+version = "0.1.0"
+dependencies = [
+ "fs-engine",
 ]
 
 [[package]]
