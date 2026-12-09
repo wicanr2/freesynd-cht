@@ -49,6 +49,8 @@ dump 工具呼叫參考版自己的 `SpriteManager`、`Sprite::loadSprite`、`Ti
 | `fli-<檔名去副檔名>.json` | `frames`、`width`、`height`、`decoded`、`end`；每個影格編號 | 影格雜湊 |
 | `logos.json` | `count`；每個 logo 編號 | 32×32 索引像素雜湊 |
 | `sounds-<tab 檔名去副檔名>.json` | `count`、`entries`、`base`、`skipped`；每個樣本編號 | `"<樣本位元組數>:<SHA-256>"` |
+| `kernel-missions.json` | `missionNN.<類別>`：`NN` 為 `01` 到 `50`，類別依序 `map`、`peds`、`vehicles`、`statics`、`weapons`、`sfx`、`objectives` | `"<行數>:<SHA-256>"`。雜湊對象是該類別的欄位摘要文字，每個物件一行、`名稱=值` 以空白分隔、行尾 `\n`，欄位與順序由 `../crates/fs-kernel/src/model/mission_dump.rs` 定義。取樣點在 `MissionManager::loadMission(n)` 回傳後（含 `setSurfaces` 對行人 z 的修正）、`Mission::start` 之前。前置狀態：新遊戲（`WeaponManager::reset`、`ModManager::reset`、`AgentManager::reset(false)`，小隊是前 4 名幹員），載入前 `srand(n)`，語言英文 |
+| `kernel-missions.json` | `totals` | 50 關各類別行數的合計，依上列類別順序以 `,` 連接（Rust 目前值 `50,6725,194,5242,2076,400,100`） |
 
 ### palettes
 

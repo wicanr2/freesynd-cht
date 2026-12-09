@@ -326,7 +326,8 @@ impl WeaponManager {
 mod tests {
     use super::*;
     use crate::model::test_support::{save_bytes, test_ctx_en};
-    use crate::model::weapon::{DamageType, SPE_CAN_SHOOT};
+    use crate::model::damage::DamageType;
+    use crate::model::weapon::SPE_CAN_SHOOT;
 
     fn reset_manager() -> (WeaponManager, AppContext) {
         let ctx = test_ctx_en();

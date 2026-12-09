@@ -4,11 +4,11 @@
 //! `WeaponHolder` 在 C++ 是 `Agent` 與 `PedInstance` 共同的基底類別。依 ADR 0002 補充一節拆成兩半：
 //!
 //! - 本檔：庫存本身，`Vec<WeaponInstance>` 的增刪、查詢、轉移、重量，給 `Agent` 用（任務外）。
-//! - kernel-sim：行人的武器選取（`selectedWeapon_`、`selectWeapon`、`selectShootingWeaponWithAmmo`、
+//! - `ped_weapons.rs`（kernel-sim）：行人的武器選取（`selectedWeapon_`、`selectWeapon`、`selectShootingWeaponWithAmmo`、
 //!   `selectShootingWeaponWithSameTypeFirst`、`selectMedikitOrShield`、`selectRequiredWeapon`、`canSelectWeapon` 與
 //!   `handleWeapon*` 虛擬函式）以 `WeaponId` 操作，寫成 `impl Mission`。
 //!
-//! 因為選取邏輯不在這一半，本檔不宣告已移植 `weaponholder.cpp`（worklist 的 `mod-kernel-weaponholder` 由 kernel-sim 收尾）。
+//! 因為選取邏輯不在這一半，本檔不宣告已移植 `weaponholder.cpp`，由 `ped_weapons.rs` 宣告。
 //! 幹員在冷凍艙內從不選取武器，所以 C++ `removeWeapon` 先取消選取的那一步在這裡不存在。
 //!
 //! C++ 以指標辨識同一把武器，Rust 以 `WeaponInstance::obj_id` 辨識。
