@@ -642,6 +642,7 @@ dependencies = [
  "fs-engine",
  "fs-utils",
  "log",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 
