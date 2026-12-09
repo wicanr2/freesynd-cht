@@ -30,7 +30,6 @@
     {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}},
     {"id":"feat-game-b-stubs","layer":"feature","group":"game","title":"遊戲層依賴任務模擬的占位與 unimplemented（game-b 待移植）","verify":{"kind":"present","paths":["rust/crates/fs-game/src","rust/apps"],"pattern":"game-b 待移植"}},
     {"id":"feat-ksim2-surfaces","layer":"feature","group":"kernel-sim","title":"地表與尋路：mission.cpp 第 496 行以後、pedpathfinding","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/mission_surfaces.rs","rust/crates/fs-kernel/src/model/ped_pathfinding.rs"],"pattern":"unimplemented!(\"kernel-sim 第二段"}},
-    {"id":"feat-ksim2-peds","layer":"feature","group":"kernel-sim","title":"行人行為、動作、射擊：ped.cpp、pedactions、ia/actions、ia/behaviour、shot、WeaponInstance 的 fire 與 handleHit","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/ped.rs","rust/crates/fs-kernel/src/model/ped_actions.rs","rust/crates/fs-kernel/src/model/shot.rs"],"pattern":"unimplemented!(\"kernel-sim 第二段"}},
-    {"id":"ver-kernel-missions","layer":"verification","group":"kernel-sim","title":"50 關載入後的物件摘要與 C++ 參考版 kernel-missions.json 一致","verify":{"kind":"absent","paths":["rust/oracle/expected"],"pattern":"mission50.objectives"}}
+    {"id":"feat-ksim2-peds","layer":"feature","group":"kernel-sim","title":"行人行為、動作、射擊：ped.cpp、pedactions、ia/actions、ia/behaviour、shot、WeaponInstance 的 fire 與 handleHit","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/ped.rs","rust/crates/fs-kernel/src/model/ped_actions.rs","rust/crates/fs-kernel/src/model/shot.rs"],"pattern":"unimplemented!(\"kernel-sim 第二段"}}
   ]
 }
