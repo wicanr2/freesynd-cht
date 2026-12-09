@@ -364,6 +364,7 @@ pub(crate) fn system_menu_view(page: SysPage, battle: bool, vp: &Viewport) -> Sy
         SysPage::ConfirmAbort => (Some("放棄任務？"), vec![SysAction::Confirm, SysAction::Cancel]),
         SysPage::ConfirmSelfDestruct => (Some("選取中的幹員自毀？"), vec![SysAction::Confirm, SysAction::Cancel]),
         SysPage::ConfirmExit => (Some("離開遊戲？"), vec![SysAction::Confirm, SysAction::Cancel]),
+        SysPage::ConfirmResume => (Some("接續上次的進度？"), vec![SysAction::Confirm, SysAction::Cancel]),
     };
     let rows = actions.len().div_ceil(2);
     let title_h = if title.is_some() { ih + gap } else { 0.0 };

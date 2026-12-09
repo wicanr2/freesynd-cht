@@ -1017,3 +1017,44 @@ fn auto_save_skips_missions_and_writes_on_debrief_and_map() {
     assert!(map.handle_before_show(&mut ctx));
     assert!(!path.exists());
 }
+
+/// Android 冷啟動接續（設計文件 8.3 節）：初始化時 auto.fsg 比存檔格新就提供接續，
+/// 主選單收到 `RESUME_AUTO_SAVE` 讀入並進世界地圖。
+#[test]
+fn resume_auto_save_from_main_menu() {
+    use crate::menus::main_menu::MainMenu;
+    use fs_engine::base_app::AppHooks;
+    use fs_engine::system::app_cmd;
+    let Some(mut h) = Harness::with_original_data("resume") else { return };
+    for slot in 0..10 {
+        let _ = std::fs::remove_file(h.app.paths.get_full_path_for_save_slot(slot));
+    }
+    // 留下一份資金不同的自動存檔
+    h.game.set_auto_save(true);
+    h.game.ctrl.session_mut().set_money(123_456);
+    assert!(h.game.write_auto_save(&h.app.paths));
+
+    // 自動存檔關閉（桌面版）時不提供接續
+    h.game.set_auto_save(false);
+    let Harness { app, game, res, .. } = &mut h;
+    assert!(game.do_initialize(app, res));
+    assert!(!h.game.resume_offer());
+
+    h.game.set_auto_save(true);
+    let Harness { app, game, res, .. } = &mut h;
+    assert!(game.do_initialize(app, res));
+    assert!(h.game.resume_offer());
+    assert_ne!(h.game.ctrl.session().money(), 123_456, "初始化重設了公司狀態");
+
+    let mut ctx = h.ctx();
+    let mut menu = MainMenu::new(&mut ctx);
+    assert!(snapshot_of_menu(&menu, ctx.game).resume_offer);
+    // 不認得的指令不處理
+    menu.handle_app_command(&mut ctx, 99);
+    assert_eq!(ctx.nav.next_menu_id(), -1);
+    menu.handle_app_command(&mut ctx, app_cmd::RESUME_AUTO_SAVE);
+    assert_eq!(ctx.game.ctrl.session().money(), 123_456);
+    assert_eq!(ctx.nav.next_menu_id(), MENU_ID_MAP);
+    assert!(!ctx.game.resume_offer());
+    assert!(!snapshot_of_menu(&menu, ctx.game).resume_offer);
+}

@@ -9,6 +9,7 @@ use fs_engine::gfx::font_manager::FontSize;
 use fs_engine::io::keys::KeyCode;
 use fs_engine::menus::menu::{CursorType, MENU_ID_LOGOUT, MENU_ID_NO_MENU};
 use fs_engine::menus::{ActionDesc, Menu, MenuBase, MenuCtx, WidgetId};
+use fs_engine::system::app_cmd;
 
 use crate::app::GameState;
 use crate::menus::game_menu_id::{MENU_ID_CONF, MENU_ID_LD_SAVE, MENU_ID_MAIN, MENU_ID_MAP};
@@ -99,6 +100,21 @@ impl Menu<GameState> for MainMenu {
         }
         if action.id == self.quit_but_id {
             ctx.goto_menu(MENU_ID_LOGOUT);
+        }
+    }
+
+    /// 離開主選單後不再詢問接續自動存檔（Android，C++ 沒有）。
+    fn handle_leave(&mut self, ctx: &mut MenuCtx<'_, GameState>) {
+        ctx.game.drop_resume_offer();
+    }
+
+    /// 觸控覆蓋層確認接續：讀入 `auto.fsg` 並進世界地圖，同「開始任務」鈕的去處（Android，C++ 沒有）。
+    fn handle_app_command(&mut self, ctx: &mut MenuCtx<'_, GameState>, cmd: u32) {
+        if cmd == app_cmd::RESUME_AUTO_SAVE
+            && ctx.game.resume_offer()
+            && ctx.game.load_auto_save(ctx.app, &ctx.res.logos)
+        {
+            ctx.goto_menu(MENU_ID_MAP);
         }
     }
 }

@@ -5,6 +5,7 @@ use super::*;
 use crate::input::{BTN_RIGHT, EngineInput};
 use crate::overlay::{OverlayMode, PlatformRequest, SysAction, SysPage};
 use crate::snapshot::{HotKey, TextCapture};
+use fs_engine::system::app_cmd;
 
 const BTN1: Rect = Rect::new(200, 100, 200, 20);
 const BTN2: Rect = Rect::new(200, 140, 200, 20);
@@ -415,6 +416,49 @@ fn r9_5_13_back_on_main_confirms_exit() {
     assert_eq!(r.t.mode(), OverlayMode::Normal);
     r.back();
     assert!(r.back().is_empty());
+    assert_eq!(r.t.mode(), OverlayMode::Normal);
+}
+
+fn resume_snap(screen: ScreenId) -> TouchSnapshot {
+    let mut s = menu_snap(screen);
+    s.resume_offer = true;
+    s
+}
+
+/// 8.3 節冷啟動：有較新的自動存檔時，主選單第一次出現就詢問接續，確認送 `App(RESUME_AUTO_SAVE)`。每次啟動只問一次。
+#[test]
+fn cold_start_asks_resume_once_on_main() {
+    let mut r = Rig::phone(resume_snap(ScreenId::Fli));
+    assert_eq!(r.t.mode(), OverlayMode::Normal, "片頭不問");
+    r.set_snap(resume_snap(ScreenId::Main));
+    assert_eq!(r.t.mode(), OverlayMode::SystemMenu);
+    assert_eq!(r.t.overlay().system_menu.as_ref().unwrap().page, SysPage::ConfirmResume);
+    let ok = sys_item(&r, SysAction::Confirm);
+    assert_eq!(r.tap_px(1, ok), vec![EngineInput::App { cmd: app_cmd::RESUME_AUTO_SAVE }]);
+    assert_eq!(r.t.mode(), OverlayMode::Normal);
+    // 離開再回到主選單，即使快照仍帶 resume_offer 也不再問
+    r.set_snap(menu_snap(ScreenId::Map));
+    r.set_snap(resume_snap(ScreenId::Main));
+    assert_eq!(r.t.mode(), OverlayMode::Normal);
+    // 返回鍵照舊是離開確認
+    r.back();
+    assert_eq!(r.t.overlay().system_menu.as_ref().unwrap().page, SysPage::ConfirmExit);
+}
+
+/// 接續詢問按取消或返回：關閉，不送任何事件。
+#[test]
+fn cold_start_resume_cancel_or_back_sends_nothing() {
+    let mut r = Rig::phone(resume_snap(ScreenId::Main));
+    assert_eq!(r.t.overlay().system_menu.as_ref().unwrap().page, SysPage::ConfirmResume);
+    let cancel = sys_item(&r, SysAction::Cancel);
+    assert!(r.tap_px(1, cancel).is_empty());
+    assert_eq!(r.t.mode(), OverlayMode::Normal);
+
+    let mut r = Rig::phone(resume_snap(ScreenId::Main));
+    assert!(r.back().is_empty());
+    assert_eq!(r.t.mode(), OverlayMode::Normal);
+    // 沒有可接續的進度時不問
+    let r = Rig::phone(menu_snap(ScreenId::Main));
     assert_eq!(r.t.mode(), OverlayMode::Normal);
 }
 

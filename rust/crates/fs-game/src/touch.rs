@@ -87,6 +87,7 @@ fn snapshot_of_menu_in(menu: &dyn Menu<GameState>, game: &GameState, canvas: (u1
     add_widget_zones(base, &mut snap);
     add_hot_keys(base, &mut snap);
     snap.text_capture = text_capture(base);
+    snap.resume_offer = snap.screen == ScreenId::Main && game.resume_offer();
 
     if let Some(any) = menu.as_any() {
         if let Some(m) = any.downcast_ref::<MapMenu>() {

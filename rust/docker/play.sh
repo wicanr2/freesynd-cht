@@ -15,7 +15,7 @@
 # 輸出目錄另有 conf/（user.conf）、saves/（存檔）、game.log、log-<腳本名>.txt（stderr 與結束碼）。
 # 原版資料由 cargo.sh 唯讀掛上（SYND_DATA）。
 # 觸控模擬：環境變數 FSR_TOUCH_SIM、FSR_TOUCH_SIM_SIZE、FSR_TOUCH_SIM_DP、FSR_TOUCH_SIM_INSETS 有設就轉給遊戲
-# （見 crates/fs-platform/src/touch.rs 的 TouchSimConfig::from_env），腳本可用 tap、wtap、back、wdump 等觸控指令。
+# （見 crates/fs-platform/src/touch.rs 的 TouchSimConfig::from_env），腳本可用 tap、wtap、stap、back、wdump 等觸控指令。
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)

@@ -52,6 +52,7 @@
 - 打包腳本內建靜態驗收，失敗就中止：apksigner、aapt2 badging（套件、minSdk 26、targetSdk 36、啟動 Activity）、兩個 ABI 的 `.so`、APK 內沒有原版資料檔名、NEEDED 只有系統程式庫、LOAD 區段與 zipalign 16 KB 對齊、JNI 進入點有匯出。
 - 觸控快照由 `fs_game::touch::touch_snapshot_for` 產生（各選單的可點區、熱鍵、文字焦點、戰場面板與目標），Android 與桌面觸控模擬共用。
 - 桌面觸控模擬：`FSR_TOUCH_SIM=1`，參數 `FSR_TOUCH_SIM_SIZE`（預設 `2400x1080`）、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS`（左,右，實體像素），滑鼠左鍵當單指，Esc 當返回。`rust/docker/play.sh` 會轉送這些變數，範例腳本 `rust/tests/play/08-touch-sim.txt`。
+- 自動存檔（設計文件 8.3 節）：Android 與桌面觸控模擬打開 `GameState::set_auto_save`，切到背景（不在任務中）、進入任務檢討與世界地圖時寫 `save/auto.fsg`。啟動時 `auto.fsg` 比十個存檔格都新，觸控覆蓋層在主選單詢問是否接續，確定後讀入並進世界地圖。覆蓋層以 `Event::App`（C++ 沒有的應用程式指令）通知主選單。桌面一般模式不寫也不問，行為同 C++。兩段式觸控模擬腳本 `rust/tests/play/09-touch-resume-1.txt`、`09-touch-resume-2.txt` 走完整流程；腳本的 `stap 名稱` 點系統選單項目。
 - 尚未在模擬器或真機執行：JNI 呼叫、GameActivity 生命週期、inset、匯入流程、切到背景時的處理都還沒有執行期證據，見 worklist `ver-android-runtime`。
 
 ## 驗證

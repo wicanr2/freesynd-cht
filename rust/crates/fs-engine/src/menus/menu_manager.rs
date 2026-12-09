@@ -705,6 +705,11 @@ impl<G: MenuAudio> MenuManager<G> {
                     self.with_current(host, |m, ctx| menu::key_up_event(m, ctx, key));
                 }
             }
+            Event::App { cmd } => {
+                if accept {
+                    self.with_current(host, |m, ctx| m.handle_app_command(ctx, cmd));
+                }
+            }
         }
     }
 }

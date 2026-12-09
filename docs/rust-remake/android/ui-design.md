@@ -446,7 +446,7 @@ impl TouchTranslator {
 
 `TouchEvent` 來自 winit 的 `WindowEvent::Touch`，帶指標代號、階段、實體像素座標。`dp_scale` 取 `Window::scale_factor()`，第 1 期以實機數值核對它等於 density / 160。
 
-型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）與 `ZoneFlags::OFF_HAND`（快捷鈕放在副手側）。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
+型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）、`ZoneFlags::OFF_HAND`（快捷鈕放在副手側）與 `TouchSnapshot::resume_offer`（主選單有可接續的自動存檔，8.3 節）。`EngineInput` 另有 `App { cmd }`，換成引擎的 `Event::App`，確認接續時送 `app_cmd::RESUME_AUTO_SAVE` 給主選單。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
 
 | 來源 | 內容 |
 |---|---|
@@ -641,7 +641,7 @@ dp       = px / dp_scale
 |---|---|---|---|
 | Normal | 預設 | 無 | 元件優先，其餘進翻譯 |
 | Panel | IPA 鈕、武器鈕、武器格長按 | 點面板外、關閉鈕、畫面代號改變 | 只有面板與開啟它的按鈕收觸控 |
-| SystemMenu | 系統鈕、戰場中按返回、從背景回到戰場 | 繼續鈕、返回 | 只有選單收觸控 |
+| SystemMenu | 系統鈕、戰場中按返回、從背景回到戰場、主選單第一次出現且有可接續的自動存檔 | 繼續鈕、返回 | 只有選單收觸控 |
 | TextPrompt | 輸入鈕、進入命名子面板 | 對話框回傳 | 由 Android 對話框處理 |
 | Suspended | `Event::Suspended` | `Event::Resumed` | 無 |
 

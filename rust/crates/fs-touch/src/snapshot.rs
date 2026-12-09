@@ -211,12 +211,23 @@ pub struct TouchSnapshot {
     pub hotkeys: Vec<HotKey>,
     pub text_capture: Option<TextCapture>,
     pub battle: Option<BattleSnapshot>,
+    /// 有比十個存檔格都新的自動存檔可接續（只在主選單、程式啟動後尚未讀檔或開始新局時為真）。
+    /// 翻譯層在主選單第一次出現時詢問，確認送 `EngineInput::App` 的 `RESUME_AUTO_SAVE`。設計文件 8.3 節。
+    pub resume_offer: bool,
 }
 
 impl TouchSnapshot {
     /// 空快照，供測試與初始化。
     pub fn new(screen: ScreenId, canvas: (u16, u16)) -> TouchSnapshot {
-        TouchSnapshot { screen, canvas, zones: Vec::new(), hotkeys: Vec::new(), text_capture: None, battle: None }
+        TouchSnapshot {
+            screen,
+            canvas,
+            zones: Vec::new(),
+            hotkeys: Vec::new(),
+            text_capture: None,
+            battle: None,
+            resume_offer: false,
+        }
     }
 
     pub fn zone(&self, id: u32) -> Option<&TouchZone> {

@@ -19,6 +19,7 @@ use fs_engine::base_app::{AppHooks, BaseApp, CliExtension, CliOptionSpec};
 use fs_engine::common::InitializationFailed;
 use fs_engine::gfx::animation_loader::{AnimationLoader, OriginalFilesAnimationLoader};
 use fs_engine::gfx::animation_manager::AnimationManager;
+use fs_engine::gfx::logo_manager::LogoManager;
 use fs_engine::menus::audio::{MusicSongId, music_song_from_id};
 use fs_engine::menus::{MenuAudio, MenuResources};
 use fs_engine::sound::SharedAudio;
@@ -125,10 +126,24 @@ pub struct GameState {
     pub cli: GameCliParam,
     /// 自動存檔（`auto.fsg`），Android 版與桌面觸控模擬打開，見 [`GameState::set_auto_save`]。C++ 版沒有。
     auto_save: bool,
+    /// 冷啟動時 `auto.fsg` 比十個存檔格都新，觸控覆蓋層在主選單詢問是否接續。
+    resume_offer: bool,
 }
 
 /// 自動存檔的存檔名稱。
 const AUTO_SAVE_NAME: &str = "自動存檔";
+
+/// `auto.fsg` 存在，且修改時間比每個存在的存檔格（0 到 9）都晚。讀不到修改時間的存檔格視為比較新。
+pub fn auto_save_is_newest(paths: &FilePaths) -> bool {
+    let modified = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let Some(auto) = modified(&paths.get_auto_save_path()) else {
+        return false;
+    };
+    (0..10).all(|slot| {
+        let p = paths.get_full_path_for_save_slot(slot);
+        !p.exists() || modified(&p).is_some_and(|t| auto > t)
+    })
+}
 
 impl GameState {
     /// 以時間為亂數種子建立，對應 C++ `srand(time(NULL))`。
@@ -147,6 +162,7 @@ impl GameState {
             paths: FilePaths::default(),
             cli: GameCliParam::new(),
             auto_save: false,
+            resume_offer: false,
         }
     }
 
@@ -167,6 +183,29 @@ impl GameState {
             log::info!(target: "App", "自動存檔：{}", path.display());
         } else {
             log::warn!(target: "App", "自動存檔失敗：{}", path.display());
+        }
+        ok
+    }
+
+    /// 冷啟動時有可接續的自動存檔（[`auto_save_is_newest`] 在初始化時判定）。主選單離開或讀入後失效。
+    pub fn resume_offer(&self) -> bool {
+        self.resume_offer
+    }
+
+    /// 撤回接續的詢問：玩家已離開主選單（開始新局、讀檔或進設定）。
+    pub fn drop_resume_offer(&mut self) {
+        self.resume_offer = false;
+    }
+
+    /// 讀入 `auto.fsg`，成功後不再詢問接續。檔案不存在或版本不符時回傳 false，遊戲狀態不變。
+    pub fn load_auto_save(&mut self, app: &AppContext, logos: &LogoManager) -> bool {
+        let path = app.paths.get_auto_save_path();
+        let ok = self.ctrl.load_game_from_path(app, logos, &path);
+        if ok {
+            log::info!(target: "App", "接續自動存檔：{}", path.display());
+            self.resume_offer = false;
+        } else {
+            log::warn!(target: "App", "自動存檔讀取失敗：{}", path.display());
         }
         ok
     }
@@ -269,6 +308,8 @@ impl AppHooks for GameState {
         if !self.ctrl.initialize(app) {
             return false;
         }
+        // Android：上次留下的自動存檔比存檔格新，就在主選單詢問是否接續（設計文件 8.3 節）
+        self.resume_offer = self.auto_save && auto_save_is_newest(&app.paths);
         // 作弊碼
         if self.cli.has_cheat_codes() {
             let codes = self.cli.cheat_codes().to_string();
@@ -386,5 +427,27 @@ mod tests {
         assert!(g.ctrl.save_game_to_file(&app.paths, 0, AUTO_SAVE_NAME));
         assert_eq!(auto, std::fs::read(app.paths.get_full_path_for_save_slot(0)).unwrap());
         assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("auto.fsg"));
+    }
+
+    #[test]
+    fn auto_save_newest_compares_every_slot() {
+        use std::time::{Duration, SystemTime};
+        let app = crate::core::tests::test_context("autosave-newest");
+        let paths = &app.paths;
+        let touch = |p: &std::path::Path, secs: u64| {
+            std::fs::write(p, b"x").unwrap();
+            let f = std::fs::File::options().write(true).open(p).unwrap();
+            f.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(secs)).unwrap();
+        };
+        assert!(!auto_save_is_newest(paths), "沒有 auto.fsg");
+        touch(&paths.get_auto_save_path(), 2_000);
+        assert!(auto_save_is_newest(paths), "沒有存檔格");
+        touch(&paths.get_full_path_for_save_slot(0), 1_000);
+        touch(&paths.get_full_path_for_save_slot(9), 1_999);
+        assert!(auto_save_is_newest(paths));
+        touch(&paths.get_full_path_for_save_slot(9), 2_000);
+        assert!(!auto_save_is_newest(paths), "同時不算比較新");
+        touch(&paths.get_full_path_for_save_slot(9), 3_000);
+        assert!(!auto_save_is_newest(paths));
     }
 }

@@ -266,6 +266,9 @@ impl Menu<TestGame> for MainMenu {
     fn handle_leave(&mut self, ctx: &mut MenuCtx<'_, TestGame>) {
         ctx.game.log.push("leave main".into());
     }
+    fn handle_app_command(&mut self, ctx: &mut MenuCtx<'_, TestGame>, cmd: u32) {
+        ctx.game.log.push(format!("app {cmd}"));
+    }
 }
 
 /// 設定選單：兩個文字欄位，不快取。
@@ -1162,4 +1165,18 @@ fn base_app_runs_logout_and_quits() {
     assert!(!app.is_running());
     drop(app);
     assert!(*destroyed.borrow(), "Drop 執行 destroy");
+}
+
+/// `Event::App` 轉給目前選單的 `handle_app_command`；切換選單期間與其他輸入一樣丟棄。
+#[test]
+fn app_command_reaches_current_menu_and_is_dropped_while_switching() {
+    let mut h = Harness::start(TestFactory::default(), MAIN);
+    h.event(Event::App { cmd: 3 });
+    assert_eq!(h.game.log, ["app 3"]);
+    let probe = MainMenu::new(&h.env());
+    let (cx, cy) = center_of(&probe.base, probe.conf);
+    h.click(cx, cy);
+    assert!(h.mgr.nav().is_dropping_events());
+    h.event(Event::App { cmd: 4 });
+    assert_eq!(h.game.log, ["app 3"]);
 }

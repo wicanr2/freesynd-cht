@@ -65,6 +65,7 @@
 //! | `tap X Y` | 同一幀 `tdown`、`tup` |
 //! | `ctap X Y` | 在畫布邏輯座標 (X, Y) 的像素中心 `tap` |
 //! | `wtap 名稱` | 在覆蓋層元件中心 `tap`。名稱：`System`、`Back`、`Input`、`SelectAll`、`Ipa`、`Pause`、`Weapons`、`Queue`、`Fire`、`Continue`、`Agent1` 到 `Agent4`、`Shortcut0` 起的快捷鈕 |
+//! | `stap 名稱` | 在系統選單（含確認頁）項目中心 `tap`。名稱同 `SysAction`：`Resume`、`Confirm`、`Cancel`、`Abort`、`SelfDestruct`、`ToggleSound` 等 |
 //! | `back` | Android 返回鍵 |
 //! | `prompt 字串`、`prompt-cancel` | 回答最新一筆輸入對話框（確定或取消） |
 //! | `wdump 檔名` | 本幀繪製後存視窗截圖：畫布縮放到呈現矩形，再疊上覆蓋層 |
@@ -90,7 +91,7 @@ use fs_engine::app::Application;
 use fs_engine::common::{DisplayProfile, Lang, Point2D};
 use fs_engine::io::keys::{Key, KeyCode, key_mod, mouse_button};
 use fs_engine::system::{CursorKind, Event, System};
-use fs_touch::{Insets, TouchEvent, TouchPhase, WidgetKind};
+use fs_touch::{Insets, SysAction, TouchEvent, TouchPhase, WidgetKind};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
@@ -267,12 +268,32 @@ pub enum ScriptCommand {
     },
     /// 觸控模式：點覆蓋層元件的中心。
     WidgetTap(WidgetKind),
+    /// 觸控模式：點系統選單（含確認頁）項目的中心。
+    SysTap(SysAction),
     /// 觸控模式：Android 返回鍵。
     Back,
     /// 觸控模式：回答最新一筆輸入對話框，`None` 為取消。
     Prompt(Option<String>),
     /// 觸控模式：存視窗截圖。
     WindowDump(PathBuf),
+}
+
+/// `stap` 的系統選單項目名稱，同 [`SysAction`] 的變體名。
+pub fn sys_action_from_name(name: &str) -> Option<SysAction> {
+    Some(match name {
+        "Resume" => SysAction::Resume,
+        "ToggleSound" => SysAction::ToggleSound,
+        "ToggleMusic" => SysAction::ToggleMusic,
+        "SoundUp" => SysAction::SoundUp,
+        "SoundDown" => SysAction::SoundDown,
+        "MusicUp" => SysAction::MusicUp,
+        "MusicDown" => SysAction::MusicDown,
+        "Abort" => SysAction::Abort,
+        "SelfDestruct" => SysAction::SelfDestruct,
+        "Confirm" => SysAction::Confirm,
+        "Cancel" => SysAction::Cancel,
+        _ => return None,
+    })
 }
 
 /// `wtap` 的元件名稱。
@@ -407,6 +428,12 @@ impl InputScript {
                     let name = args.first().ok_or_else(|| err("`wtap` 需要元件名稱".into()))?;
                     ScriptCommand::WidgetTap(
                         widget_from_name(name).ok_or_else(|| err(format!("不認得的元件 `{name}`")))?,
+                    )
+                }
+                "stap" => {
+                    let name = args.first().ok_or_else(|| err("`stap` 需要項目名稱".into()))?;
+                    ScriptCommand::SysTap(
+                        sys_action_from_name(name).ok_or_else(|| err(format!("不認得的系統選單項目 `{name}`")))?,
                     )
                 }
                 "back" => ScriptCommand::Back,
@@ -832,6 +859,7 @@ impl<A: Application> Runner<A> {
                 | ScriptCommand::Tap { .. }
                 | ScriptCommand::CanvasTap { .. }
                 | ScriptCommand::WidgetTap(_)
+                | ScriptCommand::SysTap(_)
                 | ScriptCommand::Back
                 | ScriptCommand::Prompt(_)
                 | ScriptCommand::WindowDump(_)
@@ -899,6 +927,18 @@ impl<A: Application> Runner<A> {
                 match at {
                     Some((x, y)) => self.script_tap(x, y),
                     None => log::warn!(target: "Runner", "腳本第 {} 幀：覆蓋層目前沒有元件 {kind:?}", self.frames + 1),
+                }
+            }
+            ScriptCommand::SysTap(action) => {
+                let at = self.touch.as_ref().and_then(|t| {
+                    let menu = t.rt.translator.overlay().system_menu.as_ref()?;
+                    menu.items.iter().find(|i| i.action == action).map(|i| i.rect.center())
+                });
+                match at {
+                    Some((x, y)) => self.script_tap(x, y),
+                    None => {
+                        log::warn!(target: "Runner", "腳本第 {} 幀：系統選單目前沒有項目 {action:?}", self.frames + 1)
+                    }
                 }
             }
             ScriptCommand::Back => self.touch_now_deliver(|rt, now, q| rt.on_back(now, q)),
@@ -1427,7 +1467,7 @@ mod script_tests {
     #[test]
     fn parse_touch_commands() {
         let s = InputScript::parse(
-            "1 tdown 10 20\n1 tmove 11 22 3\n1 tup 12 24\n2 tap 100 200\n3 ctap 5 6\n4 wtap Back\n4 wtap Agent2\n4 wtap Shortcut0\n5 back\n6 prompt 極道 Corp\n6 prompt-cancel\n7 wdump /out/w.png\n",
+            "1 tdown 10 20\n1 tmove 11 22 3\n1 tup 12 24\n2 tap 100 200\n3 ctap 5 6\n4 wtap Back\n4 wtap Agent2\n4 wtap Shortcut0\n4 stap Confirm\n5 back\n6 prompt 極道 Corp\n6 prompt-cancel\n7 wdump /out/w.png\n",
         )
         .unwrap();
         assert_eq!(
@@ -1441,6 +1481,7 @@ mod script_tests {
                 (4, ScriptCommand::WidgetTap(WidgetKind::Back)),
                 (4, ScriptCommand::WidgetTap(WidgetKind::Agent(1))),
                 (4, ScriptCommand::WidgetTap(WidgetKind::Shortcut(0))),
+                (4, ScriptCommand::SysTap(SysAction::Confirm)),
                 (5, ScriptCommand::Back),
                 (6, ScriptCommand::Prompt(Some("極道 Corp".into()))),
                 (6, ScriptCommand::Prompt(None)),
@@ -1449,6 +1490,7 @@ mod script_tests {
         );
         assert!(InputScript::parse("1 wtap Agent5").is_err());
         assert!(InputScript::parse("1 wtap Nope").is_err());
+        assert!(InputScript::parse("1 stap Nope").is_err());
         assert!(InputScript::parse("1 tdown 1 2 -1").is_err());
         assert!(InputScript::parse("1 prompt").is_err());
         assert!(InputScript::parse("1 wdump").is_err());

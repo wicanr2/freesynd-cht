@@ -149,6 +149,8 @@ pub trait Menu<G> {
     }
     /// 放開修飾鍵。對應 `handleKeyUp`。
     fn handle_key_up(&mut self, _ctx: &mut MenuCtx<'_, G>, _key: Key) {}
+    /// 應用程式指令（[`crate::system::Event::App`]）。C++ 沒有對應（Rust 版新增）；預設不處理。
+    fn handle_app_command(&mut self, _ctx: &mut MenuCtx<'_, G>, _cmd: u32) {}
 
     /// 這個選單是 [`FliMenu`] 時回傳它，取代 C++ 的 `dynamic_cast<FliMenu *>`。
     fn fli_menu_mut(&mut self) -> Option<&mut FliMenu> {

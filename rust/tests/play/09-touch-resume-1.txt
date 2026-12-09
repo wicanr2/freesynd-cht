@@ -1,0 +1,10 @@
+# 觸控模擬的自動存檔接續，第 1 段：主選單沒有詢問 → 進世界地圖（寫 auto.fsg）→ 結束。
+# 執行：兩段用同一個輸出目錄（saves/ 跨段保留），第 1 段先跑：
+#   FSR_TOUCH_SIM=1 FSR_TOUCH_SIM_SIZE=2400x1080 FSR_TOUCH_SIM_DP=3 FSR_TOUCH_SIM_INSETS=96,0 \
+#       rust/docker/play.sh 09-touch-resume-1.txt <輸出目錄>
+# 座標同 08-touch-sim.txt（HD 640 × 480 畫布）。
+10 ctap 320 240
+150 wdump /out/resume/010-main-first-run.png
+200 ctap 300 212
+320 wdump /out/resume/020-map-first-run.png
+330 exit

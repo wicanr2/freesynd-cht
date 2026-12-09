@@ -1,0 +1,7 @@
+# 觸控模擬的自動存檔接續，第 2 段：auto.fsg 比存檔格新 → 主選單出現接續詢問 → 確定 → 世界地圖。
+# 在第 1 段（09-touch-resume-1.txt）的輸出目錄上再跑一次，環境變數相同。
+10 ctap 320 240
+150 wdump /out/resume/030-main-resume-prompt.png
+160 stap Confirm
+290 wdump /out/resume/040-map-resumed.png
+300 exit

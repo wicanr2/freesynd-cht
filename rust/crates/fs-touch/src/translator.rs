@@ -18,6 +18,7 @@
 //! 強制歸零把當時所有手指標成失效：它們之後的事件一律忽略，直到放開。
 
 use fs_engine::io::keys::KeyCode;
+use fs_engine::system::app_cmd;
 
 use crate::consts::{
     MOTION_MIN_INTERVAL_MS, OVERLAY_ALPHA_FADED, OVERLAY_ALPHA_IDLE, OVERLAY_ALPHA_PRESSED, REPEAT_DELAY_MS,
@@ -273,6 +274,8 @@ pub struct TouchTranslator {
 
     screen: Option<ScreenId>,
     had_text: bool,
+    /// 已問過是否接續自動存檔。每次程式啟動只問一次。
+    resume_asked: bool,
     pub(crate) cache: Cache,
     frame: OverlayFrame,
     pub(crate) markers: Vec<Marker>,
@@ -313,6 +316,7 @@ impl TouchTranslator {
             paused_by_menu: false,
             screen: None,
             had_text: false,
+            resume_asked: false,
             cache: Cache::default(),
             frame: OverlayFrame::default(),
             markers: Vec::new(),
@@ -543,6 +547,12 @@ impl TouchTranslator {
             self.open_prompt(out);
         }
         self.had_text = has_text;
+        if snap.resume_offer && !self.resume_asked && snap.screen == ScreenId::Main && self.mode == OverlayMode::Normal
+        {
+            // 冷啟動時有較新的自動存檔：主選單第一次出現時詢問（設計文件 8.3 節）。
+            self.resume_asked = true;
+            self.open_system_menu(SysPage::ConfirmResume, out);
+        }
     }
 
     fn advance(&mut self, snap: &TouchSnapshot, out: &mut Vec<EngineInput>, flush: bool) {
@@ -1045,6 +1055,12 @@ impl TouchTranslator {
                 self.key(KeyCode::F5, out);
             }
             (SysPage::ConfirmExit, SysAction::Cancel) => self.close_system_menu(out),
+            (SysPage::ConfirmResume, SysAction::Confirm) => {
+                self.mode = OverlayMode::Normal;
+                self.sys_page = SysPage::Root;
+                out.push(EngineInput::App { cmd: app_cmd::RESUME_AUTO_SAVE });
+            }
+            (SysPage::ConfirmResume, SysAction::Cancel) => self.close_system_menu(out),
             (_, SysAction::Cancel) => self.sys_page = SysPage::Root,
             (SysPage::Root, SysAction::Confirm) => {}
         }
@@ -1055,7 +1071,7 @@ impl TouchTranslator {
             OverlayMode::Suspended | OverlayMode::TextPrompt => {}
             OverlayMode::Panel => self.close_panel(out),
             OverlayMode::SystemMenu => match self.sys_page {
-                SysPage::Root | SysPage::ConfirmExit => self.close_system_menu(out),
+                SysPage::Root | SysPage::ConfirmExit | SysPage::ConfirmResume => self.close_system_menu(out),
                 _ => self.sys_page = SysPage::Root,
             },
             OverlayMode::Normal => match snap.screen {

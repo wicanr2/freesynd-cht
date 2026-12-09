@@ -187,6 +187,8 @@ pub enum SysPage {
     ConfirmSelfDestruct,
     /// 主選單按返回的離開確認。
     ConfirmExit,
+    /// 冷啟動時有較新的自動存檔，詢問是否接續（設計文件 8.3 節）。
+    ConfirmResume,
 }
 
 /// 系統選單的項目動作。

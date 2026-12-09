@@ -25,6 +25,15 @@ pub enum Event {
     KeyDown { key: Key, key_mods: i32 },
     /// 對應 `EVT_KEY_UP`。放開 Ctrl（兩側都放開）時送 `KeyCode::Ctrl`。
     KeyUp { key: Key, key_mods: i32 },
+    /// 應用程式指令，C++ 沒有對應（Rust 版新增）。觸控覆蓋層用它要求選單做按鍵表達不了的動作，
+    /// 指令代號見 [`app_cmd`]。選單以 `Menu::handle_app_command` 接收。
+    App { cmd: u32 },
+}
+
+/// [`Event::App`] 的指令代號。
+pub mod app_cmd {
+    /// 讀入自動存檔 `auto.fsg` 並接續（Android 冷啟動時的詢問，設計文件 8.3 節）。
+    pub const RESUME_AUTO_SAVE: u32 = 1;
 }
 
 impl Event {

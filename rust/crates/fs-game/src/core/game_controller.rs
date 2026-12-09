@@ -571,9 +571,13 @@ impl GameController {
 
     /// 讀取 `file_slot` 的存檔。檔案開不了或版本高於 1.3 時回傳 false。
     pub fn load_game_from_file(&mut self, ctx: &AppContext, logos: &LogoManager, file_slot: i32) -> bool {
-        let path = ctx.paths.get_full_path_for_save_slot(file_slot);
+        self.load_game_from_path(ctx, logos, &ctx.paths.get_full_path_for_save_slot(file_slot))
+    }
+
+    /// 讀取指定路徑的存檔，規則同 [`Self::load_game_from_file`]。Android 的自動存檔用（C++ 版沒有）。
+    pub fn load_game_from_path(&mut self, ctx: &AppContext, logos: &LogoManager, path: &std::path::Path) -> bool {
         let mut infile = PortableFile::new();
-        if infile.open_to_read(&path).is_err() || !infile.good() {
+        if infile.open_to_read(path).is_err() || !infile.good() {
             return false;
         }
         self.read_save(ctx, logos, &mut infile)

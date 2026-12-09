@@ -85,6 +85,10 @@ pub enum EngineInput {
     Mods {
         mods: KeyMods,
     },
+    /// 應用程式指令，換成 `Event::App`。C++ 沒有對應，代號見 `fs_engine::system::app_cmd`。
+    App {
+        cmd: u32,
+    },
 }
 
 /// 把 [`EngineInput`] 換成 `fs_engine::system::Event`，並持有平台層要回報給引擎的狀態。
@@ -99,6 +103,7 @@ pub enum EngineInput {
 /// | `KeyDown`、`KeyUp` | 同名事件 | 無 |
 /// | `Text` | `Event::KeyDown`，鍵為 `Key::text(碼位)` | 無 |
 /// | `Mods` | Ctrl 由按住變放開時送 `KeyUp(Ctrl)`，其餘不送 | 更新修飾鍵 |
+/// | `App` | `Event::App` | 無 |
 ///
 /// `MouseMotionRel` 的座標與 `Mods` 的 `KeyUp(Ctrl)` 都照 fs-platform 處理實體滑鼠鍵盤的方式
 /// （`InputState::on_raw_motion`、`on_keyboard`），引擎收到的序列與桌面版相同。
@@ -168,6 +173,7 @@ impl EngineEventConverter {
                     out.push(Event::KeyUp { key: Key::code(KeyCode::Ctrl), key_mods: self.key_mods });
                 }
             }
+            EngineInput::App { cmd } => out.push(Event::App { cmd }),
         }
     }
 
@@ -208,6 +214,7 @@ mod tests {
                 EngineInput::KeyDown { key: KeyCode::P },
                 EngineInput::KeyUp { key: KeyCode::P },
                 EngineInput::Text { ch: '梟' },
+                EngineInput::App { cmd: 7 },
             ],
             &mut out,
         );
@@ -222,6 +229,7 @@ mod tests {
                 Event::KeyDown { key: Key::code(KeyCode::P), key_mods: 0 },
                 Event::KeyUp { key: Key::code(KeyCode::P), key_mods: 0 },
                 Event::KeyDown { key: Key::text('梟' as u32), key_mods: 0 },
+                Event::App { cmd: 7 },
             ]
         );
         assert_eq!(c.key_mods(), 0);
