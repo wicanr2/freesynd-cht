@@ -48,7 +48,7 @@
 | 畫面 | 兩邊輸出邏輯畫布，逐像素比對。C++ 從 Xvfb 截 2× 視窗再降取樣，Rust 直接存畫布 |
 | 模擬 | 固定種子，重現 glibc `random()` 與 libstdc++ 的 mt19937／`uniform_int_distribution`，逐 tick 比對任務狀態摘要 |
 | 玩家路徑 | 主選單、簡報、隊伍選擇、戰場、結算、存讀檔 |
-| 平台 | Windows 用 Wine、macOS 用 GitHub Actions、Android 用模擬器與真機 |
+| 平台 | Linux 與 Windows（Wine）的封包畫布與開發版逐像素比對；macOS 以 osxcross 交叉編譯並做 Mach-O 靜態檢查，功能待 Mac 實機；Android 做 APK 靜態檢查與桌面觸控模擬，模擬器與真機待做。細節見 [platforms.md](platforms.md) |
 
 ## 分期
 
@@ -65,10 +65,12 @@
 | P8 | Android 觸控介面 | 依 [android/ui-design.md](android/ui-design.md) 實作並真機驗證 |
 | P9 | 對拍驗收 | 玩家路徑全通，差異都登記在 known-differences |
 
+各期的剩餘項目記在 `docs/rust-remake/worklist.json`，以 `rust/docker/cargo.sh run -q -p fs-worklist -- check` 檢查。
+
 ## 文件
 
 - [porting-guide.md](porting-guide.md)：命名、數值忠實度、錯誤處理、測試與建置規範。
 - [known-differences.md](known-differences.md)：與 C++ 參考版的差異。
 - [android/ui-design.md](android/ui-design.md)：Android 觸控操作設計。
 - [platforms.md](platforms.md)：各平台建置與打包。
-- `docs/adr/0001`、`0002`：技術棧與 kernel 物件模型。
+- `docs/adr/0001` 到 `0005`：技術棧與授權、kernel 物件模型、Android 輸入與版面、事件佇列、選單框架。
