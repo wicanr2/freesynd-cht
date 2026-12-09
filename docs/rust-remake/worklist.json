@@ -61,5 +61,6 @@
     {"id":"ver-music-volume","layer":"verification","group":"engine-sound","title":"在 C++ 版確認音量鍵是否改變音樂音量；若會，Rust 改成 set_music_volume_applied(true) 並更新 known-differences","verify":{"kind":"manual"}},
     {"id":"feat-weapon-instance","layer":"feature","group":"kernel-sim","title":"WeaponInstance 的地圖物件欄位與 fire、handleHit、draw、doUpdateState、playSound","acceptance":"weapon.rs 開頭的待補說明刪除，地上與身上的武器在 Mission::weapons arena 可射擊、撿拾、丟棄","verify":{"kind":"present","paths":["rust/crates/fs-kernel/src/model/weapon.rs"],"pattern":"由 kernel-sim 補上"}},
     {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}}
+    ,{"id":"feat-game-b-stubs","layer":"feature","group":"game","title":"遊戲層依賴任務模擬的占位與 unimplemented（game-b 待移植）","verify":{"kind":"present","paths":["rust/crates/fs-game/src","rust/apps"],"pattern":"game-b 待移植"}}
   ]
 }
