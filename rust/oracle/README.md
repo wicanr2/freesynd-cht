@@ -51,6 +51,8 @@ dump 工具呼叫參考版自己的 `SpriteManager`、`Sprite::loadSprite`、`Ti
 | `sounds-<tab 檔名去副檔名>.json` | `count`、`entries`、`base`、`skipped`；每個樣本編號 | `"<樣本位元組數>:<SHA-256>"` |
 | `kernel-missions.json` | `missionNN.<類別>`：`NN` 為 `01` 到 `50`，類別依序 `map`、`peds`、`vehicles`、`statics`、`weapons`、`sfx`、`objectives` | `"<行數>:<SHA-256>"`。雜湊對象是該類別的欄位摘要文字，每個物件一行、`名稱=值` 以空白分隔、行尾 `\n`，欄位與順序由 `../crates/fs-kernel/src/model/mission_dump.rs` 定義。取樣點在 `MissionManager::loadMission(n)` 回傳後（含 `setSurfaces` 對行人 z 的修正）、`Mission::start` 之前。前置狀態：新遊戲（`WeaponManager::reset`、`ModManager::reset`、`AgentManager::reset(false)`，小隊是前 4 名幹員），載入前 `srand(n)`，語言英文 |
 | `kernel-missions.json` | `totals` | 50 關各類別行數的合計，依上列類別順序以 `,` 連接（Rust 目前值 `50,6725,194,5242,2076,400,100`） |
+| `kernel-surfaces.json` | `missionNN.mtsurfaces`、`missionNN.mdpoints`：`NN` 為 `01` 到 `50` | `"<直方圖>:<SHA-256>"`。直方圖是各值的個數，寫成 `<兩位小寫十六進位值>=<個數>`，依值由小到大以 `,` 連接。`mtsurfaces` 的直方圖與雜湊對象是 `Mission::mtsurfaces_` 全部 `mmax_x*mmax_y*mmax_z` 位元組（索引 `x + y*mmax_x + z*mmax_x*mmax_y`，含大門開口的修補）。`mdpoints` 的直方圖對 `bfNodeDesc`，雜湊對象是每點依同一索引寫 `bfNodeDesc`、`dirh`、`dirm`、`dirl` 4 位元組，不含 `lvl` 與 `mdpoints_cp_`。Rust 端由 `../crates/fs-kernel/src/model/mission_surfaces.rs` 的 `dump_surfaces` 產生。取樣點與前置狀態同 `kernel-missions` |
+| `kernel-surfaces.json` | `walkable`；`mtsurfaces_totals`；`mdpoints_totals` | 50 關 `bfNodeDesc & m_fdWalkable` 的點數合計（Rust 目前值 `415707`）；50 關 walkdata 值與 `bfNodeDesc` 值的合計直方圖，格式同上（Rust 目前值見 `../crates/fs-kernel/src/mgr/mission_tests.rs` 的 `EXPECTED_SURFACE_TOTALS`、`EXPECTED_NODE_TOTALS`） |
 
 ### palettes
 
