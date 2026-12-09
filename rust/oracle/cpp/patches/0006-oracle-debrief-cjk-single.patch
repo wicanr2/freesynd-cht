@@ -1,0 +1,179 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：任務檢討（DebriefMenu）標題以外的文字讓中文字形維持單倍，與 Rust 版相同。只由 rust/oracle/build-cpp.sh
+套到 ~/syndicates/.rs-cache/<快取>/src，不改 C++ repo。
+
+C++ 中文版的檢討畫面各列間距 14 像素，12 像素的中文字以 SIZE_2 放大兩倍成 24 像素，各列互相重疊到讀不出來
+（docs/rust-remake/known-differences.md「結算畫面的中文列」）。Rust 版只讓中文字形維持單倍，西文字形照常放大。
+對拍副本套上同樣的修法，檢討畫面才能逐像素比對（rust/oracle/gameplay-pixels.sh）。
+
+- engine/include/fs-engine/gfx/font.h、engine/src/gfx/font.cpp：Font::textWidth 與 MenuFont::drawText 兩個版本加上
+  尾端參數 cjkX2（-1 表示 CJK 字形的倍率同 x2），對應 Rust 版的 cjk_x2。既有呼叫不變。
+- engine/include/fs-engine/menus/widget.h、engine/src/menus/widget.cpp：MenuText::setCjkDoubleSize，對應 Rust 版
+  MenuText::set_cjk_double_size。
+- game/menus/debriefmenu.cpp：標題以外的 static 設 setCjkDoubleSize(false)，副標題下的分隔線照單倍寬度計算。
+
+--- a/engine/include/fs-engine/gfx/font.h
++++ b/engine/include/fs-engine/gfx/font.h
+@@ -64,7 +64,8 @@
+     //! Draw a utf-8 string with this font.
+     void drawText(int x, int y, const std::string& text, bool x2);
+     //! Return the width in pixels of the rendered text
+-    int textWidth(const std::string& text, bool x2 = true);
++    // 對拍補丁：cjkX2 為 -1 時 CJK 字形的倍率同 x2，0、1 另行指定（同 Rust 版 cjk_x2）
++    int textWidth(const std::string& text, bool x2 = true, int cjkX2 = -1);
+     //! Return the height in pixels of the rendered text
+     int textHeight(bool x2 = true);
+ 
+@@ -116,11 +117,11 @@
+             const std::string& valid_chars);
+ 
+     //! draws a UTF-8 text at the given position
+-    void drawText(int x, int y, const std::string& text, bool lighted, bool x2 = true);
++    void drawText(int x, int y, const std::string& text, bool lighted, bool x2 = true, int cjkX2 = -1);
+ 
+     //! draws a UTF-8 text tinted with the given colour (e.g. to grey-out a
+     //! disabled button); restores the white modulation afterwards.
+-    void drawText(int x, int y, const std::string& text, fs_eng::FSColor toColor, bool x2 = true);
++    void drawText(int x, int y, const std::string& text, fs_eng::FSColor toColor, bool x2 = true, int cjkX2 = -1);
+ 
+ protected:
+     //! returns the sprite which can be highlighted or not
+--- a/engine/src/gfx/font.cpp
++++ b/engine/src/gfx/font.cpp
+@@ -218,8 +218,9 @@
+     } //end of while
+ }
+ 
+-int Font::textWidth(const std::string& text, bool x2) {
++int Font::textWidth(const std::string& text, bool x2, int cjkX2) {
+     int sc = x2 ? 2 : 1;
++    const int csc = (cjkX2 < 0 ? x2 : cjkX2 != 0) ? 2 : 1;  // 對拍補丁：CJK 字形另行決定倍率
+     int x = 0;
+ 
+     std::string newText(text);
+@@ -234,7 +235,7 @@
+                 continue;
+             }
+             if (Sprite *cjk = getCjkSpriteForCodepoint(codePoint)) {
+-                x += cjk->width() * sc; // full-width advance: CJK cells abut
++                x += cjk->width() * csc; // full-width advance: CJK cells abut
+                 continue;
+             }
+             Sprite *s = getSpriteForCodepoint(codePoint);
+@@ -323,8 +324,9 @@
+  * \param x2 bool Option to multiply the size of the font by 2
+  * \return void
+  */
+-void MenuFont::drawText(int x, int y, const std::string& text, bool highlighted, bool x2) {
++void MenuFont::drawText(int x, int y, const std::string& text, bool highlighted, bool x2, int cjkX2) {
+     int sc = x2 ? 2 : 1;
++    const int csc = (cjkX2 < 0 ? x2 : cjkX2 != 0) ? 2 : 1;  // 對拍補丁：CJK 字形另行決定倍率
+     int ox = x;
+ 
+     std::string newText(text);
+@@ -349,8 +351,8 @@
+             // CJK path: single sprite per codepoint, no dark/light variants
+             // (highlight is conveyed by the menu's selection bar background).
+             if (Sprite *cjk = getCjkSpriteForCodepoint(codePoint)) {
+-                cjkSprites_->drawSprite(cjk->id(), x, y, false, x2);
+-                x += cjk->width() * sc; // full-width advance: CJK cells abut
++                cjkSprites_->drawSprite(cjk->id(), x, y, false, csc == 2);
++                x += cjk->width() * csc; // full-width advance: CJK cells abut
+                 continue;
+             }
+ 
+@@ -382,8 +384,9 @@
+  * label). The white modulation is restored at the end so following menu text
+  * draws — which assume no tint — render normally.
+  */
+-void MenuFont::drawText(int x, int y, const std::string& text, fs_eng::FSColor toColor, bool x2) {
++void MenuFont::drawText(int x, int y, const std::string& text, fs_eng::FSColor toColor, bool x2, int cjkX2) {
+     int sc = x2 ? 2 : 1;
++    const int csc = (cjkX2 < 0 ? x2 : cjkX2 != 0) ? 2 : 1;  // 對拍補丁：CJK 字形另行決定倍率
+     int ox = x;
+ 
+     std::string newText(text);
+@@ -405,8 +408,8 @@
+ 
+             if (Sprite *cjk = getCjkSpriteForCodepoint(codePoint)) {
+                 cjkSprites_->setColorModulation(toColor);
+-                cjkSprites_->drawSprite(cjk->id(), x, y, false, x2);
+-                x += cjk->width() * sc;
++                cjkSprites_->drawSprite(cjk->id(), x, y, false, csc == 2);
++                x += cjk->width() * csc;
+                 continue;
+             }
+ 
+--- a/engine/include/fs-engine/menus/widget.h
++++ b/engine/include/fs-engine/menus/widget.h
+@@ -163,6 +163,10 @@
+      * laid out for ~12px Latin text don't overlap. */
+     void setDoubleSize(bool doubleSize) { doubleSize_ = doubleSize; }
+ 
++    /*! 對拍補丁（同 Rust 版 MenuText::set_cjk_double_size）：false 時只有 CJK 字形維持單倍，西文字形照 doubleSize_。
++     * 文字寬度與置中不變，與 setDoubleSize 相同。 */
++    void setCjkDoubleSize(bool cjkDoubleSize) { cjkDoubleSize_ = cjkDoubleSize; }
++
+     /*! Returns the font size. */
+     MenuFont * getFont() { return pFont_; }
+ 
+@@ -178,6 +182,8 @@
+     bool highlighted_;
+     /*! False renders the text at single size (see setDoubleSize). */
+     bool doubleSize_;
++    /*! 對拍補丁：見 setCjkDoubleSize。 */
++    bool cjkDoubleSize_ = true;
+     /*! True means the text is centered, false the text is anchored
+      * to the left.
+      */
+--- a/engine/src/menus/widget.cpp
++++ b/engine/src/menus/widget.cpp
+@@ -164,13 +164,13 @@
+  * already drawn on the background image.
+  */
+ void MenuText::draw() {
+-    pFont_->drawText(anchorX_, anchorY_, text_, highlighted_, doubleSize_);
++    pFont_->drawText(anchorX_, anchorY_, text_, highlighted_, doubleSize_, (doubleSize_ && cjkDoubleSize_) ? 1 : 0);
+ }
+ 
+ void MenuText::drawGreyed() {
+     // Dim desaturated-green so it reads as "disabled" but stays on-theme.
+     fs_eng::FSColor grey = {104, 124, 104, 255};
+-    pFont_->drawText(anchorX_, anchorY_, text_, grey, doubleSize_);
++    pFont_->drawText(anchorX_, anchorY_, text_, grey, doubleSize_, (doubleSize_ && cjkDoubleSize_) ? 1 : 0);
+ }
+ 
+ bool ActionWidget::isMouseOver(Point2D point) {
+--- a/game/menus/debriefmenu.cpp
++++ b/game/menus/debriefmenu.cpp
+@@ -46,11 +46,12 @@
+     int left_x = 20;
+     std::string str;
+ 
+-    addStatic(85, y, 545, "#DEBRIEF_TITLE", FontManager::SIZE_4, false);
++    const int titleId = addStatic(85, y, 545, "#DEBRIEF_TITLE", FontManager::SIZE_4, false);
+     y = 100;
+     getMessage("DEBRIEF_SUBTITLE", str);
+     addStatic(left_x, y, str.c_str(), FontManager::SIZE_2, true);
+-    separatorSize_ = getMenuFont(FontManager::SIZE_2)->textWidth(str);
++    // 對拍補丁：副標題的中文字以單倍畫，分隔線也照單倍寬度（同 Rust 版）
++    separatorSize_ = getMenuFont(FontManager::SIZE_2)->textWidth(str, true, 0);
+ 
+     y = 118;
+     addStatic(left_x, y, "#DEBRIEF_STATUS", FontManager::SIZE_2, true);
+@@ -93,6 +94,14 @@
+     y += 14;
+     txtNewWeap2Id_ = addStatic(left_x, y, "", FontManager::SIZE_2, true);
+ 
++    // 對拍補丁（同 Rust 版）：各列間距 14 像素，12 像素的中文字放大兩倍會互相重疊。標題以外的文字讓中文字形
++    // 維持單倍，西文字形照常放大，英文畫面不變
++    for (fs_eng::MenuText &m : statics_) {
++        if (m.getId() != titleId) {
++            m.setCjkDoubleSize(false);
++        }
++    }
++
+     addOption(16, 346, 129, 25, "#MENU_ACC_BUT", FontManager::SIZE_2, fs_game_menus::kMenuIdMap);
+     addOption(500, 347,  128, 25, "#MENU_MAIN_BUT", FontManager::SIZE_2, fs_game_menus::kMenuIdMain);
+ }

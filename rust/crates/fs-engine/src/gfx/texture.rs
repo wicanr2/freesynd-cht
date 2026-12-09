@@ -250,14 +250,23 @@ impl Texture {
                     continue;
                 }
                 if modulate {
-                    c.r = ((c.r as u32 * m.r as u32) / 255) as u8;
-                    c.g = ((c.g as u32 * m.g as u32) / 255) as u8;
-                    c.b = ((c.b as u32 * m.b as u32) / 255) as u8;
+                    c.r = modulate_channel(c.r, m.r);
+                    c.g = modulate_channel(c.g, m.g);
+                    c.b = modulate_channel(c.b, m.b);
                 }
                 dst_canvas.blend(dst.x + dx, dst.y + dy, c);
             }
         }
     }
+}
+
+/// 一個色版的色彩調變：`round(c * m / 255)`。
+///
+/// C++ 以 `SDL_RENDERER_ACCELERATED` 繪製，貼圖色乘上頂點色後由 GPU 轉回 8 位元，轉換時取最近整數。
+/// 255 是奇數，`c * m / 255` 不會剛好落在 .5，`(c * m + 127) / 255` 就是四捨五入。
+/// 例：戰場任務提示的中文字，C++ 截圖的藍色版是 40，捨去算法得 39（`rust/oracle/gameplay-pixels.sh`）。
+pub(crate) fn modulate_channel(c: u8, m: u8) -> u8 {
+    ((c as u32 * m as u32 + 127) / 255) as u8
 }
 
 #[cfg(test)]
@@ -269,6 +278,23 @@ mod tests {
         p[1] = Color::rgb(255, 0, 0);
         p[2] = Color::rgb(0, 255, 0);
         p
+    }
+
+    #[test]
+    fn modulate_channel_rounds_to_nearest() {
+        // 06-gameplay-success 的任務提示：C++ 截圖藍色版是 40，捨去會得 39
+        assert_eq!(modulate_channel(254, 40), 40);
+        assert_eq!(modulate_channel(254, 60), 60);
+        assert_eq!(modulate_channel(254, 8), 8);
+        assert_eq!(modulate_channel(255, 226), 226);
+        assert_eq!(modulate_channel(0, 255), 0);
+        assert_eq!(modulate_channel(255, 255), 255);
+        for c in 0..=255u8 {
+            for m in 0..=255u8 {
+                let exact = c as f64 * m as f64 / 255.0;
+                assert_eq!(modulate_channel(c, m), exact.round() as u8, "{c} * {m}");
+            }
+        }
     }
 
     #[test]

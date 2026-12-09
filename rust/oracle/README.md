@@ -11,17 +11,19 @@ C++ 參考版（`~/syndicates/freesynd` commit `6f34330`）加上本目錄的 du
 |---|---|
 | `build-cpp.sh` | 在 `freesynd-build` 映像內從 `git archive 6f34330` 解開原始碼、套 `cpp/patches/`，建 C++ 參考版與 dump 工具，輸出在 `~/syndicates/.rs-cache/cpp-oracle/`。`--game` 另建遊戲本體 `build/game/freesynd`。`ORACLE_COMMIT`、`ORACLE_CACHE` 可改建其他 commit（HD 分支） |
 | `cpp/*.cpp`、`cpp/*.h` | dump 工具 `oracle_dump`，連結參考版的 `fs_utils`、`fs_engine`、`fs_kernel`。kernel 的對拍在 `dump_kernel.cpp` |
-| `cpp/patches/*.patch` | 只套在 `.rs-cache` 原始碼副本的對拍補丁。目前三個：亂數種子可由環境變數指定（kernel 與遊戲層）、AnimWindow 0x24 不播放超出動畫表的動畫（見「kernel-ticks」的「對拍補丁」） |
+| `cpp/patches/*.patch` | 只套在 `.rs-cache` 原始碼副本的對拍補丁。0001 到 0003：亂數種子可由環境變數指定（kernel 與遊戲層）、AnimWindow 0x24 不播放超出動畫表的動畫（見「kernel-ticks」的「對拍補丁」）。0004 到 0006：遊戲本體的腳本驅動，以及兩個中文顯示錯誤改成 Rust 版的修法（見「戰場畫面逐像素對照」） |
 | `cpp/CMakeLists.txt`、`cpp/oracle_include.cmake` | 以 `CMAKE_PROJECT_FreeSynd_INCLUDE` 掛進參考版的頂層專案，除上列補丁外不修改參考版原始碼 |
 | `run-dump.sh` | 掛上原版資料執行 dump，寫 `expected/*.json`、`expected/dump.log`、`expected/kernel.log` |
 | `run-kernel-text.sh` | kernel 對拍除錯：跑一次 kernel 子命令，把 json 與每個取樣點的摘要文字寫到 repo 外的資料夾，見「kernel-ticks」的「除錯」 |
 | `kernel-scenarios.txt` | kernel-scenarios 的情境（對我方幹員下的指令），C++ 端與 Rust 測試都讀這個檔 |
 | `menu-pixels.sh`、`menu-pixels.txt` | 選單畫面逐像素對照的腳本與情境，見「選單畫面逐像素對照」 |
+| `gameplay-pixels.sh` | 以 `rust/tests/play/` 的輸入腳本同時驅動 Rust 與 C++，逐張比對 dump，見「戰場畫面逐像素對照」 |
 | `music-volume.sh`、`music-volume/` | C++ 參考版的音樂音量鍵與 F9 是否改變實際輸出：SDL disk 音訊驅動錄音，比較按鍵前後的 RMS。結論記在 `docs/rust-remake/known-differences.md` |
 | `expected/*.json` | 雜湊 |
 | `expected/dump.log` | 解碼子命令的 stdout：數量、零尺寸 sprite 清單、FLI 檔案結構統計。只有數字，不含資料 |
 | `expected/kernel.log` | kernel 子命令的統計：每關的地圖編號、尺寸與物件數，軌跡結束時的任務狀態與物件數。只有數字 |
 | `expected/menu-pixels.txt`、`expected/menu-pixels-hd-crisp.txt` | 選單畫面對照的結果（classic、hd-crisp）：每個畫面的 AE。只有數字 |
+| `expected/gameplay-pixels.txt` | 戰場畫面對照的結果：每支腳本每張 dump 的 AE。只有檔名與數字 |
 
 原版檔案 RNC 解壓後的雜湊另見 `../crates/fs-utils/tests/fixtures/rnc_oracle_sha256.txt`。
 
@@ -276,6 +278,8 @@ Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_sele
 
 只影響遊戲本體（選單畫面對照用），dump 工具不連結遊戲層，kernel 的期望值不受影響。
 
+0004 到 0006 同樣只改遊戲本體，給戰場畫面對照用，說明見「戰場畫面逐像素對照」。
+
 #### Rust 端重現
 
 - C++ 的 `rand()`（glibc TYPE_3）與 `Mission` 的 mt19937 各一個，Rust 的 `GameRng` 也正好包這兩個。`GameRng::with_seeds(rand, mt)` 對應 `srand(rand)` 與 `oracleSeedMissionRng(mt)`；`expected/` 一律兩者都是關卡編號。
@@ -314,7 +318,7 @@ Rust 版以 `rust/docker/play.sh --profile classic` 跑 `menu-pixels.txt`，C++ 
 | 時鐘 | 右上角的遊戲時鐘隨經過時間前進，遮掉 (496, 0)–(639, 24) |
 | 動畫 | 地圖的連線虛線（5 相位，每 200 ms）、簡報小地圖的閃爍（每 500 ms）、隊伍畫面的選取框虛線（16 相位，每 250 ms）用 `burst`：Rust 涵蓋一整個週期逐張存，C++ 連拍數張。每張 C++ 截圖取它對所有 Rust 截圖的最小 AE |
 
-結果在 `expected/menu-pixels.txt`。主選單、公司設定、研究、存讀檔遮掉時鐘後 AE 為 0；地圖、簡報、隊伍畫面（預設、武器資訊、隊伍名單、強化）的每張 C++ 截圖都與某一張 Rust 截圖完全相同，地圖連線 5 個相位全部出現在 C++ 截圖中，選取框 16 個相位出現 12 個。
+結果在 `expected/menu-pixels.txt`。主選單、公司設定、研究、存讀檔遮掉時鐘後 AE 為 0；地圖、簡報、隊伍畫面（預設、武器資訊、隊伍名單、強化）的每張 C++ 截圖都與某一張 Rust 截圖完全相同，地圖連線 5 個相位全部出現在 C++ 截圖中，選取框 16 個相位出現 12 個。C++ 以實際時間執行，連拍截到的相位數與未遮時鐘的 AE 隨截圖時機變動，每次執行可能不同（例如地圖連線截到 4 或 5 個相位）；判定只看遮時鐘後的 AE 與每張連拍的最小 AE。
 
 這組畫面同時是字型繪製的對拍：選單的西文字型（`FontSize::Size1` 到 `Size4`，反白與一般）、CJK 12 與 16 像素字形、數字與金額字型都在其中，逐像素相同。
 
@@ -325,13 +329,41 @@ ORACLE_COMMIT=3370af7 ORACLE_CACHE=~/syndicates/.rs-cache/cpp-oracle-hd480 rust/
 MP_PROFILE=hd-crisp rust/oracle/menu-pixels.sh <repo 外的輸出目錄>
 ```
 
-C++ 參考版改用 `hd/640x480` 分支（commit 3370af7，同樣套 0001 到 0003 補丁），Rust 以 `--profile hd-crisp` 跑同一份 `menu-pixels.txt`。情境檔的座標仍是 640 × 400 版面，`click`、`move` 的 y 由腳本依 `map_y` 換成 y × 480 ÷ 400（取整）。視窗同為 1280 × 960，640 × 480 畫布縱橫都放大 2 倍，截圖以 `-sample 640x480!` 縮回；時鐘遮罩的下緣同樣經 `map_y`，為 28。
+C++ 參考版改用 `hd/640x480` 分支（commit 3370af7，同樣套 `cpp/patches/` 的全部補丁），Rust 以 `--profile hd-crisp` 跑同一份 `menu-pixels.txt`。情境檔的座標仍是 640 × 400 版面，`click`、`move` 的 y 由腳本依 `map_y` 換成 y × 480 ÷ 400（取整）。視窗同為 1280 × 960，640 × 480 畫布縱橫都放大 2 倍，截圖以 `-sample 640x480!` 縮回；時鐘遮罩的下緣同樣經 `map_y`，為 28。
 
 `hd/1024x768` 分支與 `hd/640x480` 只差 `system_sdl.cpp`：視窗 1024 × 768、選單不限整數倍縮放、遊戲材質線性取樣，兩者的 `kScreenHeight` 都是 480，畫布內容相同。所以 Rust 的 hd-smooth 在畫布層由這組涵蓋，視窗縮放的換算由 `fs-platform` 的 `viewport` 單元測試涵蓋。
 
 結果在 `expected/menu-pixels-hd-crisp.txt`：與 classic 相同，單張畫面遮掉時鐘後 AE 為 0，連拍的每張 C++ 截圖都與某一張 Rust 截圖完全相同，選取框 16 個相位出現 14 個。
 
 輸出目錄的 `rs/`、`cpp/`、`diff/` 是原版畫面，不進 repo。
+
+## 戰場畫面逐像素對照
+
+```
+ORACLE_COMMIT=3370af7 ORACLE_CACHE=~/syndicates/.rs-cache/cpp-oracle-hd480 rust/oracle/build-cpp.sh --game
+rust/oracle/gameplay-pixels.sh rust/tests/play/06-gameplay-success.txt <repo 外的輸出目錄>
+```
+
+選單對照以實際時間驅動 C++，戰場則不行：戰場每個 tick 的結果取決於經過的時間，截圖差一幀畫面就不同。這組改由同一份輸入腳本、同一個虛擬時鐘推進兩邊。C++ 參考版套補丁 0004 後讀環境變數 `FSR_SCRIPT` 的腳本，每幀固定 20 毫秒，在指定幀把遊戲貼圖讀回存檔；Rust 端是 `rust/docker/play.sh --profile hd-crisp`。兩邊的亂數種子都是 1，音效都關。
+
+| 項目 | 做法 |
+|---|---|
+| 畫面設定 | Rust hd-crisp，C++ `hd/640x480` 分支（commit 3370af7），畫布都是 640 × 480。`rust/tests/play/` 的座標是這個版面。`hd/1024x768` 只差視窗大小與縮放濾鏡，畫布由這組涵蓋 |
+| 輸入 | 第 N 幀的指令在該幀 `handleTick` 之前直接以引擎事件送進選單管理器。兩邊都不收真實的滑鼠、鍵盤事件，游標從畫布中央開始，遊戲的 warp 移動腳本的游標 |
+| 截圖 | C++ 以 `SDL_RenderReadPixels` 讀回遊戲貼圖（畫布加游標，縮放之前），Rust 存畫布加游標。不遮罩，遊戲時鐘也逐像素比對 |
+| 比對 | ImageMagick `compare -metric AE`。每張都是 0，腳本才以 0 結束 |
+
+| 補丁 | 改動 |
+|---|---|
+| `0004-oracle-script-driver.patch` | `BaseApp::run` 讀腳本、推進虛擬時鐘、把指令轉成 `FS_Event`。`SystemSDL` 的 `getTicks`、`getMousePos`、修飾鍵與 warp 改用腳本的狀態，`pumpEvents` 丟掉真實輸入，`updateScreen` 存 PPM。指令與語意照 Rust `crates/fs-platform/src/runner.rs` 的「輸入腳本格式」，觸控指令略過 |
+| `0005-oracle-cjk-tint-reset.patch` | `GameFont::drawText` 畫完把 CJK 圖集的色彩調變還原成白色 |
+| `0006-oracle-debrief-cjk-single.patch` | 任務檢討標題以外的文字，中文字形維持單倍：`MenuFont::drawText`、`Font::textWidth` 加參數 `cjkX2`，`MenuText` 加 `setCjkDoubleSize` |
+
+0005、0006 把 C++ 的兩個中文顯示錯誤改成 Rust 版的修法（`docs/rust-remake/known-differences.md` 的「戰場字型的 CJK 色調」「結算畫面的中文列」）。少了它們，任務結束後的結算與選單畫面必定不同，其餘內容就比不到。兩者都只作用在中文字形，英文畫面與原版相同，進戰場之前的選單畫面也不受影響。
+
+色彩調變（任務提示、變灰的按鈕）：C++ 以 `SDL_RENDERER_ACCELERATED` 繪製，GPU 把貼圖色乘上調變色後轉回 8 位元時取最近整數。Rust `crates/fs-engine/src/gfx/texture.rs` 的 `modulate_channel` 照這個算法，即 `(c × m + 127) ÷ 255`。
+
+結果在 `expected/gameplay-pixels.txt`：`rust/tests/play/` 的 01 到 07 共 100 張 dump，AE 全部為 0。涵蓋公司設定與改名、研究、隊伍裝備、存讀檔、簡報、載入畫面、戰場（選幹員、小地圖行軍、上下車、手槍瞄準與射擊、IPA、放下與撿起武器、說服、邊走邊射、Ctrl+D 自殺）、任務成功、失敗與放棄的動畫、結算。觸控腳本（08、09）沒有對應的 C++ 版本，不在其中。
 
 ## 參考版行為備註
 

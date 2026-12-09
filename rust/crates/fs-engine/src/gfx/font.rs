@@ -957,8 +957,8 @@ mod tests {
 
         let mut c = Canvas::new(40, 20);
         mf.draw_text_tinted(&mut c, &mut m, Some(&mut atlas), 0, 0, "\u{4e2d}", grey, false);
-        // CJK 白字 254 * 104 / 255 = 103
-        assert_eq!(c.get(0, 0), Some(Color::rgb(103, 123, 103)));
+        // CJK 白字 254：254 * 104 / 255 = 103.6、254 * 124 / 255 = 123.5，四捨五入
+        assert_eq!(c.get(0, 0), Some(Color::rgb(104, 124, 104)));
         // 之後選單字型畫 CJK 不再有色調
         let mut c = Canvas::new(40, 20);
         mf.draw_text(&mut c, &m, Some(&atlas), 0, 0, "\u{4e2d}", false, false);
@@ -968,9 +968,9 @@ mod tests {
         mf.draw_text_tinted(&mut c, &mut m, Some(&mut atlas), 0, 0, "A", grey, false);
         let base = pixel_color(&m, 15);
         let want = Color::rgb(
-            (base.r as u32 * 104 / 255) as u8,
-            (base.g as u32 * 124 / 255) as u8,
-            (base.b as u32 * 104 / 255) as u8,
+            crate::gfx::texture::modulate_channel(base.r, 104),
+            crate::gfx::texture::modulate_channel(base.g, 124),
+            crate::gfx::texture::modulate_channel(base.b, 104),
         );
         assert_eq!(c.get(0, 0), Some(want));
         let mut c = Canvas::new(40, 20);

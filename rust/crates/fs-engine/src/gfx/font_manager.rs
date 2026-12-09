@@ -694,7 +694,8 @@ mod tests {
         let grey = Color::rgb(104, 124, 104);
         let mut c = Canvas::new(40, 20);
         assert!(fm.draw_menu_text_tinted(&mut c, &mut menu, FontSize::Size3, 0, 0, "\u{4e2d}", grey, false));
-        assert_eq!(c.get(0, 0), Some(Color::rgb(103, 123, 103)));
+        // 254 * m / 255 四捨五入
+        assert_eq!(c.get(0, 0), Some(Color::rgb(104, 124, 104)));
         let mut c = Canvas::new(40, 20);
         assert!(fm.draw_menu_text(&mut c, &menu, FontSize::Size3, 0, 0, "\u{4e2d}", false, false));
         assert_eq!(c.get(0, 0), Some(Color::rgb(254, 254, 254)));
