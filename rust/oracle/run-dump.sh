@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# 掛上玩家自備的原版資料執行 oracle_dump，寫 rust/oracle/expected/*.json 與 dump.log。
+# 掛上玩家自備的原版資料執行 oracle_dump，寫 rust/oracle/expected/*.json、dump.log 與 kernel.log。
 #
 # 用法：rust/oracle/run-dump.sh [--asan] [子命令...]
 #   預設做法：用兩種 ORACLE_FILL（0x00、0xAA）各跑一次，輸出完全相同才寫入 expected/。
 #            不同代表雜湊依賴參考版未初始化的記憶體，會列出哪些檔不同並以 3 結束，不更新 expected/。
-#   --asan   改用 build-asan/ 的 AddressSanitizer 版，只在 stderr 回報越界讀取，不更新 expected/。
-#   子命令   palettes sprites tiles animations logos fli sounds all，預設 all。指定部分子命令時不清空 expected/。
+#   --asan   改用 build-asan/ 的 AddressSanitizer 版，遇到錯誤繼續執行（halt_on_error=0），在 stderr 回報全部越界讀取，不更新 expected/。
+#   子命令   palettes sprites tiles animations logos fli sounds kernel-missions kernel-surfaces kernel-ticks all，預設 all。
+#            指定部分子命令時不清空 expected/，只覆蓋產生的 json；dump.log 只在跑了解碼子命令時更新，
+#            kernel.log 只在跑了 kernel 子命令時更新。
 #
 # 環境變數：
 #   SYND_DATA      原版資料夾，預設 <syndicates>/freesynd/synd-data（可為 symlink，會先解開）。唯讀掛載。
@@ -19,7 +21,9 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SYNDICATES=$(cd "$HERE/../../.." && pwd)
+# 主 repo 的上一層。worktree 內執行時以 git common dir 找回主 repo（與 rust/docker/cargo.sh 相同）。
+MAIN=$(dirname "$(cd "$HERE" && cd "$(git rev-parse --git-common-dir)" && pwd)")
+SYNDICATES=$(cd "$MAIN/.." && pwd)
 CACHE=${ORACLE_CACHE:-$SYNDICATES/.rs-cache/cpp-oracle}
 IMAGE=${BUILD_IMAGE:-freesynd-build:latest}
 SYND_DATA=${SYND_DATA:-$SYNDICATES/freesynd/synd-data}
@@ -56,7 +60,7 @@ run_once() {
         --log-opt max-size=10m --log-opt max-file=3 \
         --network none \
         -e ORACLE_FILL="$fill" \
-        -e ASAN_OPTIONS=detect_leaks=0:abort_on_error=0 \
+        -e ASAN_OPTIONS=detect_leaks=0:abort_on_error=0:halt_on_error=0 \
         -v "$SYND_DATA":/synd-data:ro \
         -v "$CACHE":/cache:ro \
         -v "$out":/out \
@@ -80,9 +84,10 @@ fi
 run_once 0 run-fill00
 run_once 170 run-fill-aa   # 0xAA
 
-# 兩次輸出必須完全相同（含 dump.log 的統計，stderr 不比）
+# 兩次輸出必須完全相同（含 dump.log、kernel.log 的統計，stderr 與 kernel-lib.log 不比）
 status=0
-for f in "$CACHE"/run-fill00/*.json "$CACHE"/run-fill00/dump.log; do
+for f in "$CACHE"/run-fill00/*.json "$CACHE"/run-fill00/dump.log "$CACHE"/run-fill00/kernel.log; do
+    [[ -e "$f" ]] || continue
     b=$(basename "$f")
     if ! cmp -s "$f" "$CACHE/run-fill-aa/$b"; then
         echo "不同（依賴未初始化記憶體）：$b" >&2
@@ -98,10 +103,22 @@ if [[ $status != 0 ]]; then
 fi
 
 # 全部子命令才整批替換；部分子命令只覆蓋對應檔案
-if [[ ${#CMDS[@]} -eq 0 || " ${CMDS[*]} " == *" all "* ]]; then
-    rm -f "$HERE"/expected/*.json "$HERE"/expected/dump.log
+ALL=0
+[[ ${#CMDS[@]} -eq 0 || " ${CMDS[*]} " == *" all "* ]] && ALL=1
+want() {  # want <子命令>：這次有沒有跑
+    [[ $ALL == 1 || " ${CMDS[*]} " == *" $1 "* ]]
+}
+DECODERS=0
+for c in palettes sprites tiles animations logos fli sounds; do want "$c" && DECODERS=1; done
+KERNEL=0
+for c in kernel-missions kernel-surfaces kernel-ticks; do want "$c" && KERNEL=1; done
+if [[ $ALL == 1 ]]; then
+    rm -f "$HERE"/expected/*.json "$HERE"/expected/dump.log "$HERE"/expected/kernel.log
 fi
 cp "$CACHE"/run-fill00/*.json "$HERE/expected/"
-cp "$CACHE/run-fill00/dump.log" "$HERE/expected/dump.log"
+[[ $DECODERS == 1 ]] && cp "$CACHE/run-fill00/dump.log" "$HERE/expected/dump.log"
+[[ $KERNEL == 1 ]] && cp "$CACHE/run-fill00/kernel.log" "$HERE/expected/kernel.log"
 echo "已寫入 $HERE/expected/（$(ls "$HERE"/expected/*.json | wc -l) 個 json），兩種填值輸出相同"
-cat "$CACHE/run-fill00/dump.log"
+[[ $DECODERS == 1 ]] && cat "$CACHE/run-fill00/dump.log"
+[[ $KERNEL == 1 ]] && cat "$CACHE/run-fill00/kernel.log"
+exit 0
