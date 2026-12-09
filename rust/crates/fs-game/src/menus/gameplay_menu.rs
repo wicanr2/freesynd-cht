@@ -586,7 +586,7 @@ impl GameplayMenu {
             && let Some(aimed_at_loc_w) = self.get_aimed_at(p.m, point.x, point.y)
         {
             self.is_player_shooting = true;
-            self.selection.shoot_at(p.m, &aimed_at_loc_w, &mut p.env);
+            self.selection.shoot_at(p.m, &aimed_at_loc_w);
         }
     }
 

@@ -259,9 +259,9 @@ impl SquadSelection {
     }
 
     /// 每個選取的幹員朝 `aimed_loc_w` 開火（有武器且準備好時）。對應 `shootAt`。
-    pub fn shoot_at(&self, mission: &mut Mission, aimed_loc_w: &WorldPoint, env: &mut SimEnv<'_>) {
+    pub fn shoot_at(&self, mission: &mut Mission, aimed_loc_w: &WorldPoint) {
         for agent in self.selected_agents(mission) {
-            mission.ped_add_action_shoot_at(agent, aimed_loc_w, env);
+            mission.ped_add_action_shoot_at(agent, aimed_loc_w);
         }
     }
 
@@ -270,7 +270,7 @@ impl SquadSelection {
         let n = self.size();
         for (i, agent) in self.selected_agents(mission).into_iter().enumerate() {
             // 先開火（武器動作與移動並行）
-            mission.ped_add_action_shoot_at(agent, aimed_loc_w, env);
+            mission.ped_add_action_shoot_at(agent, aimed_loc_w);
 
             // 再移動（移動不會取消射擊）
             if let Some(v) = mission.ped(agent).in_vehicle() {

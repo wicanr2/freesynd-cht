@@ -168,7 +168,6 @@ fn every_menu_lifecycle_with_original_data() {
 /// 載入畫面讀入選取地區的任務（`load_mission`，含地表），戰場推進任務，放棄任務後結算，
 /// 結算離開時刪除任務。
 #[test]
-#[ignore = "需要 kernel 第二段（set_surfaces 與 handle_tick 的行人、射擊）"]
 fn loading_gameplay_debrief_with_original_data() {
     let Some(mut h) = Harness::with_original_data("flow") else { return };
     let (shown, _) = h.run_lifecycle(MENU_ID_LOADING);
