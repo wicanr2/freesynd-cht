@@ -1,0 +1,108 @@
+kernel-missions：50 關，各類別行數 map,peds,vehicles,statics,weapons,sfx,objectives = 50,6725,194,5242,2076,400,100
+01 map=01 128x96x13 peds=10 veh=1 sta=23 gw=0 cw=10 obj=1 inveh=0
+02 map=02 128x96x13 peds=219 veh=7 sta=120 gw=0 cw=31 obj=1 inveh=7
+03 map=03 128x96x13 peds=224 veh=8 sta=107 gw=0 cw=38 obj=2 inveh=1
+04 map=04 128x96x13 peds=107 veh=7 sta=76 gw=0 cw=50 obj=2 inveh=5
+05 map=05 128x96x13 peds=151 veh=8 sta=105 gw=1 cw=79 obj=2 inveh=7
+06 map=06 128x96x13 peds=150 veh=19 sta=139 gw=2 cw=81 obj=2 inveh=11
+07 map=07 128x96x13 peds=147 veh=2 sta=10 gw=1 cw=49 obj=2 inveh=1
+08 map=08 128x96x13 peds=82 veh=8 sta=71 gw=1 cw=50 obj=2 inveh=5
+09 map=63 128x96x13 peds=226 veh=4 sta=68 gw=0 cw=51 obj=1 inveh=4
+10 map=10 128x96x13 peds=132 veh=2 sta=54 gw=0 cw=25 obj=1 inveh=2
+11 map=11 128x96x13 peds=195 veh=4 sta=104 gw=1 cw=58 obj=2 inveh=4
+12 map=12 128x96x13 peds=74 veh=0 sta=24 gw=0 cw=8 obj=3 inveh=0
+13 map=13 128x96x13 peds=48 veh=0 sta=6 gw=1 cw=56 obj=2 inveh=0
+14 map=20 128x96x13 peds=98 veh=12 sta=43 gw=0 cw=39 obj=1 inveh=4
+15 map=18 128x96x13 peds=57 veh=3 sta=49 gw=0 cw=21 obj=2 inveh=1
+16 map=19 128x96x13 peds=66 veh=3 sta=64 gw=0 cw=65 obj=2 inveh=2
+17 map=35 128x96x13 peds=22 veh=5 sta=1 gw=0 cw=21 obj=5 inveh=0
+18 map=38 128x96x13 peds=74 veh=0 sta=7 gw=0 cw=4 obj=2 inveh=0
+19 map=34 128x96x13 peds=133 veh=2 sta=76 gw=0 cw=45 obj=2 inveh=0
+20 map=32 128x96x13 peds=38 veh=1 sta=39 gw=0 cw=12 obj=3 inveh=0
+21 map=39 128x96x13 peds=93 veh=0 sta=101 gw=0 cw=23 obj=2 inveh=0
+22 map=41 128x96x13 peds=158 veh=7 sta=159 gw=1 cw=38 obj=2 inveh=2
+23 map=90 128x96x13 peds=57 veh=5 sta=13 gw=1 cw=57 obj=4 inveh=1
+24 map=70 128x96x13 peds=172 veh=0 sta=46 gw=0 cw=60 obj=1 inveh=0
+25 map=91 128x96x13 peds=117 veh=1 sta=23 gw=1 cw=30 obj=1 inveh=0
+26 map=92 128x96x13 peds=56 veh=2 sta=23 gw=2 cw=24 obj=2 inveh=0
+27 map=71 128x96x13 peds=189 veh=0 sta=21 gw=0 cw=39 obj=2 inveh=0
+28 map=72 128x96x13 peds=225 veh=2 sta=114 gw=0 cw=46 obj=1 inveh=0
+29 map=40 128x96x13 peds=169 veh=0 sta=71 gw=0 cw=4 obj=3 inveh=0
+30 map=67 128x96x13 peds=204 veh=1 sta=48 gw=0 cw=48 obj=1 inveh=0
+31 map=93 128x96x13 peds=57 veh=4 sta=267 gw=1 cw=52 obj=2 inveh=2
+32 map=60 128x96x13 peds=209 veh=7 sta=107 gw=0 cw=48 obj=2 inveh=0
+33 map=61 128x96x13 peds=182 veh=1 sta=140 gw=0 cw=50 obj=2 inveh=0
+34 map=62 128x96x13 peds=218 veh=0 sta=214 gw=1 cw=83 obj=4 inveh=0
+35 map=43 128x96x13 peds=162 veh=7 sta=294 gw=0 cw=57 obj=1 inveh=2
+36 map=31 128x96x13 peds=165 veh=0 sta=275 gw=0 cw=40 obj=1 inveh=0
+37 map=56 128x96x13 peds=69 veh=0 sta=124 gw=1 cw=20 obj=1 inveh=0
+38 map=57 128x96x13 peds=92 veh=0 sta=128 gw=0 cw=27 obj=3 inveh=0
+39 map=58 128x96x13 peds=224 veh=4 sta=298 gw=0 cw=4 obj=5 inveh=4
+40 map=63 128x96x13 peds=112 veh=7 sta=159 gw=0 cw=77 obj=1 inveh=6
+41 map=64 128x96x13 peds=109 veh=7 sta=182 gw=0 cw=21 obj=2 inveh=7
+42 map=66 128x96x13 peds=96 veh=9 sta=112 gw=1 cw=12 obj=1 inveh=9
+43 map=65 128x96x13 peds=177 veh=6 sta=305 gw=0 cw=23 obj=1 inveh=6
+44 map=80 128x96x13 peds=219 veh=9 sta=107 gw=0 cw=41 obj=2 inveh=6
+45 map=81 128x96x13 peds=142 veh=5 sta=199 gw=0 cw=31 obj=2 inveh=5
+46 map=82 128x96x13 peds=95 veh=3 sta=164 gw=1 cw=44 obj=4 inveh=0
+47 map=50 128x96x13 peds=197 veh=3 sta=7 gw=0 cw=79 obj=3 inveh=0
+48 map=51 128x96x13 peds=112 veh=8 sta=295 gw=0 cw=79 obj=2 inveh=8
+49 map=53 128x96x13 peds=145 veh=0 sta=42 gw=0 cw=51 obj=1 inveh=0
+50 map=54 128x96x13 peds=250 veh=0 sta=18 gw=0 cw=58 obj=1 inveh=0
+未對應的動作種類：0
+kernel-surfaces：50 關，可走點合計 415707
+01 128x96x13 walkable=11381 nodes=00=148344,08=154,20=19,48=11227
+02 128x96x13 walkable=3793 nodes=00=155804,08=874,20=147,48=2919
+03 128x96x13 walkable=11781 nodes=00=147663,08=1225,20=286,40=14,48=10556
+04 128x96x13 walkable=10485 nodes=00=149076,08=1002,20=183,48=9483
+05 128x96x13 walkable=10109 nodes=00=149158,08=1318,20=461,40=16,48=8791
+06 128x96x13 walkable=8967 nodes=00=149625,08=1570,20=1135,40=17,48=7397
+07 128x96x13 walkable=11022 nodes=00=148700,08=690,20=22,48=10332
+08 128x96x13 walkable=10488 nodes=00=149215,08=1034,20=41,48=9454
+09 128x96x13 walkable=10189 nodes=00=149446,08=783,20=109,48=9406
+10 128x96x13 walkable=10653 nodes=00=149050,08=729,20=40,40=1,48=9924
+11 128x96x13 walkable=10745 nodes=00=148769,08=789,20=230,48=9956
+12 128x96x13 walkable=2295 nodes=00=157327,08=792,20=122,48=1503
+13 128x96x13 walkable=11228 nodes=00=148285,08=192,20=231,48=11036
+14 128x96x13 walkable=11454 nodes=00=147305,08=1047,20=968,40=17,48=10407
+15 128x96x13 walkable=11241 nodes=00=148424,08=531,20=79,48=10710
+16 128x96x13 walkable=11069 nodes=00=148665,08=862,20=10,48=10207
+17 128x96x13 walkable=11551 nodes=00=148159,08=216,20=34,48=11335
+18 128x96x13 walkable=11126 nodes=00=148604,08=963,20=14,48=10163
+19 128x96x13 walkable=7353 nodes=00=152261,08=978,20=130,48=6375
+20 128x96x13 walkable=5938 nodes=00=153649,08=375,20=157,48=5563
+21 128x96x13 walkable=2316 nodes=00=157331,08=705,20=97,48=1611
+22 128x96x13 walkable=5705 nodes=00=153316,08=1300,20=706,40=17,48=4405
+23 128x96x13 walkable=7112 nodes=00=152546,08=1387,20=86,48=5725
+24 128x96x13 walkable=4899 nodes=00=154671,08=957,20=174,48=3942
+25 128x96x13 walkable=7199 nodes=00=152473,08=1001,20=72,48=6198
+26 128x96x13 walkable=4696 nodes=00=155016,08=1050,20=32,48=3646
+27 128x96x13 walkable=6575 nodes=00=152809,08=1282,20=346,40=14,48=5293
+28 128x96x13 walkable=5926 nodes=00=153712,08=1176,20=94,40=12,48=4750
+29 128x96x13 walkable=3535 nodes=00=156117,08=705,20=92,48=2830
+30 128x96x13 walkable=9051 nodes=00=150343,08=1053,20=350,48=7998
+31 128x96x13 walkable=4922 nodes=00=154775,08=1251,20=47,48=3671
+32 128x96x13 walkable=11158 nodes=00=148176,08=618,20=409,40=1,48=10540
+33 128x96x13 walkable=10789 nodes=00=148885,08=816,20=70,48=9973
+34 128x96x13 walkable=7999 nodes=00=151637,08=1194,20=107,40=1,48=6805
+35 128x96x13 walkable=10735 nodes=00=148712,08=1384,20=297,48=9351
+36 128x96x13 walkable=10339 nodes=00=149216,08=1638,20=186,40=3,48=8701
+37 128x96x13 walkable=1512 nodes=00=158197,20=33,40=2,48=1512
+38 128x96x13 walkable=1681 nodes=00=157969,20=94,48=1681
+39 128x96x13 walkable=8563 nodes=00=151141,08=1767,20=39,40=1,48=6796
+40 128x96x13 walkable=10108 nodes=00=149527,08=783,20=109,48=9325
+41 128x96x13 walkable=9963 nodes=00=149472,08=889,20=286,40=23,48=9074
+42 128x96x13 walkable=6396 nodes=00=153198,08=609,20=149,40=1,48=5787
+43 128x96x13 walkable=9741 nodes=00=149920,08=1263,20=83,48=8478
+44 128x96x13 walkable=10614 nodes=00=148958,08=1473,20=172,48=9141
+45 128x96x13 walkable=10011 nodes=00=149469,08=1073,20=264,48=8938
+46 128x96x13 walkable=8493 nodes=00=150656,08=1174,20=583,40=12,48=7319
+47 128x96x13 walkable=10348 nodes=00=149178,08=1608,20=217,40=1,48=8740
+48 128x96x13 walkable=5841 nodes=00=153835,08=1831,20=68,48=4010
+49 128x96x13 walkable=6491 nodes=00=153120,08=1474,20=113,40=20,48=5017
+50 128x96x13 walkable=10121 nodes=00=149305,08=2070,20=317,40=1,48=8051
+mtsurfaces 合計 00=6603012,01=10095,02=8539,03=8639,04=11956,05=786356,06=18165,07=17021,08=28474,09=16609,0a=146413,0b=9156,0c=51310,0d=240570,0e=5207,0f=25421,10=128,11=113,12=16
+mdpoints 合計 00=7561209,08=49655,20=10110,40=174,48=366052
+kernel-ticks mission01：rand 種子 1、mt19937 種子 1、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 10（死亡 0），地上武器 0，sfx 8，飛行物 0；未對應的動作種類 0
+kernel-ticks mission02：rand 種子 2、mt19937 種子 2、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 219（死亡 0），地上武器 0，sfx 8，飛行物 0；未對應的動作種類 0
+kernel-ticks mission10：rand 種子 10、mt19937 種子 10、elapsed=diff=40、600 tick、每 10 tick 取樣；結束時任務 running，行人 132（死亡 0），地上武器 0，sfx 8，飛行物 0；未對應的動作種類 0
