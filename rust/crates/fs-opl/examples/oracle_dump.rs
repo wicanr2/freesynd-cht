@@ -57,7 +57,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let mut ev = BufWriter::new(File::create(format!("{prefix}_song{n}.events"))?);
             for e in &tl.events {
                 let m = e.message;
-                writeln!(ev, "{} {:02X} {} {} {}", e.tick, m.status & 0xF0, m.channel(), m.data1, m.data2)?;
+                writeln!(
+                    ev,
+                    "{} {:02X} {} {} {}",
+                    e.tick,
+                    m.status & 0xF0,
+                    m.channel(),
+                    m.data1,
+                    m.data2
+                )?;
             }
             ev.flush()?;
             let c = tl.counts();
@@ -89,7 +97,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let mut peak = 0.0f64;
         let mut clicks = 0u64;
         let mut last = [0i16; 2];
-        for fr in pcm.chunks_exact(2) {
+        for fr in pcm.as_chunks::<2>().0 {
             for c in 0..2 {
                 let v = f64::from(fr[c]);
                 sumsq += v * v;

@@ -26,7 +26,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let rate: u32 = args[3].parse()?;
     let wav = std::fs::read(&args[2])?;
-    let oracle: Vec<i16> = wav[44..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+    let oracle: Vec<i16> = wav[44..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|b| i16::from_le_bytes(*b))
+        .collect();
     let frames = oracle.len() / 2;
 
     // 項目：寫入（取樣框、暫存器、值），或晶片重設（暫存器欄為 None）。
@@ -50,12 +55,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let mut chip = Opl3Chip::new(rate);
+    let mut dump = std::env::var_os("REPLAY_DUMP")
+        .map(std::fs::File::create)
+        .transpose()?
+        .map(std::io::BufWriter::new);
     let mut next = 0usize;
     let mut max_diff = 0i32;
     let mut sum_diff = 0u64;
     let mut identical = 0usize;
     let mut worst_frame = 0usize;
-    let mut shown = 0;
     for f in 0..frames {
         while next < writes.len() && writes[next].0 <= f as u64 {
             match writes[next].1 {
@@ -66,14 +74,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         let mut buf = [0i16; 2];
         let _ = chip.generate_resampled(&mut buf);
+        if let Some(d) = dump.as_mut() {
+            use std::io::Write as _;
+            d.write_all(&buf[0].to_le_bytes())?;
+            d.write_all(&buf[1].to_le_bytes())?;
+        }
         for c in 0..2 {
             let mine = i32::from(gain(buf[c]));
             let theirs = i32::from(oracle[f * 2 + c]);
             let d = (mine - theirs).abs();
-            if std::env::var_os("REPLAY_DEBUG").is_some() && d > 3 && f < 4000 && shown < 24 {
-                shown += 1;
-                eprintln!("frame {f} ch{c}: mine={mine} theirs={theirs}");
-            }
             if d == 0 {
                 identical += 1;
             }

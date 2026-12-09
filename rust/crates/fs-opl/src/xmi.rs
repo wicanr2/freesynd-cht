@@ -266,7 +266,9 @@ fn chunk_at(d: &[u8], p: usize) -> Result<([u8; 4], usize, usize), XmiError> {
 /// 區塊結束後的下一個位置。IFF 規定奇數長度補 1 位元組；AIL 不補。
 /// 兩者都可能出現在實際檔案，下一個位置若不是英文字母開頭就試另一種。
 fn next_chunk_pos(d: &[u8], end: usize, odd: bool) -> usize {
-    let plausible = |p: usize| tag(d, p).is_some_and(|t| t.iter().all(|b| b.is_ascii_alphabetic() || *b == b' '));
+    let plausible = |p: usize| {
+        tag(d, p).is_some_and(|t| t.iter().all(|b| b.is_ascii_alphabetic() || *b == b' '))
+    };
     if odd && !plausible(end) && plausible(end + 1) {
         end + 1
     } else {
@@ -338,7 +340,12 @@ impl XmiFile {
     }
 }
 
-fn parse_form_xmid(data: &[u8], mut p: usize, end: usize, song: usize) -> Result<XmiSong, XmiError> {
+fn parse_form_xmid(
+    data: &[u8],
+    mut p: usize,
+    end: usize,
+    song: usize,
+) -> Result<XmiSong, XmiError> {
     let mut out = XmiSong::default();
     let mut found_evnt = false;
     while p + 8 <= end {
@@ -352,7 +359,10 @@ fn parse_form_xmid(data: &[u8], mut p: usize, end: usize, song: usize) -> Result
                     if q + 2 > ce {
                         break;
                     }
-                    out.timbres.push(TimbreRef { patch: data[q], bank: data[q + 1] });
+                    out.timbres.push(TimbreRef {
+                        patch: data[q],
+                        bank: data[q + 1],
+                    });
                 }
             }
             b"RBRN" => {
@@ -362,7 +372,10 @@ fn parse_form_xmid(data: &[u8], mut p: usize, end: usize, song: usize) -> Result
                     if q + 6 > ce {
                         break;
                     }
-                    out.branches.push(BranchPoint { id: le16(data, q)?, offset: le32(data, q + 2)? });
+                    out.branches.push(BranchPoint {
+                        id: le16(data, q)?,
+                        offset: le32(data, q + 2)?,
+                    });
                 }
             }
             b"EVNT" => {
@@ -412,64 +425,116 @@ fn parse_evnt(d: &[u8]) -> Vec<TimedXmiEvent> {
         let get = |i: usize| d.get(p + i).copied();
         match b & 0xF0 {
             0x80 | 0x90 => {
-                let (Some(key), Some(vel)) = (get(1), get(2)) else { break };
-                let Some((dur, np)) = read_vlq(d, p + 3) else { break };
+                let (Some(key), Some(vel)) = (get(1), get(2)) else {
+                    break;
+                };
+                let Some((dur, np)) = read_vlq(d, p + 3) else {
+                    break;
+                };
                 events.push(TimedXmiEvent {
                     tick,
-                    event: XmiEvent::NoteOn { channel: ch, key: key & 0x7F, velocity: vel & 0x7F, duration: dur },
+                    event: XmiEvent::NoteOn {
+                        channel: ch,
+                        key: key & 0x7F,
+                        velocity: vel & 0x7F,
+                        duration: dur,
+                    },
                 });
                 p = np;
             }
             0xA0 => {
-                let (Some(k), Some(v)) = (get(1), get(2)) else { break };
+                let (Some(k), Some(v)) = (get(1), get(2)) else {
+                    break;
+                };
                 events.push(TimedXmiEvent {
                     tick,
-                    event: XmiEvent::KeyPressure { channel: ch, key: k, pressure: v },
+                    event: XmiEvent::KeyPressure {
+                        channel: ch,
+                        key: k,
+                        pressure: v,
+                    },
                 });
                 p += 3;
             }
             0xB0 => {
-                let (Some(c), Some(v)) = (get(1), get(2)) else { break };
+                let (Some(c), Some(v)) = (get(1), get(2)) else {
+                    break;
+                };
                 events.push(TimedXmiEvent {
                     tick,
-                    event: XmiEvent::Controller { channel: ch, controller: c, value: v },
+                    event: XmiEvent::Controller {
+                        channel: ch,
+                        controller: c,
+                        value: v,
+                    },
                 });
                 p += 3;
             }
             0xC0 => {
                 let Some(pr) = get(1) else { break };
-                events.push(TimedXmiEvent { tick, event: XmiEvent::Program { channel: ch, program: pr } });
+                events.push(TimedXmiEvent {
+                    tick,
+                    event: XmiEvent::Program {
+                        channel: ch,
+                        program: pr,
+                    },
+                });
                 p += 2;
             }
             0xD0 => {
                 let Some(v) = get(1) else { break };
-                events.push(TimedXmiEvent { tick, event: XmiEvent::ChannelPressure { channel: ch, pressure: v } });
+                events.push(TimedXmiEvent {
+                    tick,
+                    event: XmiEvent::ChannelPressure {
+                        channel: ch,
+                        pressure: v,
+                    },
+                });
                 p += 2;
             }
             0xE0 => {
-                let (Some(l), Some(m)) = (get(1), get(2)) else { break };
-                events.push(TimedXmiEvent { tick, event: XmiEvent::PitchBend { channel: ch, lsb: l, msb: m } });
+                let (Some(l), Some(m)) = (get(1), get(2)) else {
+                    break;
+                };
+                events.push(TimedXmiEvent {
+                    tick,
+                    event: XmiEvent::PitchBend {
+                        channel: ch,
+                        lsb: l,
+                        msb: m,
+                    },
+                });
                 p += 3;
             }
             _ => {
                 // 0xF0 到 0xFF。AIL 以低 4 位元是否為 0xF 區分 meta 與 sysex。
                 if ch == 0x0F {
                     let Some(kind) = get(1) else { break };
-                    let Some((len, np)) = read_vlq(d, p + 2) else { break };
+                    let Some((len, np)) = read_vlq(d, p + 2) else {
+                        break;
+                    };
                     let end = np.saturating_add(len as usize).min(d.len());
                     let data = d[np..end].to_vec();
                     let eot = kind == 0x2F;
-                    events.push(TimedXmiEvent { tick, event: XmiEvent::Meta { kind, data } });
+                    events.push(TimedXmiEvent {
+                        tick,
+                        event: XmiEvent::Meta { kind, data },
+                    });
                     p = end;
                     if eot {
                         break;
                     }
                 } else {
-                    let Some((len, np)) = read_vlq(d, p + 1) else { break };
+                    let Some((len, np)) = read_vlq(d, p + 1) else {
+                        break;
+                    };
                     let end = np.saturating_add(len as usize).min(d.len());
                     events.push(TimedXmiEvent {
                         tick,
-                        event: XmiEvent::SysEx { status: b, data: d[np..end].to_vec() },
+                        event: XmiEvent::SysEx {
+                            status: b,
+                            data: d[np..end].to_vec(),
+                        },
                     });
                     p = end;
                 }
@@ -508,7 +573,10 @@ pub(crate) mod tests {
 
     /// 合成用：`FORM XDIR` + `CAT XMID`，每首曲子由 `(timb, evnt)` 給定。
     pub(crate) fn build_xmi(songs: &[TestSong]) -> Vec<u8> {
-        let mut out = form(b"XDIR", &chunk(b"INFO", &(songs.len() as u16).to_le_bytes()));
+        let mut out = form(
+            b"XDIR",
+            &chunk(b"INFO", &(songs.len() as u16).to_le_bytes()),
+        );
         let mut cat_body = b"XMID".to_vec();
         for (timb, evnt) in songs {
             let mut body = Vec::new();
@@ -540,12 +608,35 @@ pub(crate) mod tests {
         assert_eq!(f.declared_songs, Some(2));
         assert_eq!(f.songs.len(), 2);
         let s0 = &f.songs[0];
-        assert_eq!(s0.timbres, vec![TimbreRef { patch: 5, bank: 0 }, TimbreRef { patch: 0x26, bank: 0x7F }]);
+        assert_eq!(
+            s0.timbres,
+            vec![
+                TimbreRef { patch: 5, bank: 0 },
+                TimbreRef {
+                    patch: 0x26,
+                    bank: 0x7F
+                }
+            ]
+        );
         assert_eq!(s0.events.len(), 4);
-        assert_eq!(s0.events[0], TimedXmiEvent { tick: 0, event: XmiEvent::Program { channel: 0, program: 5 } });
+        assert_eq!(
+            s0.events[0],
+            TimedXmiEvent {
+                tick: 0,
+                event: XmiEvent::Program {
+                    channel: 0,
+                    program: 5
+                }
+            }
+        );
         assert_eq!(
             s0.events[1].event,
-            XmiEvent::NoteOn { channel: 0, key: 60, velocity: 100, duration: 128 }
+            XmiEvent::NoteOn {
+                channel: 0,
+                key: 60,
+                velocity: 100,
+                duration: 128
+            }
         );
         assert_eq!(s0.events[2].tick, 16);
         assert!(s0.events[3].event.is_end_of_track());
@@ -581,8 +672,20 @@ pub(crate) mod tests {
         let data = build_xmi(&[(vec![], evnt)]);
         let f = XmiFile::parse(&data).unwrap();
         let ev = &f.songs[0].events;
-        assert_eq!(ev[0].event, XmiEvent::Meta { kind: 0x51, data: vec![0x07, 0xA1, 0x20] });
-        assert_eq!(ev[1].event, XmiEvent::SysEx { status: 0xF0, data: vec![1, 2, 0xF7] });
+        assert_eq!(
+            ev[0].event,
+            XmiEvent::Meta {
+                kind: 0x51,
+                data: vec![0x07, 0xA1, 0x20]
+            }
+        );
+        assert_eq!(
+            ev[1].event,
+            XmiEvent::SysEx {
+                status: 0xF0,
+                data: vec![1, 2, 0xF7]
+            }
+        );
         assert_eq!(f.songs[0].stats().metas, 2);
         assert_eq!(f.songs[0].stats().sysex, 1);
     }
@@ -611,7 +714,10 @@ pub(crate) mod tests {
 
     #[test]
     fn rejects_garbage_and_truncation() {
-        assert_eq!(XmiFile::parse(b"RIFFxxxxxxxxxxxxxxxx"), Err(XmiError::BadSignature));
+        assert_eq!(
+            XmiFile::parse(b"RIFFxxxxxxxxxxxxxxxx"),
+            Err(XmiError::BadSignature)
+        );
         assert!(XmiFile::parse(&[]).is_err());
         let evnt = vec![0x90, 60, 100, 4, 0xFF, 0x2F, 0x00];
         let mut data = build_xmi(&[(vec![], evnt)]);
@@ -624,7 +730,10 @@ pub(crate) mod tests {
     fn missing_evnt_is_reported() {
         let body = chunk(b"TIMB", &[0, 0]);
         let data = form(b"XMID", &body);
-        assert_eq!(XmiFile::parse(&data), Err(XmiError::MissingEvnt { song: 0 }));
+        assert_eq!(
+            XmiFile::parse(&data),
+            Err(XmiError::MissingEvnt { song: 0 })
+        );
     }
 
     #[test]

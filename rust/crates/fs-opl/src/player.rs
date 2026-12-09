@@ -172,7 +172,12 @@ impl MusicPlayer {
     }
 
     /// 開啟 XMI 資料並解析 GTL 音色庫位元組（`SAMPLE.OPL` 用 [`ChipMode::Opl3`]，`SAMPLE.AD` 用 [`ChipMode::Opl2`]）。
-    pub fn open_with_gtl(&mut self, xmi_bytes: &[u8], gtl_bytes: &[u8], mode: ChipMode) -> Result<(), PlayerError> {
+    pub fn open_with_gtl(
+        &mut self,
+        xmi_bytes: &[u8],
+        gtl_bytes: &[u8],
+        mode: ChipMode,
+    ) -> Result<(), PlayerError> {
         let bank = Bank::parse(gtl_bytes, mode)?;
         self.open(xmi_bytes, &bank)
     }
@@ -193,7 +198,10 @@ impl MusicPlayer {
             return Err(PlayerError::NotOpen);
         }
         let Some(song) = self.songs.get(n) else {
-            return Err(PlayerError::NoSuchSong { index: n, count: self.songs.len() });
+            return Err(PlayerError::NoSuchSong {
+                index: n,
+                count: self.songs.len(),
+            });
         };
         let mut seq = Sequencer::new(Arc::clone(song));
         seq.set_loop_enabled(self.loop_enabled);
@@ -288,7 +296,11 @@ impl MusicPlayer {
     /// 這個函式會覆寫緩衝區，不是混入。
     pub fn render(&mut self, buf: &mut [i16]) -> usize {
         let frames = buf.len() / 2;
-        let produced = if self.state == PlayState::Playing { self.render_frames(&mut buf[..frames * 2]) } else { 0 };
+        let produced = if self.state == PlayState::Playing {
+            self.render_frames(&mut buf[..frames * 2])
+        } else {
+            0
+        };
         buf[produced * 2..].fill(0);
         if self.volume < 128 {
             let v = i32::from(self.volume);
@@ -402,7 +414,11 @@ mod tests {
     use crate::xmi::tests::build_xmi;
 
     fn gtl() -> Vec<u8> {
-        build_gtl(&[(0, 0, timbre2(0, 1)), (1, 0, timbre2(0, 0)), (2, 0, timbre2(0, 0))])
+        build_gtl(&[
+            (0, 0, timbre2(0, 1)),
+            (1, 0, timbre2(0, 0)),
+            (2, 0, timbre2(0, 0)),
+        ])
     }
 
     /// 一首 1 秒的曲子：C4 持續 0.5 秒（60 tick），曲終在 1 秒。
@@ -430,11 +446,23 @@ mod tests {
         let mut p = MusicPlayer::new(44100);
         assert_eq!(p.song_count(), 0);
         assert!(matches!(p.select_song(0), Err(PlayerError::NotOpen)));
-        assert!(p.open(b"garbage-garbage-garbage", &Bank::parse(&gtl(), ChipMode::Opl3).unwrap()).is_err());
+        assert!(
+            p.open(
+                b"garbage-garbage-garbage",
+                &Bank::parse(&gtl(), ChipMode::Opl3).unwrap()
+            )
+            .is_err()
+        );
         p.open_with_gtl(&xmi(), &gtl(), ChipMode::Opl3).unwrap();
         assert_eq!(p.song_count(), 2);
-        assert!(matches!(p.select_song(2), Err(PlayerError::NoSuchSong { index: 2, count: 2 })));
-        assert!(matches!(p.open_with_gtl(&xmi(), &[1, 2, 3], ChipMode::Opl3), Err(PlayerError::Bank(_))));
+        assert!(matches!(
+            p.select_song(2),
+            Err(PlayerError::NoSuchSong { index: 2, count: 2 })
+        ));
+        assert!(matches!(
+            p.open_with_gtl(&xmi(), &[1, 2, 3], ChipMode::Opl3),
+            Err(PlayerError::Bank(_))
+        ));
         assert_eq!(p.state(), PlayState::Stopped);
     }
 
@@ -552,7 +580,12 @@ mod tests {
         half.render(&mut soft);
         let peak = |b: &[i16]| b.iter().map(|s| i32::from(*s).abs()).max().unwrap();
         assert!(peak(&loud) > 100);
-        assert!((peak(&soft) * 2 - peak(&loud)).abs() <= 2, "{} vs {}", peak(&soft), peak(&loud));
+        assert!(
+            (peak(&soft) * 2 - peak(&loud)).abs() <= 2,
+            "{} vs {}",
+            peak(&soft),
+            peak(&loud)
+        );
         let mut mute = player();
         mute.set_volume(0);
         mute.play();

@@ -46,3 +46,18 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | 日誌空遮罩 | C++ 註解說空字串等於全開，實際是全關；照實際行為 |
 | `TilePoint::equals` | 不比較 `ox` |
 | `AppContext::updateSoundVolume` | 只寫檔，不更新記憶體內的音量值 |
+
+## 音樂（fs-opl 與 libADLMIDI 的差異）
+
+C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 播放。fs-opl 直接依 AIL V2.14 原始碼實作 XMI 序列器與 Yamaha 驅動，晶片用 `nuked-opl3` crate（LGPL-2.1-or-later，與 libADLMIDI 內附版本逐取樣相同）。對拍結果與方法見 `rust/crates/fs-opl/src/lib.rs`。
+
+| 項目 | libADLMIDI | fs-opl |
+|---|---|---|
+| 聲部配置 | 自有 allocator | AIL 循環配置與優先權搶奪；同時發聲的音色相同，所在晶片聲道不同 |
+| 同一 tick 的事件順序 | 換音色排在 Note On 前 | 先放開到期的音，再依序處理事件 |
+| 間隔位元組 0 | 0 tick | 1 tick（AIL `serve_driver`）；SYNGAME 第 2 首從開頭起晚 1 tick |
+| 曲終 | `ENABLE_END_SILENCE_SKIPPING` 去掉 EOT 前的間隔，並補 1 秒靜音 | 依 EOT 時間，不補靜音；循環每圈最多差 8 tick |
+| 速度 | 轉成整數 PPQN 近似，INTRO 慢約 0.056% | 固定 120 Hz |
+| 啟動延遲 | 約 43 ms | 約 15 ms |
+| 輸出增益 | 內附 Nuked 有 pan law，置中每聲道 -3 dB | 晶片輸出套同樣增益 |
+| 換曲 | 同一行程連播會殘留音色快取 | 每次選曲完整重設 |

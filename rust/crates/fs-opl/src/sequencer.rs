@@ -117,7 +117,11 @@ impl Sequencer {
         self.loops = [None; FOR_NEST];
         self.ticks = 0;
         self.triggers.clear();
-        self.state = if self.song.events.is_empty() { SequencerState::Done } else { SequencerState::Playing };
+        self.state = if self.song.events.is_empty() {
+            SequencerState::Done
+        } else {
+            SequencerState::Playing
+        };
     }
 
     /// 是否處理迴圈：`true` 時 For／Next 生效，曲終後從頭重播；`false` 時忽略 For／Next，播一遍就結束。
@@ -185,7 +189,9 @@ impl Sequencer {
         // 1. 音符佇列
         if self.note_count != 0 {
             for i in 0..MAX_NOTES {
-                let Some(n) = &mut self.notes[i] else { continue };
+                let Some(n) = &mut self.notes[i] else {
+                    continue;
+                };
                 n.remaining -= 1;
                 if n.remaining < 0 {
                     let (ch, key) = (n.channel, n.key);
@@ -247,7 +253,12 @@ impl Sequencer {
             let idx = self.next;
             self.next += 1;
             match &ev.event {
-                XmiEvent::NoteOn { channel, key, velocity, duration } => {
+                XmiEvent::NoteOn {
+                    channel,
+                    key,
+                    velocity,
+                    duration,
+                } => {
                     // 佇列滿了就覆寫槽 0（AIL 同樣如此）。
                     let slot = self.notes.iter().position(Option::is_none);
                     let slot = match slot {
@@ -264,12 +275,19 @@ impl Sequencer {
                     });
                     sink(ChannelMessage::note_on(*channel, *key, *velocity));
                 }
-                XmiEvent::Controller { channel, controller, value } => match *controller {
+                XmiEvent::Controller {
+                    channel,
+                    controller,
+                    value,
+                } => match *controller {
                     CC_FOR_LOOP => {
                         if self.loop_enabled
                             && let Some(f) = self.loops.iter_mut().find(|f| f.is_none())
                         {
-                            *f = Some(LoopFrame { count: u32::from(*value), start: idx });
+                            *f = Some(LoopFrame {
+                                count: u32::from(*value),
+                                start: idx,
+                            });
                         }
                     }
                     CC_NEXT_LOOP => {
@@ -281,10 +299,22 @@ impl Sequencer {
                     CC_CALLBACK_TRIGGER => self.triggers.push((self.ticks, *value)),
                     c => sink(ChannelMessage::controller(*channel, c, *value)),
                 },
-                XmiEvent::Program { channel, program } => sink(ChannelMessage::program(*channel, *program)),
-                XmiEvent::PitchBend { channel, lsb, msb } => sink(ChannelMessage::pitch_bend(*channel, *lsb, *msb)),
-                XmiEvent::KeyPressure { channel, key, pressure } => {
-                    sink(ChannelMessage::new(0xA0 | (channel & 0x0F), *key, *pressure));
+                XmiEvent::Program { channel, program } => {
+                    sink(ChannelMessage::program(*channel, *program))
+                }
+                XmiEvent::PitchBend { channel, lsb, msb } => {
+                    sink(ChannelMessage::pitch_bend(*channel, *lsb, *msb))
+                }
+                XmiEvent::KeyPressure {
+                    channel,
+                    key,
+                    pressure,
+                } => {
+                    sink(ChannelMessage::new(
+                        0xA0 | (channel & 0x0F),
+                        *key,
+                        *pressure,
+                    ));
                 }
                 XmiEvent::ChannelPressure { channel, pressure } => {
                     sink(ChannelMessage::new(0xD0 | (channel & 0x0F), *pressure, 0));
@@ -317,7 +347,9 @@ impl Sequencer {
         let Some(i) = (0..FOR_NEST).rev().find(|&i| self.loops[i].is_some()) else {
             return;
         };
-        let Some(frame) = self.loops[i].as_mut() else { return };
+        let Some(frame) = self.loops[i].as_mut() else {
+            return;
+        };
         let jump = if frame.count == 0 {
             true
         } else {
@@ -402,7 +434,12 @@ pub fn timeline(song: &Arc<XmiSong>) -> Timeline {
     let mut end_tick = 0;
     while !seq.is_done() && seq.ticks() < limit {
         let t = seq.ticks();
-        seq.service(&mut |m| events.push(TimelineEvent { tick: t, message: m }));
+        seq.service(&mut |m| {
+            events.push(TimelineEvent {
+                tick: t,
+                message: m,
+            })
+        });
         end_tick = t;
     }
     Timeline { events, end_tick }
@@ -415,19 +452,34 @@ mod tests {
 
     fn song(evs: Vec<(u32, XmiEvent)>) -> Arc<XmiSong> {
         Arc::new(XmiSong {
-            events: evs.into_iter().map(|(tick, event)| TimedXmiEvent { tick, event }).collect(),
+            events: evs
+                .into_iter()
+                .map(|(tick, event)| TimedXmiEvent { tick, event })
+                .collect(),
             ..Default::default()
         })
     }
 
     fn note(ch: u8, key: u8, dur: u32) -> XmiEvent {
-        XmiEvent::NoteOn { channel: ch, key, velocity: 100, duration: dur }
+        XmiEvent::NoteOn {
+            channel: ch,
+            key,
+            velocity: 100,
+            duration: dur,
+        }
     }
     fn cc(ch: u8, c: u8, v: u8) -> XmiEvent {
-        XmiEvent::Controller { channel: ch, controller: c, value: v }
+        XmiEvent::Controller {
+            channel: ch,
+            controller: c,
+            value: v,
+        }
     }
     fn eot() -> XmiEvent {
-        XmiEvent::Meta { kind: 0x2F, data: vec![] }
+        XmiEvent::Meta {
+            kind: 0x2F,
+            data: vec![],
+        }
     }
 
     fn run(seq: &mut Sequencer, max_ticks: u64) -> Vec<(u64, ChannelMessage)> {
@@ -444,8 +496,20 @@ mod tests {
         let s = song(vec![(0, note(0, 60, 10)), (10, eot())]);
         let tl = timeline(&s);
         assert_eq!(tl.events.len(), 2);
-        assert_eq!(tl.events[0], TimelineEvent { tick: 0, message: ChannelMessage::note_on(0, 60, 100) });
-        assert_eq!(tl.events[1], TimelineEvent { tick: 10, message: ChannelMessage::note_off(0, 60) });
+        assert_eq!(
+            tl.events[0],
+            TimelineEvent {
+                tick: 0,
+                message: ChannelMessage::note_on(0, 60, 100)
+            }
+        );
+        assert_eq!(
+            tl.events[1],
+            TimelineEvent {
+                tick: 10,
+                message: ChannelMessage::note_off(0, 60)
+            }
+        );
         assert_eq!(tl.end_tick, 10);
         assert!((tl.seconds() - 10.0 / 120.0).abs() < 1e-12);
     }
@@ -463,8 +527,19 @@ mod tests {
         // 音在 tick 4 結束，同一 tick 的新 Note On 要排在後面。
         let s = song(vec![(0, note(0, 60, 4)), (4, note(0, 60, 4)), (8, eot())]);
         let tl = timeline(&s);
-        let at4: Vec<_> = tl.events.iter().filter(|e| e.tick == 4).map(|e| e.message).collect();
-        assert_eq!(at4, vec![ChannelMessage::note_off(0, 60), ChannelMessage::note_on(0, 60, 100)]);
+        let at4: Vec<_> = tl
+            .events
+            .iter()
+            .filter(|e| e.tick == 4)
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(
+            at4,
+            vec![
+                ChannelMessage::note_off(0, 60),
+                ChannelMessage::note_on(0, 60, 100)
+            ]
+        );
     }
 
     #[test]
@@ -486,7 +561,12 @@ mod tests {
 
     #[test]
     fn note_offs_expire_in_queue_slot_order() {
-        let s = song(vec![(0, note(0, 60, 5)), (0, note(0, 61, 5)), (0, note(0, 62, 5)), (5, eot())]);
+        let s = song(vec![
+            (0, note(0, 60, 5)),
+            (0, note(0, 61, 5)),
+            (0, note(0, 62, 5)),
+            (5, eot()),
+        ]);
         let tl = timeline(&s);
         let offs: Vec<u8> = tl
             .events
@@ -527,7 +607,11 @@ mod tests {
         seq.set_loop_enabled(true);
         // 只看第一遍：曲終在 tick 14，之後整首會因迴圈重播。
         let out = run(&mut seq, 14);
-        let ons: Vec<u64> = out.iter().filter(|(_, m)| m.status == 0x90).map(|(t, _)| *t).collect();
+        let ons: Vec<u64> = out
+            .iter()
+            .filter(|(_, m)| m.status == 0x90)
+            .map(|(t, _)| *t)
+            .collect();
         // 每遍：For 在 0，note 在 0，Next 在 4，跳回後 note 立刻重播（For 之後的間隔是 0）。
         assert_eq!(ons, vec![0, 4, 8]);
         // 第 3 遍的 Next 不再跳回，往下 2 tick 到曲終，隨即重播。
@@ -551,7 +635,12 @@ mod tests {
 
     #[test]
     fn infinite_loop_runs_until_stopped() {
-        let s = song(vec![(0, cc(0, 116, 0)), (0, note(0, 60, 2)), (4, cc(0, 117, 127)), (6, eot())]);
+        let s = song(vec![
+            (0, cc(0, 116, 0)),
+            (0, note(0, 60, 2)),
+            (4, cc(0, 117, 127)),
+            (6, eot()),
+        ]);
         let mut seq = Sequencer::new(s);
         seq.set_loop_enabled(true);
         let out = run(&mut seq, 400);
@@ -569,7 +658,11 @@ mod tests {
         let mut seq = Sequencer::new(s);
         seq.set_loop_enabled(true);
         let out = run(&mut seq, 30);
-        let ons: Vec<u64> = out.iter().filter(|(_, m)| m.status == 0x90).map(|(t, _)| *t).collect();
+        let ons: Vec<u64> = out
+            .iter()
+            .filter(|(_, m)| m.status == 0x90)
+            .map(|(t, _)| *t)
+            .collect();
         // 曲長 6 tick，重播後第一個事件立刻開始。
         assert_eq!(ons, vec![0, 6, 12, 18, 24]);
     }
@@ -598,8 +691,21 @@ mod tests {
     #[test]
     fn stats_of_timeline() {
         let s = song(vec![
-            (0, XmiEvent::Program { channel: 0, program: 5 }),
-            (0, XmiEvent::PitchBend { channel: 0, lsb: 0, msb: 0x40 }),
+            (
+                0,
+                XmiEvent::Program {
+                    channel: 0,
+                    program: 5,
+                },
+            ),
+            (
+                0,
+                XmiEvent::PitchBend {
+                    channel: 0,
+                    lsb: 0,
+                    msb: 0x40,
+                },
+            ),
             (0, note(0, 60, 3)),
             (1, cc(0, 7, 3)),
             (3, eot()),
@@ -607,7 +713,14 @@ mod tests {
         let c = timeline(&s).counts();
         assert_eq!(
             c,
-            TimelineCounts { note_on: 1, note_off: 1, controller: 1, program: 1, pitch_bend: 1, other: 0 }
+            TimelineCounts {
+                note_on: 1,
+                note_off: 1,
+                controller: 1,
+                program: 1,
+                pitch_bend: 1,
+                other: 0
+            }
         );
     }
 }

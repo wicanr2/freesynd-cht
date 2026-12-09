@@ -51,7 +51,11 @@ pub struct ChannelMessage {
 impl ChannelMessage {
     /// 組一個訊息。
     pub const fn new(status: u8, data1: u8, data2: u8) -> Self {
-        Self { status, data1, data2 }
+        Self {
+            status,
+            data1,
+            data2,
+        }
     }
     /// Note On。力度 0 等同 Note Off。
     pub const fn note_on(channel: u8, key: u8, velocity: u8) -> Self {
@@ -116,7 +120,9 @@ const U_FREQ: u8 = 0b0000_0001;
 const U_ALL_REGS: u8 = 0b1111_1001;
 
 /// `vel_graph`：力度 `>> 3` 之後的 16 格表。
-const VEL_GRAPH: [u8; 16] = [82, 85, 88, 91, 94, 97, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127];
+const VEL_GRAPH: [u8; 16] = [
+    82, 85, 88, 91, 94, 97, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127,
+];
 
 /// 每個聲道（0 到 8）的調變器運算元在暫存器群內的位移；載波器 = 調變器 + 3。
 const OP_OFFSET: [u8; 9] = [0, 1, 2, 8, 9, 10, 16, 17, 18];
@@ -124,13 +130,15 @@ const OP_OFFSET: [u8; 9] = [0, 1, 2, 8, 9, 10, 16, 17, 18];
 /// 4-op 可用的基底聲部：兩個 2-op 聲部 `v` 與 `v + 3` 併成一個。
 const OP4_VOICE: [usize; 6] = [0, 1, 2, 9, 10, 11];
 /// 第二個 4-op 聲部配對的另一半，`-1` 表示不能 4-op。
-const ALT_VOICE: [i8; 18] = [3, 4, 5, 0, 1, 2, -1, -1, -1, 12, 13, 14, 9, 10, 11, -1, -1, -1];
+const ALT_VOICE: [i8; 18] = [
+    3, 4, 5, 0, 1, 2, -1, -1, -1, 12, 13, 14, 9, 10, 11, -1, -1, -1,
+];
 /// 暫存器 `0x104`（連接選擇）對應聲部的位元。
 const CONN_SEL: [u8; 18] = [1, 2, 4, 1, 2, 4, 0, 0, 0, 8, 16, 32, 8, 16, 32, 0, 0, 0];
 /// 此聲部是否是 4-op 配對中的前半（`op4_base`）。
 const OP4_BASE: [bool; 18] = [
-    true, true, true, false, false, false, false, false, false, true, true, true, false, false, false, false, false,
-    false,
+    true, true, true, false, false, false, false, false, false, true, true, true, false, false,
+    false, false, false, false,
 ];
 
 /// 4-op 的連接組合（0 到 3）決定哪個運算元會直接輸出、需要依音量縮放。
@@ -170,7 +178,13 @@ const FREQ_TABLE: [u16; 192] = [
 ///
 /// - `note` 與 `transpose` 相加後折進 0 到 95。
 /// - `bend_lsb`、`bend_msb` 是彈音輪的兩個 7 位元值；`bend_range` 是範圍（半音）。
-pub fn ail_frequency(note: u8, transpose: i8, bend_lsb: u8, bend_msb: u8, bend_range: u8) -> (u8, u8) {
+pub fn ail_frequency(
+    note: u8,
+    transpose: i8,
+    bend_lsb: u8,
+    bend_msb: u8,
+    bend_range: u8,
+) -> (u8, u8) {
     // 彈音輪：先減中心值再除以 0x20，乘上範圍；以 16 位元有號數運算，與 `imul cx` 相同。
     let bend = ((i32::from(bend_msb) << 7) | i32::from(bend_lsb)) - 0x2000;
     let bend = (bend >> 5) * i32::from(bend_range);
@@ -404,7 +418,10 @@ impl Driver {
 
     /// 目前有音在響的 slot 數。
     pub fn active_notes(&self) -> usize {
-        self.slots.iter().filter(|s| s.status != SlotStatus::Free).count()
+        self.slots
+            .iter()
+            .filter(|s| s.status != SlotStatus::Free)
+            .count()
     }
 
     fn is_opl3(&self) -> bool {
@@ -558,7 +575,9 @@ impl Driver {
             return;
         }
         for si in 0..self.slots.len() {
-            if self.slots[si].status != SlotStatus::Free && usize::from(self.slots[si].channel) == chan {
+            if self.slots[si].status != SlotStatus::Free
+                && usize::from(self.slots[si].channel) == chan
+            {
                 self.slots[si].update |= flags;
                 self.update_voice(si, out);
             }
@@ -602,7 +621,11 @@ impl Driver {
             return; // 沒有虛擬聲部
         };
 
-        let (note, transpose) = if chan == 9 { (timbre.transpose, 0) } else { (key, timbre.transpose_signed()) };
+        let (note, transpose) = if chan == 9 {
+            (timbre.transpose, 0)
+        } else {
+            (key, timbre.transpose_signed())
+        };
 
         let mut slot = Slot::free();
         slot.status = SlotStatus::KeyOn;
@@ -727,7 +750,11 @@ impl Driver {
             }
             slot_cnt += 1;
             let ch = usize::from(self.slots[si].channel);
-            let base = if self.chans[ch].voice_protect >= 64 { 0xFFFF } else { BNK_PRIORITY };
+            let base = if self.chans[ch].voice_protect >= 64 {
+                0xFFFF
+            } else {
+                BNK_PRIORITY
+            };
             prio[si] = base.saturating_sub(u32::from(self.midi_voices[ch]));
         }
 
@@ -761,7 +788,11 @@ impl Driver {
                 low_p = si;
             }
 
-            if hi_unvoiced < lo_voiced || hi_unvoiced == 0 || high_p == usize::MAX || low_p == usize::MAX {
+            if hi_unvoiced < lo_voiced
+                || hi_unvoiced == 0
+                || high_p == usize::MAX
+                || low_p == usize::MAX
+            {
                 return;
             }
             let mut victim = low_p;
@@ -774,7 +805,8 @@ impl Driver {
                     // 4-op 要吃兩個 2-op 聲部：把占用另一半的 slot 也放掉。
                     let alt = ALT_VOICE[self.slots[victim].voice as usize];
                     if let Some(other) = (0..n).find(|&di| {
-                        self.slots[di].status != SlotStatus::Free && i16::from(self.slots[di].voice) == i16::from(alt)
+                        self.slots[di].status != SlotStatus::Free
+                            && i16::from(self.slots[di].voice) == i16::from(alt)
                     }) {
                         self.release_voice(other, out);
                     }
@@ -813,7 +845,11 @@ impl Driver {
         }
         let voice = self.slots[si].voice as usize;
         let flags = self.slots[si].update;
-        let vol = if flags & U_KSLTL != 0 { self.composite_volume(&self.slots[si]) } else { 0 };
+        let vol = if flags & U_KSLTL != 0 {
+            self.composite_volume(&self.slots[si])
+        } else {
+            0
+        };
         let opl3 = self.is_opl3();
 
         if opl3 {
@@ -881,9 +917,17 @@ impl Driver {
             out.write_register(op_reg(0x20, voice, true), c.mult | vib | c.avekm_hi);
         }
         if flags & U_KSLTL != 0 {
-            let lm = if scale_m { u32::from(m.level) * vol / 127 } else { u32::from(m.level) };
+            let lm = if scale_m {
+                u32::from(m.level) * vol / 127
+            } else {
+                u32::from(m.level)
+            };
             out.write_register(op_reg(0x40, voice, false), ((!lm as u8) & 0x3F) | m.ksl);
-            let lc = if scale_c { u32::from(c.level) * vol / 127 } else { u32::from(c.level) };
+            let lc = if scale_c {
+                u32::from(c.level) * vol / 127
+            } else {
+                u32::from(c.level)
+            };
             out.write_register(op_reg(0x40, voice, true), ((!lc as u8) & 0x3F) | c.ksl);
         }
         if flags & U_ADSR != 0 {
@@ -897,7 +941,11 @@ impl Driver {
             out.write_register(op_reg(0xE0, voice, false), m.wave);
         }
         if flags & U_FBC != 0 {
-            let (fb, conn) = if pair == 0 { (s.feedback, s.fbc & 1) } else { (0, (s.fbc >> 1) & 1) };
+            let (fb, conn) = if pair == 0 {
+                (s.feedback, s.fbc & 1)
+            } else {
+                (0, (s.fbc >> 1) & 1)
+            };
             let mut v = fb | conn;
             if self.is_opl3() {
                 v |= 0x30;
@@ -912,7 +960,8 @@ impl Driver {
         if flags & U_FREQ != 0 && pair == 0 {
             if s.key_on {
                 let ch = &self.chans[usize::from(s.channel)];
-                let (lo, hi) = ail_frequency(s.note, s.transpose, ch.pitch_lsb, ch.pitch_msb, ch.range);
+                let (lo, hi) =
+                    ail_frequency(s.note, s.transpose, ch.pitch_lsb, ch.pitch_msb, ch.range);
                 out.write_register(voice_reg(0xA0, voice), lo);
                 out.write_register(voice_reg(0xB0, voice), hi | 0x20);
                 // 含 KON 位元的值，Note Off 時取來清除 KON。
@@ -1000,12 +1049,21 @@ mod tests {
         // 中央 C（MIDI 60）。AIL 的音高折算：note-24 = 36，再 +12 = 48（半音序號），八度 4，
         // 表內第 0 格 0x2b2 + 該八度減一 = block 3。
         // A4（69）= 440 Hz 對應 F-Number 與 block 的組合：以 f = fnum * 49716 / 2^(20-block) 驗算。
-        for (note, hz) in [(60u8, 261.63f64), (69, 440.0), (72, 523.25), (48, 130.81), (84, 1046.5)] {
+        for (note, hz) in [
+            (60u8, 261.63f64),
+            (69, 440.0),
+            (72, 523.25),
+            (48, 130.81),
+            (84, 1046.5),
+        ] {
             let (lo, hi) = ail_frequency(note, 0, 0, 0x40, 2);
             let fnum = (u32::from(hi & 3) << 8) | u32::from(lo);
             let block = u32::from(hi >> 2) & 7;
             let f = f64::from(fnum) * 49716.0 / f64::from(1u32 << (20 - block));
-            assert!((f / hz - 1.0).abs() < 0.01, "note {note}: {f} Hz != {hz} Hz");
+            assert!(
+                (f / hz - 1.0).abs() < 0.01,
+                "note {note}: {f} Hz != {hz} Hz"
+            );
         }
     }
 
@@ -1160,7 +1218,10 @@ mod tests {
         w.clear();
         d.send(ChannelMessage::controller(0, CC_PART_VOLUME, 40), &mut w);
         let quiet = level(&w);
-        assert!(quiet > full, "音量降低時 TL（衰減量）應增加：{full} -> {quiet}");
+        assert!(
+            quiet > full,
+            "音量降低時 TL（衰減量）應增加：{full} -> {quiet}"
+        );
         // 0 音量：TL 為 63（最小聲）。
         w.clear();
         d.send(ChannelMessage::controller(0, CC_PART_VOLUME, 0), &mut w);
