@@ -53,7 +53,7 @@
 - 觸控快照由 `fs_game::touch::touch_snapshot_for` 產生（各選單的可點區、熱鍵、文字焦點、戰場面板與目標），Android 與桌面觸控模擬共用。
 - 桌面觸控模擬：`FSR_TOUCH_SIM=1`，參數 `FSR_TOUCH_SIM_SIZE`（預設 `2400x1080`）、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS`（左,右，實體像素），滑鼠左鍵當單指，Esc 當返回。`rust/docker/play.sh` 會轉送這些變數，範例腳本 `rust/tests/play/08-touch-sim.txt`。
 - 自動存檔（設計文件 8.3 節）：Android 與桌面觸控模擬打開 `GameState::set_auto_save`，切到背景（不在任務中）、進入任務檢討與世界地圖時寫 `save/auto.fsg`。啟動時 `auto.fsg` 比十個存檔格都新，觸控覆蓋層在主選單詢問是否接續，確定後讀入並進世界地圖。覆蓋層以 `Event::App`（C++ 沒有的應用程式指令）通知主選單。桌面一般模式不寫也不問，行為同 C++。兩段式觸控模擬腳本 `rust/tests/play/09-touch-resume-1.txt`、`09-touch-resume-2.txt` 走完整流程；腳本的 `stap 名稱` 點系統選單項目。
-- 尚未在模擬器或真機執行：JNI 呼叫、GameActivity 生命週期、inset、匯入流程、切到背景時的處理都還沒有執行期證據，見 worklist `ver-android-runtime`。
+- 模擬器上的執行期驗證見下方「Android 執行期驗證」。真機尚未測試。
 
 ## 驗證
 
@@ -62,15 +62,46 @@
 | Linux | `rust/packaging/verify-desktop.sh`：Xvfb 加 mesa lavapipe 在容器內啟動 AppImage（`APPIMAGE_EXTRACT_AND_RUN=1`），以 `tests/play/04-accept-mission.txt` 走主選單到戰場再到結算，畫布與開發版逐像素相同 |
 | Windows | 同一支腳本：Wine 9 加 lavapipe，經 zip 附的 `play-wine.sh` 啟動，畫布與開發版逐像素相同。`play-wine.sh` 設 `WGPU_BACKEND=vulkan`，因為 Wine 9 的 d3d12 沒有實作 `D3DCompile`，wgpu 的 DX12 後端建裝置會失敗 |
 | macOS | 只能做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、只連系統框架。功能需在 Mac 上確認 |
-| Android | 模擬器與真機，見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
+| Android | 模擬器：`rust/packaging/android-emu.sh`，見下節。真機：見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
 
 
 ### Android 執行期驗證
 
-尚未執行。預定做法：
+模擬器由 `rust/packaging/android-emu.sh` 管理，跑在 `freesynd-rs-android` 容器內（KVM、`--network none`），不另建映像。
 
-1. 另建模擬器映像 `freesynd-rs-android-emu`：以 `freesynd-rs-android` 為基底，`sdkmanager "emulator" "platform-tools" "system-images;android-36;google_apis;x86_64"`，約再佔 2 到 3 GB。不沿用機器上其他專案的模擬器映像。
-2. 容器帶 `--device /dev/kvm --group-add <kvm 的 GID>`、`--network none`，記憶體 6 GB 上下。容器內 `avdmanager create avd`，`emulator -no-window -no-audio -gpu swiftshader_indirect -no-snapshot`，`adb wait-for-device` 後 `adb install -r`。
-3. 原版資料：debug APK 可用 `run-as` 逐檔寫進 `files/synd-data/`（檔名小寫）並建完成標記；或把 zip 放進 `/sdcard/Download`，以 `adb shell input` 或 uiautomator 走真的匯入畫面。
-4. 操作與觀察：`am start -n io.github.wicanr2.freesyndcht/.ImportActivity`、`adb logcat -s freesynd GameActivity AndroidRuntime`、`adb exec-out screencap -p`、`input tap`、`input keyevent KEYCODE_BACK`／`KEYCODE_HOME` 加 `am start`（暫停與恢復）、`cmd overlay enable com.android.internal.display.cutout.emulation.corner`（瀏海 inset）、`run-as … cat files/game.log`。
-5. 16 KB 分頁：改用 SDK 的 16 KB 分頁系統映像，名稱以 `sdkmanager --list` 為準。
+| 項目 | 內容 |
+|---|---|
+| 準備 | `android-emu.sh setup` 下載 emulator、platform-tools 與系統映像，要網路。SDK 約 5.2 GB、AVD 約 3.6 GB，預設放 `/dev/shm`，主機重開機後要重跑 |
+| 系統映像 | `system-images;android-36;google_apis;x86_64`（Android 16）。手機規格 1080x2400、420 dpi、沒有實體鍵盤 |
+| 空間 | 模擬器開機時要 7.4 GB 可用空間給 userdata 分割區，這是系統映像的下限 |
+| 安裝 | `android-emu.sh adb install -r /apk/<名稱>-android.apk`，`/apk` 是 `.rs-cache/dist`（唯讀） |
+| 原版資料 | zip 放進 `/dev/shm/fsr-android-share`（容器內 `/share`），`adb push /share/synd-data.zip /sdcard/Download/`，再走真的匯入畫面 |
+| 觀察 | `adb logcat -s freesynd`、`adb exec-out screencap -p > /share/<檔名>`、`input tap`、`input keyevent 4`（返回）、`input keyevent 3`（HOME）。截圖含原版畫面，留在 `/share`，不進 repo |
+| 結束 | `android-emu.sh stop`：`adb emu kill` 後移除容器。強制移除會留下 AVD 鎖檔，`start` 會先清掉 |
+
+2026-12-10 以 x86_64 APK 驗證的結果：
+
+| 項目 | 結果 |
+|---|---|
+| 匯入 | 沒有資料時進匯入畫面。從系統選檔器選 zip，核對 382 個檔的 CRC32 後複製，接著進開場動畫 |
+| 啟動流程 | 開場動畫、標題、主選單。返回鍵可略過開場 |
+| 選單觸控 | 公司設定、世界地圖、任務簡報、隊伍選擇。快捷列顯示各畫面的鈕，例如世界地圖的「上一個領地」「下一個領地」、簡報的「下一頁」、隊伍選擇的「全員套用」 |
+| 戰場觸控 | 點地面移動、全選後移動、武器面板選槍、地圖長按開火：準星與開火鈕亮起，彈藥條減少 |
+| 返回鍵 | 子選單送 Esc。主選單詢問是否離開。戰場叫出系統選單並暫停 |
+| 文字輸入 | `promptText` 往返 ASCII 與全形「～」「…」。對話框標題是面板標題，例如「變更公司名稱」。橫向時輸入法用全螢幕編輯框。字型沒有的字被略過，系統日誌有 Toast 紀錄 |
+| 切到背景 | HOME 後寫 `auto.fsg`。從桌面圖示再開，回到同一個行程與畫面 |
+| Activity 銷毀 | 開發者選項「不保留活動」下按 HOME：事件迴圈結束，行程以 0 結束。再開是冷啟動，主選單詢問是否接續，確定後讀入 `auto.fsg` 進世界地圖 |
+| 退出遊戲 | 主選單「退出遊戲」回到桌面，行程以 0 結束 |
+| 安全區 | `cmd overlay enable com.android.internal.display.cutout.emulation.corner` 開角落瀏海：回報左 inset 126 px，覆蓋層與畫布在安全區內重新排版 |
+| App 語言 | `cmd locale set-app-locales io.github.wicanr2.freesyndcht --locales zh-TW` 後重開，日誌為「App 語言：zh-TW」 |
+
+「不保留活動」對應 `settings put global always_finish_activities 1`。ActivityManager 只在開機時讀這個設定（設定 App 另外呼叫 `setAlwaysFinish` 通知），所以寫入後要 `adb reboot`。
+
+模擬器測不到的部分：
+
+- 注音輸入：模擬器沒有網路，Gboard 的注音不組字，點按只得到 `w96` 這類原始按鍵。中文輸入要在真機確認。
+- Toast 的文字沒有截到畫面，只有系統日誌的紀錄。
+- 震動：模擬器沒有震動器，`dumpsys vibrator_manager` 沒有紀錄。
+- arm64-v8a 的 `.so`：模擬器只跑 x86_64。
+- 16 KB 分頁：要改用 16 KB 分頁的系統映像，名稱以 `sdkmanager --list` 為準。
+- 手感、系統手勢衝突與平板版面：見 [android/ui-design.md](android/ui-design.md) 第 10 節第 5 期。
