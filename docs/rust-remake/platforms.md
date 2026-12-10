@@ -67,16 +67,18 @@
 
 ### Android 執行期驗證
 
-模擬器由 `rust/packaging/android-emu.sh` 管理，跑在 `freesynd-rs-android` 容器內（KVM、`--network none`），不另建映像。
+模擬器由 `rust/packaging/android-emu.sh` 管理，跑在 `freesynd-rs-android` 容器內（KVM，預設 `--network none`），不另建映像。
 
 | 項目 | 內容 |
 |---|---|
-| 準備 | `android-emu.sh setup` 下載 emulator、platform-tools 與系統映像，要網路。SDK 約 5.2 GB、AVD 約 3.6 GB，預設放 `/dev/shm`，主機重開機後要重跑 |
-| 系統映像 | `system-images;android-36;google_apis;x86_64`（Android 16）。手機規格 1080x2400、420 dpi、沒有實體鍵盤 |
+| 準備 | `android-emu.sh setup` 下載 emulator、platform-tools 與系統映像，要網路。SDK 約 5.2 GB（再加 16 KB 分頁映像為 8.9 GB）、AVD 約 3.6 GB，預設放 `/dev/shm`，主機重開機後要重跑。`FSR_EMU_SDK`、`FSR_EMU_AVD`、`FSR_EMU_SHARE` 指到磁碟（例如 `.rs-cache/android-emu/`）就能保留 |
+| 系統映像 | `system-images;android-36;google_apis;x86_64`（Android 16），內建 ARM 轉譯（`ro.dalvik.vm.native.bridge=libndk_translation.so`）。16 KB 分頁用 `system-images;android-35;google_apis_ps16k;x86_64`（Android 15，同樣有 ARM 轉譯），`FSR_EMU_AVD` 另給一個目錄。手機規格 1080x2400、420 dpi、沒有實體鍵盤 |
 | 空間 | 模擬器開機時要 7.4 GB 可用空間給 userdata 分割區，這是系統映像的下限 |
-| 安裝 | `android-emu.sh adb install -r /apk/<名稱>-android.apk`，`/apk` 是 `.rs-cache/dist`（唯讀） |
-| 原版資料 | zip 放進 `/dev/shm/fsr-android-share`（容器內 `/share`），`adb push /share/synd-data.zip /sdcard/Download/`，再走真的匯入畫面 |
-| 觀察 | `adb logcat -s freesynd`、`adb exec-out screencap -p > /share/<檔名>`、`input tap`、`input keyevent 4`（返回）、`input keyevent 3`（HOME）。截圖含原版畫面，留在 `/share`，不進 repo |
+| 安裝 | `android-emu.sh adb install -r /apk/<名稱>-android.apk`，`/apk` 是 `.rs-cache/dist`（唯讀）。加 `--abi arm64-v8a` 改裝 arm64 的 `.so`，由 ARM 轉譯執行，`pm dump` 的 `primaryCpuAbi` 為 `arm64-v8a` |
+| 網路 | `FSR_EMU_NET=1` 時容器開 bridge 網路。Gboard 的注音要連網下載語言資料，測中文輸入時要開 |
+| 系統語言 | `adb root` 後 `setprop persist.sys.locale zh-TW`，再 `adb shell stop`、`adb shell start` 重啟 framework |
+| 原版資料 | zip 放進 `FSR_EMU_SHARE`（預設 `/dev/shm/fsr-android-share`，容器內 `/share`），`adb push /share/synd-data.zip /sdcard/Download/`，再走真的匯入畫面 |
+| 觀察 | `adb logcat -s freesynd`、`adb exec-out screencap -p > /share/<檔名>`、`input tap`、`input keyevent 4`（返回）、`input keyevent 3`（HOME）。Toast 只顯示 2 秒，要在裝置端以迴圈連續 `screencap -p /data/local/tmp/<檔名>` 再 `adb pull`。截圖含原版畫面，留在 `/share`，不進 repo |
 | 結束 | `android-emu.sh stop`：`adb emu kill` 後移除容器。強制移除會留下 AVD 鎖檔，`start` 會先清掉 |
 
 2026-12-10 以 x86_64 APK 驗證的結果：
@@ -97,11 +99,20 @@
 
 「不保留活動」對應 `settings put global always_finish_activities 1`。ActivityManager 只在開機時讀這個設定（設定 App 另外呼叫 `setAlwaysFinish` 通知），所以寫入後要 `adb reboot`。
 
+同日以 release APK（`極道梟雄-rust-android.apk`，版本 `0.1.0-2188f0c`）驗證 ABI、分頁大小與中文輸入的結果：
+
+| 項目 | 環境 | 結果 |
+|---|---|---|
+| arm64-v8a | Android 16，`--abi arm64-v8a`，ARM 轉譯 | 匯入、開場、主選單、公司設定、世界地圖、簡報、隊伍選擇。進戰場後點地面，1 號幹員走到定點 |
+| 注音輸入 | 同上，系統語言 zh-TW，開網路 | Gboard 顯示注音鍵盤，點按組字後從候選字列選字。對話框送出「中華」，「華」不在字型字集內被略過，欄位留下「中」 |
+| Toast | 同上 | 畫面下方顯示「有 1 個字無法顯示，已略過」約 2 秒 |
+| 16 KB 分頁，x86_64 | `google_apis_ps16k`（Android 15），`getconf PAGE_SIZE` 為 16384 | 匯入、開場、主選單，進戰場後點地面移動幹員 |
+| 16 KB 分頁，arm64-v8a | 同上，`--abi arm64-v8a`，ARM 轉譯 | 主選單接續 x86_64 版寫下的 `auto.fsg` 進世界地圖，進戰場後點地面移動幹員 |
+
+系統語言是英文時，遊戲畫面與選單快捷鈕跟著遊戲文字顯示英文。覆蓋層自己的鈕（「返回」「暫停」「武器」「開火」「上一個領地」等）是固定的中文字串，不隨語言切換。
+
 模擬器測不到的部分：
 
-- 注音輸入：模擬器沒有網路，Gboard 的注音不組字，點按只得到 `w96` 這類原始按鍵。中文輸入要在真機確認。
-- Toast 的文字沒有截到畫面，只有系統日誌的紀錄。
 - 震動：模擬器沒有震動器，`dumpsys vibrator_manager` 沒有紀錄。
-- arm64-v8a 的 `.so`：模擬器只跑 x86_64。
-- 16 KB 分頁：要改用 16 KB 分頁的系統映像，名稱以 `sdkmanager --list` 為準。
+- 原生 ARM 處理器：arm64-v8a 的 `.so` 在模擬器上經 ARM 轉譯執行，記憶體順序與效能要在真機確認。
 - 手感、系統手勢衝突與平板版面：見 [android/ui-design.md](android/ui-design.md) 第 10 節第 5 期。

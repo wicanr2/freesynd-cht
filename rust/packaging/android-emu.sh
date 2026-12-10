@@ -12,12 +12,14 @@
 # 環境變數：
 #   FSR_EMU_SDK    emulator、platform-tools、系統映像的位置，預設 /dev/shm/fsr-android-sdk（磁碟空間不足，放記憶體）
 #   FSR_EMU_AVD    AVD 與模擬器的使用者資料，預設 /dev/shm/fsr-android-avd
-#   FSR_EMU_IMAGE  系統映像，預設 system-images;android-36;google_apis;x86_64
+#   FSR_EMU_IMAGE  系統映像，預設 system-images;android-36;google_apis;x86_64。
+#                  16 KB 分頁用 system-images;android-35;google_apis_ps16k;x86_64，AVD 另給一個 FSR_EMU_AVD
 #   FSR_EMU_SHARE  掛到容器 /share 的資料夾（唯讀以外的交換用），預設 /dev/shm/fsr-android-share
+#   FSR_EMU_NET    設為 1 時模擬器容器開網路（bridge），例如讓 Gboard 下載注音資料。預設不開
 #
 # 寫進 tmpfs 的檔案算在容器的記憶體用量，所以 setup（系統映像解壓後約 4 GB）與模擬器容器的記憶體上限都留得寬。
 # 容器內固定掛載：/sdk、/avd、/apk（.rs-cache/dist，唯讀）、/share。模擬器以 -no-window、swiftshader_indirect
-# 執行，--network none。KVM 以 --device /dev/kvm 加 kvm 群組取得。
+# 執行，預設 --network none。KVM 以 --device /dev/kvm 加 kvm 群組取得。
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -29,11 +31,13 @@ AVD=${FSR_EMU_AVD:-/dev/shm/fsr-android-avd}
 SHARE=${FSR_EMU_SHARE:-/dev/shm/fsr-android-share}
 IMG=${FSR_EMU_IMAGE:-system-images;android-36;google_apis;x86_64}
 IMAGE=freesynd-rs-android:latest
+NET=none
+[[ ${FSR_EMU_NET:-0} == 1 ]] && NET=bridge
 NAME=fsr-emu
 LOGOPT=(--log-opt max-size=10m --log-opt max-file=3)
 
 cmd=${1:-}
-[[ -n "$cmd" ]] || { sed -n 4,20p "$0" >&2; exit 2; }
+[[ -n "$cmd" ]] || { sed -n 4,18p "$0" >&2; exit 2; }
 shift
 
 case "$cmd" in
@@ -92,7 +96,7 @@ EOF
     docker rm -f "$NAME" > /dev/null 2>&1 || true
     # 上次的模擬器沒有正常結束時留下的鎖，不清掉會被當成同一個 AVD 開第二個
     rm -f "$AVD"/fsr.avd/*.lock
-    docker run -d --rm --name "$NAME" --network none -u "$(id -u):$(id -g)" \
+    docker run -d --rm --name "$NAME" --network "$NET" -u "$(id -u):$(id -g)" \
         --device /dev/kvm --group-add "$(getent group kvm | cut -d: -f3)" \
         --memory 8g --cpus 4 --pids-limit 2048 "${LOGOPT[@]}" \
         -e HOME=/avd/home -e ANDROID_SDK_ROOT=/sdk -e ANDROID_HOME=/sdk -e ANDROID_AVD_HOME=/avd \
@@ -129,6 +133,6 @@ stop)
     docker rm -f "$NAME" > /dev/null 2>&1 || true
     ;;
 *)
-    sed -n 4,20p "$0" >&2; exit 2
+    sed -n 4,18p "$0" >&2; exit 2
     ;;
 esac
