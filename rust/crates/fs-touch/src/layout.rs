@@ -8,6 +8,9 @@
 //! - 選單畫面的快捷鈕依序排在主手側；帶 `OFF_HAND` 的、以及主手側放不下的，接到副手側。
 //! - 浮動元件的鏡射以地圖區（戰場）或畫布（選單）的垂直中線為軸，不蓋住原版左側面板。
 //! - 放大面板置中於畫布；系統選單置中於可用矩形，兩欄排列。
+//! - 面板與系統選單的文字依遊戲語言選擇（[`overlay_text`]）。
+
+use fs_engine::common::Lang;
 
 use crate::consts::{
     DOCK_WIDGET_W_DP, EDGE_MARGIN_DP, FLOAT_GAP_DP, MENU_ITEM_W_DP, PANEL_PAD_DP, PANEL_ROW_DP, SHORTCUT_GAP_DP,
@@ -16,7 +19,7 @@ use crate::consts::{
 use crate::geometry::{PxRect, Viewport};
 use crate::overlay::{
     PanelItem, PanelItemKind, PanelKind, PanelView, Shape, Shortcut, SysAction, SysItem, SysPage, SystemMenuView,
-    WidgetKind,
+    WidgetKind, overlay_text,
 };
 use crate::snapshot::{Rect, ZoneFlags};
 
@@ -224,7 +227,8 @@ fn centered(area: &PxRect, w: f64, h: f64) -> PxRect {
 }
 
 /// 放大面板（停靠模式）。
-pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ipa_agent: u8) -> PanelView {
+pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ipa_agent: u8, lang: Lang) -> PanelView {
+    let tr = |zh, en| overlay_text(lang, zh, en);
     let d = |dp: f64| vp.dp_to_px(dp);
     let pad = d(PANEL_PAD_DP);
     let gap = d(WIDGET_GAP_DP);
@@ -264,14 +268,14 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
                 kind: PanelItemKind::IpaFull,
                 rect: PxRect::new(x0, y, half, d(48.0)),
                 src: None,
-                label: "IPA 全開".into(),
+                label: tr("IPA 全開", "IPA max").into(),
                 lit: false,
             });
             items.push(PanelItem {
                 kind: PanelItemKind::Close,
                 rect: PxRect::new(x0 + half + gap, y, half, d(48.0)),
                 src: None,
-                label: "關閉".into(),
+                label: tr("關閉", "Close").into(),
                 lit: false,
             });
         }
@@ -296,7 +300,7 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
                 kind: PanelItemKind::Close,
                 rect: PxRect::new(x0, y0 + (row + gap) * 2.0, inner_w, d(48.0)),
                 src: None,
-                label: "關閉".into(),
+                label: tr("關閉", "Close").into(),
                 lit: false,
             });
         }
@@ -305,8 +309,11 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
             let ih = d(48.0);
             let h = pad + ih * 3.0 + gap * 2.0 + pad;
             rect = centered(&vp.canvas_rect, w + pad * 2.0, h);
-            let entries =
-                [(PanelItemKind::UseAll, "全隊使用"), (PanelItemKind::Drop, "丟棄"), (PanelItemKind::Close, "取消")];
+            let entries = [
+                (PanelItemKind::UseAll, tr("全隊使用", "Squad use")),
+                (PanelItemKind::Drop, tr("丟棄", "Drop")),
+                (PanelItemKind::Close, tr("取消", "Cancel")),
+            ];
             for (k, (kind, label)) in entries.into_iter().enumerate() {
                 items.push(PanelItem {
                     kind,
@@ -321,24 +328,26 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
     PanelView { kind, rect, items }
 }
 
-fn sys_label(a: SysAction) -> &'static str {
+fn sys_label(a: SysAction, lang: Lang) -> &'static str {
+    let tr = |zh, en| overlay_text(lang, zh, en);
     match a {
-        SysAction::Resume => "繼續",
-        SysAction::ToggleSound => "音效開關",
-        SysAction::ToggleMusic => "音樂開關",
-        SysAction::SoundUp => "音效音量 +",
-        SysAction::SoundDown => "音效音量 -",
-        SysAction::MusicUp => "音樂音量 +",
-        SysAction::MusicDown => "音樂音量 -",
-        SysAction::Abort => "放棄任務",
-        SysAction::SelfDestruct => "幹員自毀",
-        SysAction::Confirm => "確定",
-        SysAction::Cancel => "取消",
+        SysAction::Resume => tr("繼續", "Resume"),
+        SysAction::ToggleSound => tr("音效開關", "Sound on/off"),
+        SysAction::ToggleMusic => tr("音樂開關", "Music on/off"),
+        SysAction::SoundUp => tr("音效音量 +", "Sound +"),
+        SysAction::SoundDown => tr("音效音量 -", "Sound -"),
+        SysAction::MusicUp => tr("音樂音量 +", "Music +"),
+        SysAction::MusicDown => tr("音樂音量 -", "Music -"),
+        SysAction::Abort => tr("放棄任務", "Abort mission"),
+        SysAction::SelfDestruct => tr("幹員自毀", "Self-destruct"),
+        SysAction::Confirm => tr("確定", "OK"),
+        SysAction::Cancel => tr("取消", "Cancel"),
     }
 }
 
 /// 系統選單。
-pub(crate) fn system_menu_view(page: SysPage, battle: bool, vp: &Viewport) -> SystemMenuView {
+pub(crate) fn system_menu_view(page: SysPage, battle: bool, vp: &Viewport, lang: Lang) -> SystemMenuView {
+    let tr = |zh, en| overlay_text(lang, zh, en);
     let d = |dp: f64| vp.dp_to_px(dp);
     let pad = d(PANEL_PAD_DP);
     let gap = d(WIDGET_GAP_DP);
@@ -361,10 +370,17 @@ pub(crate) fn system_menu_view(page: SysPage, battle: bool, vp: &Viewport) -> Sy
             }
             (None, v)
         }
-        SysPage::ConfirmAbort => (Some("放棄任務？"), vec![SysAction::Confirm, SysAction::Cancel]),
-        SysPage::ConfirmSelfDestruct => (Some("選取中的幹員自毀？"), vec![SysAction::Confirm, SysAction::Cancel]),
-        SysPage::ConfirmExit => (Some("離開遊戲？"), vec![SysAction::Confirm, SysAction::Cancel]),
-        SysPage::ConfirmResume => (Some("接續上次的進度？"), vec![SysAction::Confirm, SysAction::Cancel]),
+        SysPage::ConfirmAbort => {
+            (Some(tr("放棄任務？", "Abort the mission?")), vec![SysAction::Confirm, SysAction::Cancel])
+        }
+        SysPage::ConfirmSelfDestruct => (
+            Some(tr("選取中的幹員自毀？", "Self-destruct the selected agents?")),
+            vec![SysAction::Confirm, SysAction::Cancel],
+        ),
+        SysPage::ConfirmExit => (Some(tr("離開遊戲？", "Quit the game?")), vec![SysAction::Confirm, SysAction::Cancel]),
+        SysPage::ConfirmResume => {
+            (Some(tr("接續上次的進度？", "Continue where you left off?")), vec![SysAction::Confirm, SysAction::Cancel])
+        }
     };
     let rows = actions.len().div_ceil(2);
     let title_h = if title.is_some() { ih + gap } else { 0.0 };
@@ -381,7 +397,7 @@ pub(crate) fn system_menu_view(page: SysPage, battle: bool, vp: &Viewport) -> Sy
                 iw,
                 ih,
             ),
-            label: sys_label(action).into(),
+            label: sys_label(action, lang).into(),
         })
         .collect();
     SystemMenuView { page, rect, title: title.map(Into::into), items }

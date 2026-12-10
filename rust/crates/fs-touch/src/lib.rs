@@ -64,7 +64,7 @@ pub use input::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, EngineEventConverter, EngineInp
 pub use overlay::{
     FireState, HapticKind, Magnifier, Marker, MarkerColor, OverlayFrame, OverlayMode, PanelItem, PanelItemKind,
     PanelKind, PanelView, PlatformRequest, Shape, Shortcut, ShortcutAction, SysAction, SysItem, SysPage,
-    SystemMenuView, Widget, WidgetKind,
+    SystemMenuView, Widget, WidgetKind, overlay_text,
 };
 pub use snapshot::{
     BattleSnapshot, HotKey, Rect, ScreenId, Target, TargetKind, TextCapture, TouchSnapshot, TouchZone, ZoneFlags,

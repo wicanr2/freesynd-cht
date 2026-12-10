@@ -964,7 +964,7 @@ impl SelectMenu {
             rect: Rect::new(20, 151, 121, 11),
             kind: ZoneKind::Button,
             flags: ZoneFlags::PROMOTE | ZoneFlags::OFF_HAND,
-            label: Some(crate::touch::LABEL_APPLY_ALL.into()),
+            label: Some(crate::touch::extra_label(snap.lang, crate::touch::ExtraLabel::ApplyAll)),
         });
         for i in 0..8 {
             snap.zones.push(TouchZone {

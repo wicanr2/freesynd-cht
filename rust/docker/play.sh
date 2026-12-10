@@ -9,6 +9,7 @@
 #   --seed N      GameRng 種子（預設 1）
 #   --release     用 release 建置
 #   --tgt NAME    cargo 目標目錄（預設 main）
+#   --language N  user.conf 的 language：1 法文、2 義大利文、3 德文、4 英文、5 繁體中文（預設 5）
 #
 # 腳本格式見 crates/fs-platform/src/runner.rs 開頭。腳本內 `dump` 的路徑以 /out 為根，
 # 例如 `100 dump /out/run1/010-main.png`；需要的子目錄由本腳本先建立。
@@ -26,6 +27,7 @@ SEED=1
 PROFILE_DIR=debug
 BUILD_FLAGS=""
 TGT=main
+LANGUAGE=5
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -35,11 +37,12 @@ while [[ $# -gt 0 ]]; do
         --seed) SEED=$2; shift 2 ;;
         --release) PROFILE_DIR=release; BUILD_FLAGS=--release; shift ;;
         --tgt) TGT=$2; shift 2 ;;
+        --language) LANGUAGE=$2; shift 2 ;;
         -*) echo "未知選項：$1" >&2; exit 2 ;;
         *) break ;;
     esac
 done
-[[ $# -eq 2 ]] || { sed -n 4,18p "$0" >&2; exit 2; }
+[[ $# -eq 2 ]] || { sed -n 4,19p "$0" >&2; exit 2; }
 SCRIPT=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 OUT=$(cd "$2" && pwd)
 test -f "$SCRIPT" || { echo "找不到腳本：$SCRIPT" >&2; exit 2; }
@@ -60,7 +63,7 @@ cat > /out/conf/user.conf <<CONF
 fullscreen = false
 play_intro = $INTRO
 test_data = false
-language = 5
+language = $LANGUAGE
 save_data_dir = /out/saves
 sound_volume = 100
 ai_smart = true

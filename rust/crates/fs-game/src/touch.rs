@@ -14,11 +14,13 @@
 //! 元件的可點區照 `ActionBase::is_mouse_over`：左邊界不含、上邊界含，所以矩形從 `x + 1` 起。
 
 use fs_engine::base_app::BaseApp;
-use fs_engine::common::{SCREEN_WIDTH, screen_height};
+use fs_engine::common::{Lang, SCREEN_WIDTH, screen_height};
 use fs_engine::io::keys::KeyCode;
 use fs_engine::menus::menu::{MENU_ID_LOGOUT, Menu, MenuBase};
 use fs_engine::menus::widget::{ActionBase, ActionWidget, LIST_BOX_LINE_PITCH};
-use fs_touch::{BattleSnapshot, HotKey, Rect, ScreenId, TextCapture, TouchSnapshot, TouchZone, ZoneFlags, ZoneKind};
+use fs_touch::{
+    BattleSnapshot, HotKey, Rect, ScreenId, TextCapture, TouchSnapshot, TouchZone, ZoneFlags, ZoneKind, overlay_text,
+};
 
 use crate::app::GameState;
 use crate::menus::brief_menu::BriefMenu;
@@ -56,35 +58,37 @@ pub fn canvas_size() -> (u16, u16) {
 
 /// 目前畫面的觸控快照，畫布取選單模式的 [`canvas_size`]。沒有目前選單時回傳只有畫布大小的 `Fli` 快照。
 pub fn touch_snapshot(app: &BaseApp<GameState>) -> TouchSnapshot {
-    match app.menus.current_menu() {
-        Some(menu) => snapshot_of_menu_in(menu, &app.game, canvas_size()),
-        None => TouchSnapshot::new(ScreenId::Fli, canvas_size()),
-    }
+    touch_snapshot_for(app, canvas_size(), false)
 }
 
 /// 平台層每幀取用的快照（Android 與桌面觸控模擬）。`canvas` 是平台實際的畫布大小，`native` 表示引擎在戰場的
 /// 原生比例模式。沒有目前選單時（切換選單的那一幀），戰場模式回 `Gameplay` 並把四名幹員當成活著，
 /// 覆蓋層的戰場元件才不會閃掉一幀；其餘回 `Fli`。
 pub fn touch_snapshot_for(app: &BaseApp<GameState>, canvas: (u16, u16), native: bool) -> TouchSnapshot {
+    let lang = app.context.curr_language();
     match app.menus.current_menu() {
-        Some(menu) => snapshot_of_menu_in(menu, &app.game, canvas),
-        None if native => {
-            let mut snap = TouchSnapshot::new(ScreenId::Gameplay, canvas);
-            snap.battle = Some(BattleSnapshot { alive: 0x0F, ..Default::default() });
+        Some(menu) => snapshot_of_menu_in(menu, &app.game, canvas, lang),
+        None => {
+            let mut snap = TouchSnapshot::new(if native { ScreenId::Gameplay } else { ScreenId::Fli }, canvas);
+            snap.lang = lang;
+            if native {
+                snap.battle = Some(BattleSnapshot { alive: 0x0F, ..Default::default() });
+            }
             snap
         }
-        None => TouchSnapshot::new(ScreenId::Fli, canvas),
     }
 }
 
-/// 指定選單的觸控快照，畫布取選單模式的 [`canvas_size`]，見模組說明。
-pub fn snapshot_of_menu(menu: &dyn Menu<GameState>, game: &GameState) -> TouchSnapshot {
-    snapshot_of_menu_in(menu, game, canvas_size())
+/// 指定選單的觸控快照，畫布取選單模式的 [`canvas_size`]，見模組說明。覆蓋層文字的語言取 `lang`。
+pub fn snapshot_of_menu(menu: &dyn Menu<GameState>, game: &GameState, lang: Lang) -> TouchSnapshot {
+    snapshot_of_menu_in(menu, game, canvas_size(), lang)
 }
 
-fn snapshot_of_menu_in(menu: &dyn Menu<GameState>, game: &GameState, canvas: (u16, u16)) -> TouchSnapshot {
+fn snapshot_of_menu_in(menu: &dyn Menu<GameState>, game: &GameState, canvas: (u16, u16), lang: Lang) -> TouchSnapshot {
     let base = menu.base();
     let mut snap = TouchSnapshot::new(screen_of(base.id()), canvas);
+    // 各選單的 touch_extras 依它選快捷鈕標籤
+    snap.lang = lang;
     add_widget_zones(base, &mut snap);
     add_hot_keys(base, &mut snap);
     snap.text_capture = text_capture(base);
@@ -200,13 +204,28 @@ pub(crate) fn flag_hot_key(snap: &mut TouchSnapshot, key: KeyCode, flags: ZoneFl
 /// 非元件區域的代號從這裡起算，避開元件代號。
 pub(crate) const EXTRA_ZONE_ID_BASE: u32 = 0x1_0000;
 
-/// 遊戲層自己加的快捷鈕標籤。翻譯層用 16px CJK 字型畫，字要在 `rust/assets/fonts` 的 atlas 裡，
-/// 見下方測試 `every_overlay_label_has_glyphs`。
-pub(crate) const LABEL_PREV_REGION: &str = "上一個領地";
-pub(crate) const LABEL_NEXT_REGION: &str = "下一個領地";
-pub(crate) const LABEL_PREV_PAGE: &str = "上一頁";
-pub(crate) const LABEL_NEXT_PAGE: &str = "下一頁";
-pub(crate) const LABEL_APPLY_ALL: &str = "全員套用";
+/// 遊戲層自己加的快捷鈕標籤。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExtraLabel {
+    PrevRegion,
+    NextRegion,
+    PrevPage,
+    NextPage,
+    ApplyAll,
+}
+
+/// 快捷鈕標籤依遊戲語言選擇（[`overlay_text`]）。翻譯層用 16px CJK 字型畫，中文字要在 `rust/assets/fonts` 的
+/// atlas 裡，見下方測試 `every_overlay_label_has_glyphs`。
+pub(crate) fn extra_label(lang: Lang, label: ExtraLabel) -> String {
+    let (zh, en) = match label {
+        ExtraLabel::PrevRegion => ("上一個領地", "Prev region"),
+        ExtraLabel::NextRegion => ("下一個領地", "Next region"),
+        ExtraLabel::PrevPage => ("上一頁", "Prev page"),
+        ExtraLabel::NextPage => ("下一頁", "Next page"),
+        ExtraLabel::ApplyAll => ("全員套用", "Apply to all"),
+    };
+    overlay_text(lang, zh, en).to_owned()
+}
 
 #[cfg(test)]
 mod tests {
@@ -297,6 +316,17 @@ mod tests {
             let missing: String = needed.iter().filter(|c| !have.contains(&(**c as u32))).collect();
             assert!(missing.is_empty(), "{name} 缺字：{missing}");
         }
+    }
+
+    /// 遊戲層的快捷鈕標籤依遊戲語言：繁體中文版用中文，其餘語言用英文。
+    #[test]
+    fn extra_labels_follow_game_language() {
+        use super::{ExtraLabel, extra_label};
+        use fs_engine::common::Lang;
+        assert_eq!(extra_label(Lang::ChineseTc, ExtraLabel::PrevRegion), "上一個領地");
+        assert_eq!(extra_label(Lang::English, ExtraLabel::PrevRegion), "Prev region");
+        assert_eq!(extra_label(Lang::English, ExtraLabel::NextPage), "Next page");
+        assert_eq!(extra_label(Lang::French, ExtraLabel::ApplyAll), "Apply to all");
     }
 
     #[test]

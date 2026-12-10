@@ -448,7 +448,7 @@ impl TouchTranslator {
 
 `TouchEvent` 來自 winit 的 `WindowEvent::Touch`，帶指標代號、階段、實體像素座標。`dp_scale` 取 `Window::scale_factor()`，第 1 期以實機數值核對它等於 density / 160。
 
-型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）、`ZoneFlags::OFF_HAND`（快捷鈕放在副手側）與 `TouchSnapshot::resume_offer`（主選單有可接續的自動存檔，8.3 節）。`EngineInput` 另有 `App { cmd }`，換成引擎的 `Event::App`，確認接續時送 `app_cmd::RESUME_AUTO_SAVE` 給主選單。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
+型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）、`ZoneFlags::OFF_HAND`（快捷鈕放在副手側）、`TouchSnapshot::resume_offer`（主選單有可接續的自動存檔，8.3 節）與 `TouchSnapshot::lang`（遊戲語言。覆蓋層自己的文字，即元件、放大面板、系統選單與遊戲層加的快捷鈕標籤，在繁體中文版用中文，其餘語言用英文，見 `fs_touch::overlay_text`）。`EngineInput` 另有 `App { cmd }`，換成引擎的 `Event::App`，確認接續時送 `app_cmd::RESUME_AUTO_SAVE` 給主選單。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
 
 | 來源 | 內容 |
 |---|---|
@@ -664,6 +664,8 @@ dp       = px / dp_scale
 | Java 呼叫 Rust | `native void nativeOnInsets(int left, int top, int right, int bottom)` | 安全區，單位實體像素 |
 | Java 呼叫 Rust | `native void nativeOnBackPressed()` | Android 返回 |
 | Java 呼叫 Rust | `native void nativeOnDestroy()` | Activity 銷毀，見 8.3 節 |
+
+Java 端的字串（匯入畫面、輸入對話框的確定與取消、Toast）放在 `res/values/`（英文，預設）與 `res/values-zh/`（中文）。Android 依 App 語言挑資源，遊戲在 `user.conf` 的 `language = 0` 時也依 App 語言選語言，兩者在中文時都用中文，其餘語言都用英文（遊戲本身另有法、義、德文）。
 
 匯入流程在獨立的 `ImportActivity` 內完成，不經過 Rust。`DataImporter` 依 APK 內的 `ref/original_data.crc` 把檔案複製到 `import_tmp/`，檔名轉小寫，同時算 CRC32，全部相符才搬進 `synd-data/` 並寫入完成標記。
 

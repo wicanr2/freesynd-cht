@@ -80,6 +80,7 @@ pub fn text_limit(screen: ScreenId) -> u16 {
 ///
 /// - 戰場帶 `BattleSnapshot`，四名幹員都標為存活，讓幹員鈕可按（引擎會略過陣亡幹員）。
 /// - 引擎開著文字輸入時帶 `TextCapture`，文字為空：翻譯層不知道欄位內原有的字，輸入結果接在原字之後。
+/// - 平台層不知道遊戲語言，覆蓋層文字用 `TouchSnapshot::new` 的預設語言（繁體中文）。
 ///
 /// 沒有給快照來源時的最小快照（例如 `run_on` 的觸控模擬）。Android 版與桌面主程式用 game 層的 `fs_game::touch::touch_snapshot_for`。
 pub fn minimal_snapshot(screen: ScreenId, ctx: &SnapshotCtx) -> TouchSnapshot {
@@ -88,7 +89,11 @@ pub fn minimal_snapshot(screen: ScreenId, ctx: &SnapshotCtx) -> TouchSnapshot {
         s.battle = Some(BattleSnapshot { alive: 0x0F, ..Default::default() });
     }
     if ctx.text_input {
-        let title = if screen == ScreenId::LoadSave { "存檔名稱" } else { "名稱" };
+        let title = if screen == ScreenId::LoadSave {
+            fs_touch::overlay_text(s.lang, "存檔名稱", "Save name")
+        } else {
+            fs_touch::overlay_text(s.lang, "名稱", "Name")
+        };
         s.text_capture = Some(TextCapture { text: String::new(), max_chars: text_limit(screen), title: title.into() });
     }
     s

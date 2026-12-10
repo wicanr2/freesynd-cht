@@ -15,7 +15,8 @@
 //! 標籤用遊戲的 CJK 點陣字型（`fonts/chinese-16.fnt`、`chinese-12.fnt`，含 ASCII）。覆蓋層標籤用到、遊戲文字沒有的
 //! ☰ ✎ 音 樂 棄 閉 已補進字型檔（`rust/tools/fonts/extra-glyphs.txt`），由 fs-game 的
 //! `every_overlay_label_has_glyphs` 測試把關。字高約 16 dp：字形以整數倍放大，倍率取 dp 比例四捨五入，
-//! 放不下就降倍率，最後改用 12 像素字型。字型檔沒有的字畫空心方框。
+//! 放不下就降倍率，最後改用 12 像素字型。字型檔沒有的字畫空心方框。ASCII 字形在格子裡不靠左，排列時去掉左右空白，
+//! 字間留 2 像素（12 像素字型 1 像素），英文標籤（非中文版）才不會字距過寬。
 
 use std::collections::{HashMap, HashSet};
 
@@ -167,6 +168,8 @@ struct GlyphPack {
     bits: Vec<Vec<bool>>,
     /// 每個字形的前進寬度（像素，未放大）。
     advance: Vec<i32>,
+    /// 每個字形畫的時候往左移的像素（未放大）。ASCII 字形在格子裡不靠左，畫時去掉左側空白。
+    left: Vec<i32>,
 }
 
 impl GlyphPack {
@@ -175,24 +178,25 @@ impl GlyphPack {
         let mut index = HashMap::new();
         let mut bits = Vec::with_capacity(p.pixels.len());
         let mut advance = Vec::with_capacity(p.pixels.len());
+        let mut left = Vec::with_capacity(p.pixels.len());
         for (i, (cp, pix)) in p.codepoints.iter().zip(p.pixels).enumerate() {
             index.insert(*cp, i);
             let b: Vec<bool> = pix.iter().map(|&v| v == 252).collect();
-            let adv = if *cp < 0x80 {
-                // ASCII 以字形實際寬度排列，空白取四分之一字寬
-                let used = (0..size)
-                    .rev()
-                    .find(|&x| (0..size).any(|y| b[(y * size + x) as usize]))
-                    .map(|x| x + 2)
-                    .unwrap_or(size / 4);
-                used.max(size / 4)
+            let used = |x: i32| (0..size).any(|y| b[(y * size + x) as usize]);
+            let (l, adv) = if *cp < 0x80 {
+                // ASCII 以字形實際寬度排列：去掉左右空白，字間留 size / 8（至少 1）像素；空白取四分之一字寬
+                match ((0..size).find(|&x| used(x)), (0..size).rev().find(|&x| used(x))) {
+                    (Some(l), Some(r)) => (l, r - l + 1 + (size / 8).max(1)),
+                    _ => (0, size / 4),
+                }
             } else {
-                size
+                (0, size)
             };
             bits.push(b);
             advance.push(adv);
+            left.push(l);
         }
-        GlyphPack { size, index, bits, advance }
+        GlyphPack { size, index, bits, advance, left }
     }
 
     fn advance_of(&self, ch: char) -> i32 {
@@ -264,12 +268,13 @@ impl OverlayFont {
             match p.index.get(&(ch as u32)) {
                 Some(&gi) => {
                     let b = &p.bits[gi];
+                    let x0 = pen - p.left[gi] * s;
                     for gy in 0..p.size {
                         for gx in 0..p.size {
                             if b[(gy * p.size + gx) as usize] {
                                 for dy in 0..s {
                                     for dx in 0..s {
-                                        img.blend(pen + gx * s + dx, y + gy * s + dy, c);
+                                        img.blend(x0 + gx * s + dx, y + gy * s + dy, c);
                                     }
                                 }
                             }
@@ -520,6 +525,24 @@ mod tests {
         let (pi, s) = f.fit("音效音量 +", 60.0, 40.0, 3);
         assert_eq!(f.packs[pi].size, 12);
         assert_eq!(s, 1);
+    }
+
+    /// 英文標籤（覆蓋層在非中文版用英文）：ASCII 字形去掉左右空白排列，字間 2 像素。
+    /// 停靠欄寬 88 dp、高 48 dp，3 dp/px 時扣掉留白可用約 235 × 115 像素，`Prev region` 要能用 16 像素字型 2 倍。
+    #[test]
+    fn ascii_labels_are_packed_tightly() {
+        let f = font().expect("rust/assets/fonts 應有 CJK 字型");
+        let p = &f.packs[0];
+        for ch in "ABCWabgilmw?+/".chars() {
+            let gi = p.index[&(ch as u32)];
+            let b = &p.bits[gi];
+            let first = (0..p.size).find(|&x| (0..p.size).any(|y| b[(y * p.size + x) as usize])).unwrap();
+            assert_eq!(p.left[gi], first, "{ch} 的左側位移");
+            assert!(p.advance[gi] < p.size, "{ch} 的前進寬度 {}", p.advance[gi]);
+        }
+        assert!(p.advance_of('i') < p.advance_of('W'));
+        let (pi, s) = f.fit("Prev region", 235.0, 115.0, 3);
+        assert_eq!((f.packs[pi].size, s), (16, 2), "寬 {}", p.measure("Prev region", 2));
     }
 
     #[test]

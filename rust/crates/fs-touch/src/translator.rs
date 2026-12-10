@@ -17,6 +17,7 @@
 //! 每根手指在按下時決定歸屬（[`Capture`]），之後的移動與放開都交給同一個處理者。
 //! 強制歸零把當時所有手指標成失效：它們之後的事件一律忽略，直到放開。
 
+use fs_engine::common::Lang;
 use fs_engine::io::keys::KeyCode;
 use fs_engine::system::app_cmd;
 
@@ -30,7 +31,7 @@ use crate::layout::{BattleRects, LayoutCtx, hit, panel_view, place_widgets, syst
 use crate::menu::MenuGesture;
 use crate::overlay::{
     FireState, HapticKind, Marker, OverlayFrame, OverlayMode, PanelItemKind, PanelKind, PlatformRequest, Shortcut,
-    ShortcutAction, SysAction, SysPage, Widget, WidgetKind,
+    ShortcutAction, SysAction, SysPage, Widget, WidgetKind, overlay_text,
 };
 use crate::snapshot::{BattleSnapshot, Rect, ScreenId, TextCapture, TouchSnapshot, ZoneFlags, ZoneKind};
 
@@ -276,6 +277,8 @@ pub struct TouchTranslator {
     had_text: bool,
     /// 已問過是否接續自動存檔。每次程式啟動只問一次。
     resume_asked: bool,
+    /// 最近一次快照的遊戲語言，選覆蓋層自己的文字。
+    lang: Lang,
     pub(crate) cache: Cache,
     frame: OverlayFrame,
     pub(crate) markers: Vec<Marker>,
@@ -317,6 +320,7 @@ impl TouchTranslator {
             screen: None,
             had_text: false,
             resume_asked: false,
+            lang: Lang::ChineseTc,
             cache: Cache::default(),
             frame: OverlayFrame::default(),
             markers: Vec::new(),
@@ -541,6 +545,7 @@ impl TouchTranslator {
         }
         self.screen = Some(snap.screen);
         self.cache = Cache::from_snapshot(snap);
+        self.lang = snap.lang;
         let has_text = snap.text_capture.is_some();
         if has_text && !self.had_text && snap.screen == ScreenId::Conf && self.mode == OverlayMode::Normal {
             // 公司設定的命名子面板：進入時自動開輸入對話框（設計文件 7 節第 2 步）。
@@ -1251,32 +1256,35 @@ impl TouchTranslator {
             FireMode::Hold { .. } => FireState::Hold,
             FireMode::Latched => FireState::Latched,
         };
+        let lang = self.lang;
+        let tr = |zh, en| overlay_text(lang, zh, en);
         let widgets = specs
             .into_iter()
             .map(|s| {
                 let is_pressed = pressed.contains(&s.kind);
                 let (label, lit, enabled) = match s.kind {
                     WidgetKind::System => ("☰".to_string(), false, true),
-                    WidgetKind::Back => ("返回".into(), false, true),
+                    WidgetKind::Back => (tr("返回", "Back").into(), false, true),
                     WidgetKind::Input => ("✎".into(), false, true),
                     WidgetKind::Shortcut(i) => {
                         (self.cache.shortcuts.get(i as usize).map(|s| s.label.clone()).unwrap_or_default(), false, true)
                     }
                     WidgetKind::Agent(n) => (format!("{}", n + 1), b.selected & (1 << n) != 0, b.alive & (1 << n) != 0),
-                    WidgetKind::SelectAll => ("全選".into(), false, true),
+                    WidgetKind::SelectAll => (tr("全選", "All").into(), false, true),
                     WidgetKind::Ipa => ("IPA".into(), self.panel == Some(PanelKind::Ipa), true),
-                    WidgetKind::Pause => ("暫停".into(), b.paused, true),
+                    WidgetKind::Pause => (tr("暫停", "Pause").into(), b.paused, true),
                     WidgetKind::Weapons => (
-                        "武器".into(),
+                        tr("武器", "Weapons").into(),
                         matches!(self.panel, Some(PanelKind::Weapons | PanelKind::WeaponActions(_))),
                         true,
                     ),
-                    WidgetKind::Queue => ("接續".into(), self.queue_on, true),
+                    WidgetKind::Queue => (tr("接續", "Queue").into(), self.queue_on, true),
                     WidgetKind::Fire => {
-                        let label = if fire_state == FireState::Latched { "鎖定" } else { "開火" };
+                        let label =
+                            if fire_state == FireState::Latched { tr("鎖定", "Lock") } else { tr("開火", "Fire") };
                         (label.into(), fire_state != FireState::Off || aiming, true)
                     }
-                    WidgetKind::Continue => ("繼續".into(), false, true),
+                    WidgetKind::Continue => (tr("繼續", "Continue").into(), false, true),
                 };
                 let alpha = if docked {
                     1.0
@@ -1300,8 +1308,9 @@ impl TouchTranslator {
         f.markers = self.markers.clone();
         f.crosshair = if aiming { Some(vp.pixel_center_px(self.aim)) } else { None };
         f.magnifier = self.menu.as_ref().and_then(|g| g.magnifier());
-        f.panel = self.panel.map(|k| panel_view(k, &vp, &self.cache.rects, self.ipa_agent));
-        f.system_menu = (self.mode == OverlayMode::SystemMenu).then(|| system_menu_view(self.sys_page, battle, &vp));
+        f.panel = self.panel.map(|k| panel_view(k, &vp, &self.cache.rects, self.ipa_agent, self.lang));
+        f.system_menu =
+            (self.mode == OverlayMode::SystemMenu).then(|| system_menu_view(self.sys_page, battle, &vp, self.lang));
         f.fire = fire_state;
         f.queue_on = self.queue_on;
     }
