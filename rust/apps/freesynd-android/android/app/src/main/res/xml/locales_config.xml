@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13 起系統設定的「App 語言」清單，對應 assets/lang 的五個語言檔。
+     遊戲在 user.conf 的 language = 0 時依 App 語言選語言檔（MainActivity.localeTags）。 -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="zh-TW" />
+    <locale android:name="en" />
+    <locale android:name="fr" />
+    <locale android:name="de" />
+    <locale android:name="it" />
+</locale-config>

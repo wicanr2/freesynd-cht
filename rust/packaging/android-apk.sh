@@ -156,7 +156,8 @@ for abi in arm64-v8a x86_64; do
     for s in Java_com_google_androidgamesdk_GameActivity_initializeNativeCode \
              Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnTextPromptResult \
              Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnInsets \
-             Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnBackPressed; do
+             Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnBackPressed \
+             Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnDestroy; do
         grep -q " T $s\$" <<< "$SYMS" || fail "$abi 沒有匯出 $s"
     done
     ok "$abi JNI 進入點已匯出，.so 大小 $(stat -c %s "$SO") 位元組"

@@ -121,6 +121,11 @@ pub trait TouchHost {
     fn poll(&mut self, out: &mut Vec<HostEvent>);
     /// `Application::init` 失敗（例如原版資料不見了）。Android 版在這裡回到匯入畫面。
     fn init_failed(&mut self, _msg: &str) {}
+    /// 宿主已經銷毀（Android 的 `MainActivity.onDestroy`）。winit 0.30 收到 `MainEvent::Destroy` 只記日誌、
+    /// 不結束事件迴圈，所以由宿主回報，執行器在 `about_to_wait` 結束迴圈。
+    fn destroyed(&self) -> bool {
+        false
+    }
 }
 
 /// 桌面模擬用的 [`TouchHost`]：請求寫進日誌，輸入對話框由腳本的 `prompt` 指令代答。
@@ -416,6 +421,11 @@ impl<A> TouchRt<A> {
     pub fn on_touch(&mut self, ev: TouchEvent, now: u64, out: &mut Vec<Pending>) {
         self.translator.on_touch(ev, now, &self.snap, &mut self.inputs);
         self.drain(out);
+    }
+
+    /// 見 [`TouchHost::destroyed`]。
+    pub fn host_destroyed(&self) -> bool {
+        self.host.destroyed()
     }
 
     pub fn on_back(&mut self, now: u64, out: &mut Vec<Pending>) {

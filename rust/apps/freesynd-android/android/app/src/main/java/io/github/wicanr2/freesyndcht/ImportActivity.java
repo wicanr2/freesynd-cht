@@ -14,6 +14,9 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -22,6 +25,9 @@ import java.util.concurrent.Executors;
 /**
  * 啟動畫面。已匯入原版資料就直接轉到 {@link MainActivity}，否則顯示匯入畫面（設計文件 8.1 節）。
  * 在獨立的 {@code :import} 行程執行，不載入 Rust 程式庫。
+ *
+ * <p>遊戲執行中從桌面圖示再開：啟動器的 intent 對不上 task 的根（已換成 {@link MainActivity}），系統會把本畫面疊在
+ * 遊戲上。這時直接結束，露出原來的遊戲；不能重開 {@link MainActivity}，Rust 端一個行程只能有一個事件迴圈。
  */
 public class ImportActivity extends AppCompatActivity {
     private static final String TAG = "freesynd";
@@ -40,6 +46,10 @@ public class ImportActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!isTaskRoot() && isLauncherIntent()) {
+            finish();
+            return;
+        }
         if (GameFiles.isImported(this)) {
             startGame();
             return;
@@ -55,6 +65,11 @@ public class ImportActivity extends AppCompatActivity {
             }
         });
         setContentView(buildUi());
+    }
+
+    private boolean isLauncherIntent() {
+        Intent i = getIntent();
+        return i != null && Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_LAUNCHER);
     }
 
     @Override
@@ -101,6 +116,13 @@ public class ImportActivity extends AppCompatActivity {
         ScrollView sv = new ScrollView(this);
         sv.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // targetSdk 35 起系統強制 edge-to-edge，內容會畫到狀態列、導覽列與瀏海底下，要自己依 insets 讓開。
+        ViewCompat.setOnApplyWindowInsetsListener(sv, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
         return sv;
     }
 
@@ -159,9 +181,10 @@ public class ImportActivity extends AppCompatActivity {
         post(sb.toString());
     }
 
+    /** 不加 FLAG_ACTIVITY_CLEAR_TASK：它會銷毀執行中的遊戲。{@link MainActivity} 是 singleTask，已存在就直接帶到前景。 */
     private void startGame() {
         Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
         finish();
     }

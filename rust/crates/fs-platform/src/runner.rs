@@ -1187,6 +1187,15 @@ impl<A: Application> ApplicationHandler for Runner<A> {
         window.request_redraw();
     }
 
+    fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+        // Android 的 Activity 銷毀後 winit 不結束迴圈（見 TouchHost::destroyed）。在這裡結束，
+        // android_main 隨後結束行程；否則迴圈綁著已銷毀的 Activity 空轉，而一個行程又不能建第二個事件迴圈。
+        if self.touch.as_ref().is_some_and(|t| t.rt.host_destroyed()) {
+            log::info!(target: "Runner", "宿主已銷毀，結束事件迴圈");
+            el.exit();
+        }
+    }
+
     fn suspended(&mut self, _el: &ActiveEventLoop) {
         if self.touch.is_some() {
             // 設計文件 8.3 節：強制歸零（戰場未暫停時送 P）、通知 app、暫停音訊、丟棄 surface。

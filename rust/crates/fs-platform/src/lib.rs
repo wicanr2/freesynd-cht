@@ -11,7 +11,9 @@ pub mod touch;
 pub mod touch_overlay;
 pub mod viewport;
 
-pub use runner::{PlatformSystem, RunConfig, run, run_android, run_on, run_touch_sim, system_language};
+pub use runner::{
+    PlatformSystem, RunConfig, language_from_locales, run, run_android, run_on, run_touch_sim, system_language,
+};
 pub use touch::{
     HostEvent, LogHost, SnapshotCtx, TouchHost, TouchSetup, TouchSimConfig, TouchSnapshotSource, fallback_snapshot,
     minimal_snapshot, parse_touch_settings,

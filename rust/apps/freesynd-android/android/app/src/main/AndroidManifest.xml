@@ -7,6 +7,7 @@
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.FreeSynd.Import">
 
         <!-- 匯入畫面另開行程：遊戲行程結束（含回到匯入畫面時）不影響它 -->
@@ -21,12 +22,13 @@
             </intent-filter>
         </activity>
 
+        <!-- 設定變更盡量自行處理：Activity 一重建，Rust 端就得結束行程（一個行程只能建一次事件迴圈） -->
         <activity
             android:name=".MainActivity"
             android:exported="false"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+            android:configChanges="mcc|mnc|touchscreen|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
             android:theme="@style/Theme.FreeSynd.Game">
             <!-- GameActivity 依這個名稱載入 libfreesynd.so -->
             <meta-data

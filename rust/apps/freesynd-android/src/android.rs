@@ -28,6 +28,7 @@
 //! | `haptic(int kind)` | `(I)V` | `PlatformRequest::Haptic`，0 長按、1 切換 |
 //! | `toast(int dropped)` | `(I)V` | `PlatformRequest::Toast` |
 //! | `reimportData()` | `()V` | 設定或原版資料驗證失敗，原因只寫進日誌 |
+//! | `String localeTags()` | `()Ljava/lang/String;` | 啟動時取 App 的語言（BCP 47，逗號分隔），決定 `language = 0` 時的遊戲語言 |
 //!
 //! Java 呼叫 Rust（`MainActivity` 的 native 方法，在 UI 執行緒上呼叫，只放進佇列，由遊戲迴圈每幀取出）：
 //!
@@ -36,15 +37,17 @@
 //! | `nativeOnTextPromptResult(int requestId, String text)` | `HostEvent::TextResult`，取消時 `text` 為 null |
 //! | `nativeOnInsets(int left, int top, int right, int bottom)` | `HostEvent::Insets`，實體像素 |
 //! | `nativeOnBackPressed()` | `HostEvent::Back` |
+//! | `nativeOnDestroy()` | 設 [`DESTROYED`]，執行器在下一輪結束事件迴圈（winit 不轉發 `MainEvent::Destroy`），行程隨後結束 |
 
 #![allow(unsafe_code)]
 
 use std::ffi::{CString, c_char, c_int};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use fs_engine::common::set_display_profile;
+use fs_engine::common::{Lang, set_display_profile};
 use fs_game::{GameState, new_app};
 use fs_platform::{HostEvent, RunConfig, TouchHost, TouchSetup, parse_touch_settings};
 use fs_touch::{HapticKind, Insets, PlatformRequest};
@@ -63,6 +66,10 @@ use winit::platform::android::activity::AndroidApp;
 /// 只在 JNI 邊界使用，遊戲迴圈每幀以 [`AndroidHost::poll`] 整批取走。
 static HOST_QUEUE: Mutex<Vec<HostEvent>> = Mutex::new(Vec::new());
 
+/// `MainActivity.onDestroy` 已呼叫。winit 一個行程只能建一次事件迴圈，Activity 銷毀後無法接續新的 Activity，
+/// 所以結束行程；下次啟動是新行程（切背景時已寫過自動存檔）。
+static DESTROYED: AtomicBool = AtomicBool::new(false);
+
 fn push_host_event(e: HostEvent) {
     match HOST_QUEUE.lock() {
         Ok(mut q) => q.push(e),
@@ -73,6 +80,21 @@ fn push_host_event(e: HostEvent) {
 #[link(name = "log")]
 unsafe extern "C" {
     fn __android_log_write(prio: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+}
+
+unsafe extern "C" {
+    /// bionic 的 `_exit`：直接結束行程，不跑 atexit 與 C++ 靜態解構子。
+    fn _exit(status: c_int) -> !;
+}
+
+/// 結束行程。不用 `std::process::exit`：libc 的 `exit` 在呼叫的執行緒上跑 C++ 靜態解構子，其中 android-activity
+/// 內含的 GameTextInput 以建構時保存的主執行緒 JNIEnv 呼叫 `DeleteGlobalRef`，CheckJNI 會中止行程。Activity
+/// 銷毀時主執行緒卡在 `android_app_free` 等本執行緒，還沒輪到 `GameTextInput_destroy`，所以這個靜態物件一定還在。
+/// game.log 每筆都已 flush，沒有要靠 `exit` 沖出的緩衝。
+fn exit_process(code: i32) -> ! {
+    log::logger().flush();
+    // SAFETY：`_exit` 不回傳，也不碰任何 Rust 狀態。
+    unsafe { _exit(code) }
 }
 
 /// 轉送到 logcat 的記錄器，標籤 `freesynd`。
@@ -193,6 +215,34 @@ impl TouchHost for AndroidHost {
     fn init_failed(&mut self, msg: &str) {
         reimport(&self.app, msg);
     }
+
+    fn destroyed(&self) -> bool {
+        DESTROYED.load(Ordering::Acquire)
+    }
+}
+
+/// `language = 0` 時的遊戲語言。先看 App 的語言：Android 13 起可在系統設定替單一 App 指定語言，
+/// 這只反映在 Activity 的 Configuration，系統語言屬性（`sys_locale` 讀的 `persist.sys.locale`）不變。
+/// 取不到時退回系統語言。
+fn app_language(app: &AndroidApp) -> Lang {
+    let mut tags = String::new();
+    let r = call_activity(app, |env, act| {
+        let obj = env.call_method(act, jni_str!("localeTags"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+        let s = env.cast_local::<JString>(obj)?;
+        if !s.is_null() {
+            tags = s.try_to_string(env)?;
+        }
+        Ok(())
+    });
+    if let Err(e) = r {
+        log::warn!(target: "Android", "localeTags 呼叫失敗，改用系統語言：{e}");
+        return fs_platform::system_language();
+    }
+    log::info!(target: "Android", "App 語言：{tags}");
+    if tags.is_empty() {
+        return fs_platform::system_language();
+    }
+    fs_platform::language_from_locales(tags.split(',').map(str::to_owned))
 }
 
 /// 請 Java 端回到匯入畫面（清除已驗證標記），等它啟動新的 Activity 後結束行程。
@@ -221,12 +271,12 @@ fn android_main(app: AndroidApp) {
     init_logging(&root, game_app.cli.log_mask());
     log::info!(target: "Main", "FreeSynd Android，資料根目錄 {}", root.display());
 
-    let lang = fs_platform::system_language();
+    let lang = app_language(&app);
     let paths = FilePaths::for_android(&root);
     let root_s = root.to_string_lossy().into_owned();
     if let Err(e) = game_app.read_configuration_with_paths(paths, &root_s, lang) {
         reimport(&app, &e.0);
-        std::process::exit(1);
+        exit_process(1);
     }
     let profile = game_app.context.display_profile();
     set_display_profile(profile);
@@ -248,7 +298,7 @@ fn android_main(app: AndroidApp) {
         Ok(el) => el,
         Err(e) => {
             log::error!(target: "Main", "無法建立事件迴圈：{e}");
-            std::process::exit(1);
+            exit_process(1);
         }
     };
     let code = match fs_platform::run_android(event_loop, game_app, cfg, touch) {
@@ -264,7 +314,7 @@ fn android_main(app: AndroidApp) {
         env.call_method(act, jni_str!("finishAndRemoveTask"), jni_sig!("()V"), &[])?;
         Ok(())
     });
-    std::process::exit(code);
+    exit_process(code);
 }
 
 #[unsafe(no_mangle)]
@@ -301,4 +351,12 @@ pub extern "system" fn Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnB
     _this: JObject<'caller>,
 ) {
     push_host_event(HostEvent::Back);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_wicanr2_freesyndcht_MainActivity_nativeOnDestroy<'caller>(
+    _env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+) {
+    DESTROYED.store(true, Ordering::Release);
 }
