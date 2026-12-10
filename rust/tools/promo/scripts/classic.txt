@@ -1,0 +1,9 @@
+# 推廣片：classic 顯示設定檔（640 × 400 畫布）的主選單、地圖、簡報。座標是 classic 版面（rust/oracle/menu-pixels.txt 同一套）。
+# rust/docker/play.sh --profile classic classic.txt <輸出目錄>
+10 key Space
+100 dump /out/classic/010-main.png
+110 key F2
+215 dump /out/classic/020-map.png
+220 click 80 358
+330 dump /out/classic/030-brief.png
+331 exit

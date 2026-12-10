@@ -14,6 +14,8 @@
 #   ORACLE_CACHE   建置根目錄，預設 <syndicates>/.rs-cache/cpp-oracle
 #   BUILD_IMAGE    建置映像，預設 freesynd-build:latest（沿用既有映像，不新建）
 #   CONAN_REFRESH  設 1 強制重跑 conan install（需要網路）
+#   ORACLE_PATCHES 只套列出的補丁，以空白分隔的編號，例如 "0001 0003 0004"。預設套 cpp/patches/ 全部。
+#                  推廣片拍 C++ 原本的錯誤時用（rust/tools/promo/capture.sh），對拍一律用預設
 #   FSR_CPUS / FSR_MEM / FSR_TIMEOUT  資源與時間上限，預設 4 / 8g / 3600 秒
 #
 # 輸出：
@@ -59,6 +61,14 @@ mkdir -p "$CACHE/conan-home" "$CACHE/conan-out" "$CACHE/conan-req" "$CACHE/home"
 SRC=$CACHE/src
 shopt -s nullglob
 PATCHES=("$HERE"/cpp/patches/*.patch)
+if [[ -n "${ORACLE_PATCHES:-}" ]]; then
+    PATCHES=()
+    for n in $ORACLE_PATCHES; do
+        m=("$HERE"/cpp/patches/"$n"-*.patch)
+        [[ ${#m[@]} -eq 1 ]] || { echo "ORACLE_PATCHES 的 $n 要剛好對到一個補丁" >&2; exit 2; }
+        PATCHES+=("${m[0]}")
+    done
+fi
 shopt -u nullglob
 PATCH_SUM=$(cat "${PATCHES[@]}" /dev/null | sha256sum | cut -d' ' -f1)
 NEED_PATCH=0
@@ -128,10 +138,10 @@ if [[ $NEED_PATCH == 1 ]]; then
         run_docker none bash -c '
             set -euo pipefail
             cd /cache/src
-            for p in /oracle/cpp/patches/*.patch; do
-                patch -p1 --forward --batch < "$p"
+            for p in "$@"; do
+                patch -p1 --forward --batch < "/oracle/cpp/patches/$p"
             done
-        '
+        ' _ "${PATCHES[@]##*/}"
     fi
     echo "$PATCH_SUM" > "$SRC/.oracle-patches"
 fi
