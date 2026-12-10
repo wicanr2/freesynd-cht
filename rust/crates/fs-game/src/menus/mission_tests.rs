@@ -827,7 +827,7 @@ fn touch_snapshot_widget_zones_hit_their_widgets() {
         let mut menu = factory.create_custom_menu(&mut ctx, id).unwrap();
         assert!(menu.handle_before_show(&mut ctx), "選單 {id}");
         menu.handle_tick(&mut ctx, 16);
-        let snap = snapshot_of_menu(menu.as_ref(), ctx.game);
+        let snap = snapshot_of_menu(menu.as_ref(), ctx.game, ctx.app.curr_language());
         assert_eq!(snap.screen, screen_of(id));
         let (cw, ch) = (i32::from(snap.canvas.0), i32::from(snap.canvas.1));
         assert!(!snap.zones.is_empty(), "選單 {id} 沒有可點區");
@@ -906,24 +906,27 @@ fn touch_text_capture_has_title() {
     let mut ctx = h.ctx();
     let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_CONF).unwrap();
     assert!(menu.handle_before_show(&mut ctx));
-    let snap = snapshot_of_menu(menu.as_ref(), ctx.game);
+    let snap = snapshot_of_menu(menu.as_ref(), ctx.game, ctx.app.curr_language());
     assert!(snap.text_capture.is_none(), "主面板沒有文字焦點");
     let label = ctx.app.get_message("CONF_COM_NAME_BUT");
     let z = snap.zones.iter().find(|z| z.label.as_deref() == Some(label.as_str())).expect("公司名稱鈕");
     let (x, y) = z.rect.center();
     click(menu.as_mut(), &mut ctx, x, y);
-    let tc = snapshot_of_menu(menu.as_ref(), ctx.game).text_capture.expect("命名面板的文字欄位有焦點");
+    let tc = snapshot_of_menu(menu.as_ref(), ctx.game, ctx.app.curr_language())
+        .text_capture
+        .expect("命名面板的文字欄位有焦點");
     assert_eq!(tc.title, ctx.app.get_message("CONF_COM_NAME_MSG"));
     assert!(!tc.title.is_empty());
     leave(menu.as_mut(), &mut ctx);
 
     let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_LD_SAVE).unwrap();
     assert!(menu.handle_before_show(&mut ctx));
-    let snap = snapshot_of_menu(menu.as_ref(), ctx.game);
+    let snap = snapshot_of_menu(menu.as_ref(), ctx.game, ctx.app.curr_language());
     let z = snap.zones.iter().find(|z| z.kind == ZoneKind::TextField).expect("存檔格");
     let (x, y) = z.rect.center();
     click(menu.as_mut(), &mut ctx, x, y);
-    let tc = snapshot_of_menu(menu.as_ref(), ctx.game).text_capture.expect("點存檔格後有文字焦點");
+    let tc =
+        snapshot_of_menu(menu.as_ref(), ctx.game, ctx.app.curr_language()).text_capture.expect("點存檔格後有文字焦點");
     assert_eq!(tc.title, ctx.app.get_message("LS_SAVE_BUT"));
     assert!(!tc.title.is_empty());
     leave(menu.as_mut(), &mut ctx);
@@ -947,7 +950,7 @@ fn touch_snapshot_battle_matches_panel_hit_tests() {
     let mut menu = GameplayMenu::new(&mut h.ctx());
     assert!(menu.handle_before_show(&mut h.ctx()));
     menu.handle_tick(&mut h.ctx(), 16);
-    let snap = snapshot_of_menu(&menu, &h.game);
+    let snap = snapshot_of_menu(&menu, &h.game, h.app.curr_language());
     assert_eq!(snap.screen, ScreenId::Gameplay);
 
     let sel = AgentSelectorRenderer;
@@ -1085,7 +1088,7 @@ fn resume_auto_save_from_main_menu() {
 
     let mut ctx = h.ctx();
     let mut menu = MainMenu::new(&mut ctx);
-    assert!(snapshot_of_menu(&menu, ctx.game).resume_offer);
+    assert!(snapshot_of_menu(&menu, ctx.game, ctx.app.curr_language()).resume_offer);
     // 不認得的指令不處理
     menu.handle_app_command(&mut ctx, 99);
     assert_eq!(ctx.nav.next_menu_id(), -1);
@@ -1093,5 +1096,5 @@ fn resume_auto_save_from_main_menu() {
     assert_eq!(ctx.game.ctrl.session().money(), 123_456);
     assert_eq!(ctx.nav.next_menu_id(), MENU_ID_MAP);
     assert!(!ctx.game.resume_offer());
-    assert!(!snapshot_of_menu(&menu, ctx.game).resume_offer);
+    assert!(!snapshot_of_menu(&menu, ctx.game, ctx.app.curr_language()).resume_offer);
 }

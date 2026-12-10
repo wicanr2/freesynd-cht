@@ -7,6 +7,7 @@ use super::*;
 use crate::input::{BTN_LEFT, BTN_RIGHT};
 use crate::overlay::{HapticKind, MarkerColor, OverlayMode, PanelItemKind, PanelKind, SysAction, SysPage};
 use crate::snapshot::{Target, TargetKind};
+use fs_engine::common::Lang;
 
 use MouseButton::{Left, Middle, Right};
 
@@ -598,4 +599,29 @@ fn r9_6_29_30_sound_keys() {
         assert_eq!(r.tap_px(1, p), expect, "{a:?}");
         assert_eq!(r.t.mode(), OverlayMode::SystemMenu);
     }
+}
+
+/// 覆蓋層自己的文字（元件、放大面板、系統選單）依快照的遊戲語言：繁體中文版用中文，其餘語言用英文。
+#[test]
+fn overlay_labels_follow_game_language() {
+    let labels = |lang: Lang| {
+        let mut s = battle_snap();
+        s.lang = lang;
+        let mut r = Rig::phone(s);
+        let widget = |r: &Rig, k| r.t.overlay().widget(k).expect("元件").label.clone();
+        let mut v = vec![widget(&r, WidgetKind::Pause), widget(&r, WidgetKind::Fire)];
+        r.tap_widget(9, WidgetKind::Weapons);
+        let p = r.t.overlay().panel.as_ref().expect("武器面板");
+        v.push(p.items.iter().find(|i| i.kind == PanelItemKind::Close).expect("關閉鈕").label.clone());
+        r.tap_px(1, panel_item(&r, PanelItemKind::Close));
+        r.tap_widget(9, WidgetKind::System);
+        let m = r.t.overlay().system_menu.as_ref().expect("系統選單");
+        v.push(m.items.iter().find(|i| i.action == SysAction::Abort).expect("放棄任務").label.clone());
+        r.tap_px(1, sys_item(&r, SysAction::Abort));
+        v.push(r.t.overlay().system_menu.as_ref().and_then(|m| m.title.clone()).expect("確認頁標題"));
+        v
+    };
+    assert_eq!(labels(Lang::ChineseTc), ["暫停", "開火", "關閉", "放棄任務", "放棄任務？"]);
+    assert_eq!(labels(Lang::English), ["Pause", "Fire", "Close", "Abort mission", "Abort the mission?"]);
+    assert_eq!(labels(Lang::German), labels(Lang::English));
 }

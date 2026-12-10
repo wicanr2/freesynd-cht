@@ -502,10 +502,11 @@ impl BriefMenu {
         for id in [self.infos_but_id, self.enh_but_id] {
             crate::touch::flag_zone(snap, id, ZoneFlags::PROMOTE);
         }
+        let lang = snap.lang;
         for hk in &mut snap.hotkeys {
             match hk.key {
-                KeyCode::Left => hk.label = crate::touch::LABEL_PREV_PAGE.into(),
-                KeyCode::Right => hk.label = crate::touch::LABEL_NEXT_PAGE.into(),
+                KeyCode::Left => hk.label = crate::touch::extra_label(lang, crate::touch::ExtraLabel::PrevPage),
+                KeyCode::Right => hk.label = crate::touch::extra_label(lang, crate::touch::ExtraLabel::NextPage),
                 _ => {}
             }
         }

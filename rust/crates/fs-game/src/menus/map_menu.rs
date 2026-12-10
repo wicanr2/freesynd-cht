@@ -594,7 +594,7 @@ impl MapMenu {
             HotKey {
                 key: KeyCode::Right,
                 zone: None,
-                label: crate::touch::LABEL_NEXT_REGION.into(),
+                label: crate::touch::extra_label(snap.lang, crate::touch::ExtraLabel::NextRegion),
                 flags: ZoneFlags::NONE,
             },
         );
@@ -603,7 +603,7 @@ impl MapMenu {
             HotKey {
                 key: KeyCode::Left,
                 zone: None,
-                label: crate::touch::LABEL_PREV_REGION.into(),
+                label: crate::touch::extra_label(snap.lang, crate::touch::ExtraLabel::PrevRegion),
                 flags: ZoneFlags::NONE,
             },
         );

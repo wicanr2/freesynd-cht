@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 預設（英文）字串。中文在 values-zh/：App 語言是中文時遊戲也選繁體中文，其餘語言遊戲的覆蓋層用英文，
+     這裡跟著用英文（rust/crates/fs-touch 的 overlay_text）。app_name 是作品名稱，不翻譯。 -->
 <resources>
-    <string name="app_name">極道梟雄</string>
-    <string name="import_title">匯入原版資料</string>
-    <string name="import_help">本程式需要你自己的 Syndicate（極道梟雄）PC 版原版資料檔。\n\n請把含有 HBLK01.DAT 的資料夾，或包含它的 ZIP 檔，放在手機儲存空間的子資料夾裡（Android 11 起不能直接選儲存空間根目錄或 Download 資料夾本身），再按下方按鈕選擇。\n\n程式會逐一核對原版資料檔的 CRC32，全部相符才複製到程式的私有空間。</string>
-    <string name="import_pick_dir">選擇資料夾</string>
-    <string name="import_pick_zip">選擇 ZIP 檔</string>
-    <string name="import_working">正在檢查與複製…</string>
-    <string name="import_ok">匯入完成，啟動遊戲。</string>
-    <string name="import_not_found">在選定位置往下三層內找不到 HBLK01.DAT。</string>
-    <string name="import_missing">缺少 %1$d 個檔案：</string>
-    <string name="import_mismatch">內容不符 %1$d 個檔案：</string>
-    <string name="import_error">匯入失敗：%1$s</string>
-    <string name="prompt_ok">確定</string>
-    <string name="prompt_cancel">取消</string>
-    <string name="toast_dropped">有 %1$d 個字無法顯示，已略過</string>
+    <string name="app_name" translatable="false">極道梟雄</string>
+    <string name="import_title">Import game data</string>
+    <string name="import_help">This app needs the data files from your own copy of Syndicate for PC.\n\nPut the folder that contains HBLK01.DAT, or a ZIP file containing it, in a subfolder of the phone storage (since Android 11 the storage root and the Download folder itself cannot be chosen), then pick it with a button below.\n\nEvery original data file is checked against its CRC32 and copied to the app\'s private storage only if all of them match.</string>
+    <string name="import_pick_dir">Choose folder</string>
+    <string name="import_pick_zip">Choose ZIP file</string>
+    <string name="import_working">Checking and copying…</string>
+    <string name="import_ok">Import complete. Starting the game.</string>
+    <string name="import_not_found">HBLK01.DAT was not found within three levels of the chosen location.</string>
+    <string name="import_missing">%1$d file(s) missing:</string>
+    <string name="import_mismatch">%1$d file(s) do not match:</string>
+    <string name="import_error">Import failed: %1$s</string>
+    <string name="prompt_ok">OK</string>
+    <string name="prompt_cancel">Cancel</string>
+    <string name="toast_dropped">%1$d character(s) cannot be displayed and were skipped</string>
 </resources>
