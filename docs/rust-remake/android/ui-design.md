@@ -697,7 +697,7 @@ Java 呼叫 Rust 的回呼在主執行緒，Rust 端只把結果放進佇列，�
 | 9 | 實體鍵盤、滑鼠、手把 | winit 0.30 的 Android 後端對滑鼠事件只有 TODO | 本期不支援 |
 | 10 | 平板 4:3 的上下黑邊 | 目前不利用，一律浮動模式 | 維持 |
 | 11 | 存檔備份與匯出 | 存檔在私有空間，解除安裝會消失 | 之後以 `ACTION_CREATE_DOCUMENT` 匯出，另開設計 |
-| 12 | android-activity 0.6.1 與 winit 0.30.13 的組合 | 模擬器（Android 16、x86_64）上已編譯並執行，結果見 [platforms.md](../platforms.md)「Android 執行期驗證」 | 真機再確認 |
+| 12 | android-activity 0.6.1 與 winit 0.30.13 的組合 | 模擬器上已執行：Android 16 的 x86_64 與 arm64-v8a（ARM 轉譯），以及 Android 15 的 16 KB 分頁映像。結果見 [platforms.md](../platforms.md)「Android 執行期驗證」 | 原生 ARM 處理器的真機再確認 |
 | 13 | 沉浸模式下的系統返回手勢與邊緣保護寬度 | `EDGE_GUARD_DP` 可能吃掉靠邊的按鈕觸控 | 第 5 期真機確認後調整 |
 | 14 | 手指遮住瞄準點 | 開火拖動時看不到目標 | 先靠目標吸附。不夠時加瞄準偏移設定 |
 
