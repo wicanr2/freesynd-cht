@@ -41,7 +41,7 @@
 - 資料位置照 C++：FreeSynd 自有資料在 `Contents/Resources/`，原版資料在 `Contents/Resources/data/`，設定與存檔在 `~/.freesynd/`。
 - `RUSTUP_TOOLCHAIN` 蓋過 `rust-toolchain.toml`，映像只裝 minimal 工具鏈，不需要 clippy、rustfmt。
 - SDK 授權只允許在 Apple 硬體上使用：映像只供本機自用，不推送、不散布。
-- Linux 上執行不了 macOS 執行檔，功能要在 Mac 上確認。
+- Linux 上執行不了 macOS 執行檔。macOS 版的驗收範圍定為 osxcross 交叉編譯加上述靜態檢查（使用者 2026-12-10 決定，不推送、不走 CI），沒有在 Mac 上執行過，能否啟動與功能是否正常都未確認。
 
 ## Android
 
@@ -61,7 +61,7 @@
 |---|---|
 | Linux | `rust/packaging/verify-desktop.sh`：Xvfb 加 mesa lavapipe 在容器內啟動 AppImage（`APPIMAGE_EXTRACT_AND_RUN=1`），以 `tests/play/04-accept-mission.txt` 走主選單到戰場再到結算，畫布與開發版逐像素相同 |
 | Windows | 同一支腳本：Wine 9 加 lavapipe，經 zip 附的 `play-wine.sh` 啟動，畫布與開發版逐像素相同。`play-wine.sh` 設 `WGPU_BACKEND=vulkan`，因為 Wine 9 的 d3d12 沒有實作 `D3DCompile`，wgpu 的 DX12 後端建裝置會失敗 |
-| macOS | 只能做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、只連系統框架。功能需在 Mac 上確認 |
+| macOS | 只做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、最低系統版本 11.0、只連系統框架；另以 `grep -a` 確認兩個架構都含當次新增的字串（例如覆蓋層英文標籤）。沒有在 Mac 上執行過 |
 | Android | 模擬器：`rust/packaging/android-emu.sh`，見下節。真機：見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
 
 
