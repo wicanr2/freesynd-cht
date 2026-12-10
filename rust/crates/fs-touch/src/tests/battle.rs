@@ -622,6 +622,6 @@ fn overlay_labels_follow_game_language() {
         v
     };
     assert_eq!(labels(Lang::ChineseTc), ["暫停", "開火", "關閉", "放棄任務", "放棄任務？"]);
-    assert_eq!(labels(Lang::English), ["Pause", "Fire", "Close", "Abort mission", "Abort the mission?"]);
+    assert_eq!(labels(Lang::English), ["PAUSE", "FIRE", "CLOSE", "ABORT MISSION", "ABORT THE MISSION?"]);
     assert_eq!(labels(Lang::German), labels(Lang::English));
 }

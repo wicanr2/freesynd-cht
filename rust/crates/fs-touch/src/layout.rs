@@ -268,14 +268,14 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
                 kind: PanelItemKind::IpaFull,
                 rect: PxRect::new(x0, y, half, d(48.0)),
                 src: None,
-                label: tr("IPA 全開", "IPA max").into(),
+                label: tr("IPA 全開", "IPA MAX").into(),
                 lit: false,
             });
             items.push(PanelItem {
                 kind: PanelItemKind::Close,
                 rect: PxRect::new(x0 + half + gap, y, half, d(48.0)),
                 src: None,
-                label: tr("關閉", "Close").into(),
+                label: tr("關閉", "CLOSE").into(),
                 lit: false,
             });
         }
@@ -300,7 +300,7 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
                 kind: PanelItemKind::Close,
                 rect: PxRect::new(x0, y0 + (row + gap) * 2.0, inner_w, d(48.0)),
                 src: None,
-                label: tr("關閉", "Close").into(),
+                label: tr("關閉", "CLOSE").into(),
                 lit: false,
             });
         }
@@ -310,9 +310,9 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
             let h = pad + ih * 3.0 + gap * 2.0 + pad;
             rect = centered(&vp.canvas_rect, w + pad * 2.0, h);
             let entries = [
-                (PanelItemKind::UseAll, tr("全隊使用", "Squad use")),
-                (PanelItemKind::Drop, tr("丟棄", "Drop")),
-                (PanelItemKind::Close, tr("取消", "Cancel")),
+                (PanelItemKind::UseAll, tr("全隊使用", "SQUAD USE")),
+                (PanelItemKind::Drop, tr("丟棄", "DROP")),
+                (PanelItemKind::Close, tr("取消", "CANCEL")),
             ];
             for (k, (kind, label)) in entries.into_iter().enumerate() {
                 items.push(PanelItem {
@@ -331,17 +331,17 @@ pub(crate) fn panel_view(kind: PanelKind, vp: &Viewport, rects: &BattleRects, ip
 fn sys_label(a: SysAction, lang: Lang) -> &'static str {
     let tr = |zh, en| overlay_text(lang, zh, en);
     match a {
-        SysAction::Resume => tr("繼續", "Resume"),
-        SysAction::ToggleSound => tr("音效開關", "Sound on/off"),
-        SysAction::ToggleMusic => tr("音樂開關", "Music on/off"),
-        SysAction::SoundUp => tr("音效音量 +", "Sound +"),
-        SysAction::SoundDown => tr("音效音量 -", "Sound -"),
-        SysAction::MusicUp => tr("音樂音量 +", "Music +"),
-        SysAction::MusicDown => tr("音樂音量 -", "Music -"),
-        SysAction::Abort => tr("放棄任務", "Abort mission"),
-        SysAction::SelfDestruct => tr("幹員自毀", "Self-destruct"),
+        SysAction::Resume => tr("繼續", "RESUME"),
+        SysAction::ToggleSound => tr("音效開關", "SOUND ON/OFF"),
+        SysAction::ToggleMusic => tr("音樂開關", "MUSIC ON/OFF"),
+        SysAction::SoundUp => tr("音效音量 +", "SOUND +"),
+        SysAction::SoundDown => tr("音效音量 -", "SOUND -"),
+        SysAction::MusicUp => tr("音樂音量 +", "MUSIC +"),
+        SysAction::MusicDown => tr("音樂音量 -", "MUSIC -"),
+        SysAction::Abort => tr("放棄任務", "ABORT MISSION"),
+        SysAction::SelfDestruct => tr("幹員自毀", "SELF-DESTRUCT"),
         SysAction::Confirm => tr("確定", "OK"),
-        SysAction::Cancel => tr("取消", "Cancel"),
+        SysAction::Cancel => tr("取消", "CANCEL"),
     }
 }
 
@@ -371,15 +371,15 @@ pub(crate) fn system_menu_view(page: SysPage, battle: bool, vp: &Viewport, lang:
             (None, v)
         }
         SysPage::ConfirmAbort => {
-            (Some(tr("放棄任務？", "Abort the mission?")), vec![SysAction::Confirm, SysAction::Cancel])
+            (Some(tr("放棄任務？", "ABORT THE MISSION?")), vec![SysAction::Confirm, SysAction::Cancel])
         }
         SysPage::ConfirmSelfDestruct => (
-            Some(tr("選取中的幹員自毀？", "Self-destruct the selected agents?")),
+            Some(tr("選取中的幹員自毀？", "SELF-DESTRUCT THE SELECTED AGENTS?")),
             vec![SysAction::Confirm, SysAction::Cancel],
         ),
-        SysPage::ConfirmExit => (Some(tr("離開遊戲？", "Quit the game?")), vec![SysAction::Confirm, SysAction::Cancel]),
+        SysPage::ConfirmExit => (Some(tr("離開遊戲？", "QUIT THE GAME?")), vec![SysAction::Confirm, SysAction::Cancel]),
         SysPage::ConfirmResume => {
-            (Some(tr("接續上次的進度？", "Continue where you left off?")), vec![SysAction::Confirm, SysAction::Cancel])
+            (Some(tr("接續上次的進度？", "CONTINUE WHERE YOU LEFT OFF?")), vec![SysAction::Confirm, SysAction::Cancel])
         }
     };
     let rows = actions.len().div_ceil(2);

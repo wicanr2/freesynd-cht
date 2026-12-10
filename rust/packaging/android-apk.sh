@@ -16,7 +16,8 @@
 #      fsr-assets.list、fsr-assets.stamp），把 Gradle 專案複製到同一處建置，不在原始碼目錄留下 build/。
 #   3. gradle :app:assembleDebug，-PfsJniLibs、-PfsAssets 指向第 2 步的目錄。
 #   4. 靜態檢查，任何一項不過就失敗：apksigner 簽章、aapt2 badging（套件、minSdk、targetSdk、啟動 Activity）、
-#      兩個 ABI 的 .so 都在、APK 內沒有原版資料檔名、.so 的 NEEDED 只有系統程式庫、LOAD 區段 16 KB 對齊、
+#      Java 字串的英文、zh、b+zh+Hant 三組語系、兩個 ABI 的 .so 都在、APK 內沒有原版資料檔名、
+#      .so 的 NEEDED 只有系統程式庫、LOAD 區段 16 KB 對齊、
 #      zipalign 16 KB 頁面對齊、JNI 進入點有匯出。
 #
 # 輸出：<freesynd-cht 上一層>/.rs-cache/dist/<名稱>-android.apk，檢查紀錄在同目錄 <名稱>-android-checks.txt。
@@ -99,6 +100,10 @@ cp -r /src/rust/assets /work/assets
 (cd /work/assets && xargs -d "\n" sha256sum < fsr-assets.list | sha256sum | cut -c1-16 > fsr-assets.stamp)
 echo "APK 資料 $(wc -l < /work/assets/fsr-assets.list) 個檔，戳記 $(cat /work/assets/fsr-assets.stamp)"
 cp -r /src/rust/apps/freesynd-android/android /work/project
+# 中文字串放兩處（values-zh 給簡體與未標文字的 zh，values-b+zh+Hant 給繁體），內容必須相同，見該檔開頭
+RES=/work/project/app/src/main/res
+cmp "$RES/values-zh/strings.xml" "$RES/values-b+zh+Hant/strings.xml" \
+    || { echo "失敗：values-zh 與 values-b+zh+Hant 的 strings.xml 不同" >&2; exit 1; }
 
 echo "== 3. gradle :app:assembleDebug（${NET}）"
 cd /work/project
@@ -125,6 +130,12 @@ grep -qE "^(minSdkVersion|sdkVersion):.26.$" /work/badging.txt || fail "minSdk 2
 grep -q "^targetSdkVersion:.36.$" /work/badging.txt || fail "targetSdk 36"
 grep -q "^launchable-activity: name=.io.github.wicanr2.freesyndcht.ImportActivity." /work/badging.txt || fail "啟動 Activity"
 ok "aapt2 badging"
+
+aapt2 dump resources "$APK" > /work/resources.txt
+for cfg in "()" "(zh)" "(b+zh+Hant)"; do
+    grep -A4 " string/import_title$" /work/resources.txt | grep -qF "      $cfg " || fail "string/import_title 缺少 $cfg 語系"
+done
+ok "Java 字串有預設（英文）、zh、b+zh+Hant 三組"
 
 unzip -Z1 "$APK" > /work/entries.txt
 for so in lib/arm64-v8a/libfreesynd.so lib/x86_64/libfreesynd.so; do

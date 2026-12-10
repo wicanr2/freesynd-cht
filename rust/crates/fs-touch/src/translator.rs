@@ -1264,27 +1264,27 @@ impl TouchTranslator {
                 let is_pressed = pressed.contains(&s.kind);
                 let (label, lit, enabled) = match s.kind {
                     WidgetKind::System => ("☰".to_string(), false, true),
-                    WidgetKind::Back => (tr("返回", "Back").into(), false, true),
+                    WidgetKind::Back => (tr("返回", "BACK").into(), false, true),
                     WidgetKind::Input => ("✎".into(), false, true),
                     WidgetKind::Shortcut(i) => {
                         (self.cache.shortcuts.get(i as usize).map(|s| s.label.clone()).unwrap_or_default(), false, true)
                     }
                     WidgetKind::Agent(n) => (format!("{}", n + 1), b.selected & (1 << n) != 0, b.alive & (1 << n) != 0),
-                    WidgetKind::SelectAll => (tr("全選", "All").into(), false, true),
+                    WidgetKind::SelectAll => (tr("全選", "ALL").into(), false, true),
                     WidgetKind::Ipa => ("IPA".into(), self.panel == Some(PanelKind::Ipa), true),
-                    WidgetKind::Pause => (tr("暫停", "Pause").into(), b.paused, true),
+                    WidgetKind::Pause => (tr("暫停", "PAUSE").into(), b.paused, true),
                     WidgetKind::Weapons => (
-                        tr("武器", "Weapons").into(),
+                        tr("武器", "WEAPONS").into(),
                         matches!(self.panel, Some(PanelKind::Weapons | PanelKind::WeaponActions(_))),
                         true,
                     ),
-                    WidgetKind::Queue => (tr("接續", "Queue").into(), self.queue_on, true),
+                    WidgetKind::Queue => (tr("接續", "QUEUE").into(), self.queue_on, true),
                     WidgetKind::Fire => {
                         let label =
-                            if fire_state == FireState::Latched { tr("鎖定", "Lock") } else { tr("開火", "Fire") };
+                            if fire_state == FireState::Latched { tr("鎖定", "LOCK") } else { tr("開火", "FIRE") };
                         (label.into(), fire_state != FireState::Off || aiming, true)
                     }
-                    WidgetKind::Continue => (tr("繼續", "Continue").into(), false, true),
+                    WidgetKind::Continue => (tr("繼續", "CONTINUE").into(), false, true),
                 };
                 let alpha = if docked {
                     1.0
