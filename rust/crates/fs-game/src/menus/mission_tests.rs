@@ -846,6 +846,11 @@ fn touch_snapshot_widget_zones_hit_their_widgets() {
             if let Some(zid) = hk.zone {
                 assert!(snap.zone(zid).is_some(), "選單 {id}：熱鍵 {hk:?} 指向不存在的區域");
             }
+            // 熱鍵都會變成快捷鈕，沒有標籤就是一顆空白鈕
+            assert!(!hk.label.is_empty(), "選單 {id}：熱鍵 {hk:?} 沒有標籤");
+        }
+        for z in snap.zones.iter().filter(|z| z.flags.contains(ZoneFlags::PROMOTE)) {
+            assert!(z.label.as_deref().is_some_and(|l| !l.is_empty()), "選單 {id}：代點鈕 {z:?} 沒有標籤");
         }
         let promoted = snap.zones.iter().filter(|z| z.flags.contains(ZoneFlags::PROMOTE)).count();
         match id {
@@ -890,6 +895,38 @@ fn touch_snapshot_widget_zones_hit_their_widgets() {
         }
         leave(menu.as_mut(), &mut ctx);
     }
+}
+
+/// 輸入對話框的標題（Android 原生對話框顯示）：設定選單的命名面板用面板標題，載入與儲存用儲存鈕的文字。
+#[test]
+fn touch_text_capture_has_title() {
+    let Some(mut h) = Harness::with_original_data("touch-prompt-title") else { return };
+    let mut factory = GameMenuFactory::new();
+
+    let mut ctx = h.ctx();
+    let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_CONF).unwrap();
+    assert!(menu.handle_before_show(&mut ctx));
+    let snap = snapshot_of_menu(menu.as_ref(), ctx.game);
+    assert!(snap.text_capture.is_none(), "主面板沒有文字焦點");
+    let label = ctx.app.get_message("CONF_COM_NAME_BUT");
+    let z = snap.zones.iter().find(|z| z.label.as_deref() == Some(label.as_str())).expect("公司名稱鈕");
+    let (x, y) = z.rect.center();
+    click(menu.as_mut(), &mut ctx, x, y);
+    let tc = snapshot_of_menu(menu.as_ref(), ctx.game).text_capture.expect("命名面板的文字欄位有焦點");
+    assert_eq!(tc.title, ctx.app.get_message("CONF_COM_NAME_MSG"));
+    assert!(!tc.title.is_empty());
+    leave(menu.as_mut(), &mut ctx);
+
+    let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_LD_SAVE).unwrap();
+    assert!(menu.handle_before_show(&mut ctx));
+    let snap = snapshot_of_menu(menu.as_ref(), ctx.game);
+    let z = snap.zones.iter().find(|z| z.kind == ZoneKind::TextField).expect("存檔格");
+    let (x, y) = z.rect.center();
+    click(menu.as_mut(), &mut ctx, x, y);
+    let tc = snapshot_of_menu(menu.as_ref(), ctx.game).text_capture.expect("點存檔格後有文字焦點");
+    assert_eq!(tc.title, ctx.app.get_message("LS_SAVE_BUT"));
+    assert!(!tc.title.is_empty());
+    leave(menu.as_mut(), &mut ctx);
 }
 
 /// 戰場的觸控快照：面板各區的中心與角落經戰場的點擊判定得到同一格；戰場狀態；

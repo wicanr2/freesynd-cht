@@ -301,7 +301,7 @@ IPA 面板與武器面板的畫面內容，取自畫布對應區域的即時影�
 
 1. 引擎的文字欄位取得焦點。快照的 `text_capture` 帶出目前文字與長度上限。
 2. 覆蓋層顯示輸入鈕。公司設定的命名子面板進入時自動執行下一步，載入與儲存畫面要玩家按「命名」才執行。
-3. Rust 經 JNI 呼叫 Java 的 `promptText`。Java 端顯示 `AlertDialog`，內含單行 `EditText`，帶入目前文字，以長度過濾器限制字元數。
+3. Rust 經 JNI 呼叫 Java 的 `promptText`。Java 端顯示 `AlertDialog`，內含單行 `EditText`，帶入目前文字，以長度過濾器限制字元數。對話框標題取自快照的 `text_capture.title`，由各選單的 `touch_extras` 填入：公司設定用命名子面板的標題（「變更公司名稱」「輸入玩家名稱」），載入與儲存用儲存鈕的文字。標題同時當 `EditText` 的提示文字。手機橫向放不下對話框加鍵盤，所以不設 `IME_FLAG_NO_EXTRACT_UI`，讓輸入法改用全螢幕編輯框，提示文字讓玩家在編輯框裡仍看得到正在輸入什麼。
 4. 玩家用系統輸入法輸入並按確定。Java 端經 `nativeOnTextPromptResult` 回傳字串，取消則回傳空值。
 5. 覆蓋層過濾掉字型沒有的字。有字被過濾時，以 Android Toast 顯示「有 N 個字無法顯示，已略過」。
 6. 覆蓋層送出：End、Backspace 重複舊字數次、每個字一個文字事件。
@@ -355,6 +355,8 @@ APK 內只放字型、繁中字串、雜湊對照表、CRC 清單。不放任何
 | 進入任務檢討、進入世界地圖 | 無，由畫面代號變化觸發 | 寫 `auto.fsg` |
 | 失去焦點但視窗還在 | `WindowEvent::Focused(false)` | 戰場中送 P。winit 0.30 在 Android 是否送出這個事件未查證 |
 | 冷啟動 | 無 | `auto.fsg` 比所有存檔格新時，主選單前詢問是否接續 |
+| Activity 銷毀 | 無。`MainEvent::Destroy` 只記日誌，事件迴圈不結束 | `MainActivity.onDestroy` 在 `super.onDestroy()` 之前呼叫 `nativeOnDestroy`。執行器在 `about_to_wait` 看到後結束事件迴圈，`android_main` 以 `_exit` 結束行程。一個行程只能建一次事件迴圈，所以不留行程等下一個 Activity。下次開啟是冷啟動 |
+| 遊戲執行中從桌面圖示再開 | 無 | 啟動器的 intent 對不上 task 的根（已是 `MainActivity`），系統會把 `ImportActivity` 疊上來。`ImportActivity` 不是 task 的根、又是啟動器 intent 時直接結束，露出原來的遊戲 |
 
 存檔只含公司層進度：資金、領地、幹員、武器、義體、研究（`game/core/gamecontroller.cpp` 的 `saveGameToFile`）。任務進行中的狀態不在存檔內。App 在背景被系統回收時，進行中的任務會遺失，玩家回到進任務前的自動存檔。
 
@@ -657,9 +659,11 @@ dp       = px / dp_scale
 | Rust 呼叫 Java | `void haptic(int kind)` | 震動，用 `View.performHapticFeedback`，不需權限 |
 | Rust 呼叫 Java | `void toast(int dropped)` | 輸入結果有字被字集濾掉時，提示濾掉幾個字 |
 | Rust 呼叫 Java | `void reimportData()` | 回到匯入畫面 |
+| Rust 呼叫 Java | `String localeTags()` | Activity 的 `Configuration.getLocales()`，含 Android 13 起的個別 App 語言。`sys_locale` 在 Android 只讀系統屬性，看不到個別 App 語言 |
 | Java 呼叫 Rust | `native void nativeOnTextPromptResult(int requestId, String text)`（取消時 `text` 為 null） | 對話框結果 |
 | Java 呼叫 Rust | `native void nativeOnInsets(int left, int top, int right, int bottom)` | 安全區，單位實體像素 |
 | Java 呼叫 Rust | `native void nativeOnBackPressed()` | Android 返回 |
+| Java 呼叫 Rust | `native void nativeOnDestroy()` | Activity 銷毀，見 8.3 節 |
 
 匯入流程在獨立的 `ImportActivity` 內完成，不經過 Rust。`DataImporter` 依 APK 內的 `ref/original_data.crc` 把檔案複製到 `import_tmp/`，檔名轉小寫，同時算 CRC32，全部相符才搬進 `synd-data/` 並寫入完成標記。
 
@@ -693,7 +697,7 @@ Java 呼叫 Rust 的回呼在主執行緒，Rust 端只把結果放進佇列，�
 | 9 | 實體鍵盤、滑鼠、手把 | winit 0.30 的 Android 後端對滑鼠事件只有 TODO | 本期不支援 |
 | 10 | 平板 4:3 的上下黑邊 | 目前不利用，一律浮動模式 | 維持 |
 | 11 | 存檔備份與匯出 | 存檔在私有空間，解除安裝會消失 | 之後以 `ACTION_CREATE_DOCUMENT` 匯出，另開設計 |
-| 12 | android-activity 0.6.1 與 winit 0.30.12 的組合 | 版本宣告相容，實際編譯與執行未驗證 | 第 1 期第一件事 |
+| 12 | android-activity 0.6.1 與 winit 0.30.13 的組合 | 模擬器（Android 16、x86_64）上已編譯並執行，結果見 [platforms.md](../platforms.md)「Android 執行期驗證」 | 真機再確認 |
 | 13 | 沉浸模式下的系統返回手勢與邊緣保護寬度 | `EDGE_GUARD_DP` 可能吃掉靠邊的按鈕觸控 | 第 5 期真機確認後調整 |
 | 14 | 手指遮住瞄準點 | 開火拖動時看不到目標 | 先靠目標吸附。不夠時加瞄準偏移設定 |
 

@@ -34,6 +34,9 @@ import java.io.IOException;
  * <p>Rust 呼叫本類別的 {@link #promptText}、{@link #haptic}、{@link #toast}、{@link #reimportData}，
  * 呼叫端是遊戲迴圈執行緒，這裡一律切到 UI 執行緒。本類別以 native 方法把對話框結果、安全區、返回鍵交回 Rust，
  * Rust 端只放進佇列，由遊戲迴圈每幀取出。
+ *
+ * <p>winit 一個行程只能建一次事件迴圈，Activity 銷毀後不能再接新的 Activity。{ #onDestroy} 通知 Rust 結束
+ * 迴圈與行程，下次啟動是新行程。
  */
 public class MainActivity extends GameActivity {
     private static final String TAG = "freesynd";
@@ -43,6 +46,8 @@ public class MainActivity extends GameActivity {
     private native void nativeOnInsets(int left, int top, int right, int bottom);
 
     private native void nativeOnBackPressed();
+
+    private native void nativeOnDestroy();
 
     private final int[] lastInsets = {-1, -1, -1, -1};
 
@@ -76,6 +81,13 @@ public class MainActivity extends GameActivity {
         // 安全區：只取瀏海（display cutout），沉浸模式下系統列隱藏，不計入（設計文件 4.4 節）
         View decor = getWindow().getDecorView();
         decor.getViewTreeObserver().addOnGlobalLayoutListener(this::reportInsets);
+    }
+
+    @Override
+    protected void onDestroy() {
+        // 必須在 super.onDestroy 之前：super 會送出 APP_CMD_DESTROY 並等 Rust 端處理，Rust 端處理完就看這個旗標
+        nativeOnDestroy();
+        super.onDestroy();
     }
 
     private void hideSystemBars() {
@@ -136,7 +148,10 @@ public class MainActivity extends GameActivity {
             EditText edit = new EditText(this);
             edit.setInputType(InputType.TYPE_CLASS_TEXT);
             edit.setSingleLine(true);
-            edit.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            // 不加 IME_FLAG_NO_EXTRACT_UI：手機橫放時鍵盤上方只剩約四分之一高，對話框放不下，
+            // 讓輸入法改用全螢幕編輯框（提示文字即標題）
+            edit.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            edit.setHint(title);
             if (maxChars > 0) {
                 edit.setFilters(new InputFilter[] {new InputFilter.LengthFilter(maxChars)});
             }
@@ -177,6 +192,11 @@ public class MainActivity extends GameActivity {
             dlg.show();
             edit.requestFocus();
         });
+    }
+
+    /** App 的語言，BCP 47 標記以逗號分隔。Android 13 起的單一 App 語言設定只反映在這裡。 */
+    public String localeTags() {
+        return getResources().getConfiguration().getLocales().toLanguageTags();
     }
 
     /** 震動：0 長按成立，1 切換。用 View.performHapticFeedback，不需權限。 */

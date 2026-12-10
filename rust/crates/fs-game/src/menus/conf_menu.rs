@@ -343,9 +343,22 @@ impl ConfMenu {
     }
 }
 
+impl ConfMenu {
+    /// 觸控快照：命名面板的輸入對話框以面板標題（「變更公司名稱」「輸入玩家名稱」）為標題。
+    pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
+        if let Some(tc) = &mut snap.text_capture {
+            tc.title = self.static_text(self.panel_msg_id);
+        }
+    }
+}
+
 impl Menu<GameState> for ConfMenu {
     fn base(&self) -> &MenuBase {
         &self.base
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
     fn base_mut(&mut self) -> &mut MenuBase {

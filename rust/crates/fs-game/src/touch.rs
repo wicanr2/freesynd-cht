@@ -9,7 +9,7 @@
 //! | 所有選單的元件（[`MenuBase::actions`]） | 可見且啟用的按鈕、清單、文字欄位各一個可點區，代號是元件代號 |
 //! | 所有選單的快速鍵（[`MenuBase::hot_keys`]） | 指向同一元件的熱鍵；元件不可見或停用時略過 |
 //! | 文字欄位焦點（[`MenuBase::captured_input`]） | `text_capture` |
-//! | 各選單的 `touch_extras` | 設計文件 5.2 節的代點鈕（`PROMOTE`）、按住重複、非元件區域、戰場面板與目標 |
+//! | 各選單的 `touch_extras` | 設計文件 5.2 節的代點鈕（`PROMOTE`）、按住重複、非元件區域、戰場面板與目標、輸入對話框標題 |
 //!
 //! 元件的可點區照 `ActionBase::is_mouse_over`：左邊界不含、上邊界含，所以矩形從 `x + 1` 起。
 
@@ -22,6 +22,7 @@ use fs_touch::{BattleSnapshot, HotKey, Rect, ScreenId, TextCapture, TouchSnapsho
 
 use crate::app::GameState;
 use crate::menus::brief_menu::BriefMenu;
+use crate::menus::conf_menu::ConfMenu;
 use crate::menus::game_menu_id::*;
 use crate::menus::gameplay_menu::GameplayMenu;
 use crate::menus::load_save_menu::LoadSaveMenu;
@@ -100,6 +101,8 @@ fn snapshot_of_menu_in(menu: &dyn Menu<GameState>, game: &GameState, canvas: (u1
             m.touch_extras(&mut snap);
         } else if let Some(m) = any.downcast_ref::<LoadSaveMenu>() {
             m.touch_extras(&mut snap);
+        } else if let Some(m) = any.downcast_ref::<ConfMenu>() {
+            m.touch_extras(&mut snap);
         } else if let Some(m) = any.downcast_ref::<GameplayMenu>() {
             m.touch_extras(game, &mut snap);
         }
@@ -169,6 +172,7 @@ fn add_hot_keys(base: &MenuBase, snap: &mut TouchSnapshot) {
     }
 }
 
+/// 文字欄位焦點。標題由各選單的 `touch_extras` 補上（設定選單、載入與儲存）。
 fn text_capture(base: &MenuBase) -> Option<TextCapture> {
     let id = base.captured_input()?;
     let tf = base.text_field(id)?;
@@ -200,6 +204,8 @@ pub(crate) const EXTRA_ZONE_ID_BASE: u32 = 0x1_0000;
 /// 見下方測試 `every_overlay_label_has_glyphs`。
 pub(crate) const LABEL_PREV_REGION: &str = "上一個領地";
 pub(crate) const LABEL_NEXT_REGION: &str = "下一個領地";
+pub(crate) const LABEL_PREV_PAGE: &str = "上一頁";
+pub(crate) const LABEL_NEXT_PAGE: &str = "下一頁";
 pub(crate) const LABEL_APPLY_ALL: &str = "全員套用";
 
 #[cfg(test)]

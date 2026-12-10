@@ -5,6 +5,7 @@
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowBackground">@android:color/black</item>
     </style>
-    <style name="Theme.FreeSynd.Import" parent="Theme.AppCompat">
+    <!-- 匯入畫面自己有標題，不要 action bar（edge-to-edge 下 action bar 也會蓋住內容） -->
+    <style name="Theme.FreeSynd.Import" parent="Theme.AppCompat.NoActionBar">
     </style>
 </resources>

@@ -130,10 +130,14 @@ impl Menu<GameState> for LoadSaveMenu {
 }
 
 impl LoadSaveMenu {
-    /// 觸控快照：載入、儲存是代點鈕（設計文件 5.2 節）。十個存檔格是文字欄位，由共通流程產生。
+    /// 觸控快照：載入、儲存是代點鈕（設計文件 5.2 節）。十個存檔格是文字欄位，由共通流程產生；
+    /// 命名只為了儲存，輸入對話框以儲存鈕的文字為標題。
     pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
         for id in [self.load_but_id, self.save_but_id] {
             crate::touch::flag_zone(snap, id, fs_touch::ZoneFlags::PROMOTE);
+        }
+        if let Some(tc) = &mut snap.text_capture {
+            tc.title = crate::touch::option_label(&self.base, self.save_but_id).unwrap_or_default();
         }
     }
 }
