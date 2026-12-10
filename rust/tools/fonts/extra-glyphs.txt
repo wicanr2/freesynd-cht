@@ -7,3 +7,4 @@
 0x9589 noto    閉
 0x2630 dejavu  ☰
 0x270E dejavu  ✎
+0x9801 noto    頁

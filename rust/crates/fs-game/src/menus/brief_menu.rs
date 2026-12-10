@@ -495,11 +495,19 @@ impl Menu<GameState> for BriefMenu {
 
 impl BriefMenu {
     /// 觸控快照：情報與增強是代點鈕；內文區可左右滑動翻頁；小地圖四個捲動區可按住重複（設計文件 5.2 節）。
+    /// 翻頁的左右鍵指向箭頭圖示鈕，沒有文字，快捷鈕的標籤另給。
     /// 捲動區照 `handle_mouse_down` 的判定：左 40、右 40、上 40、下 40 像素。
     pub(crate) fn touch_extras(&self, snap: &mut fs_touch::TouchSnapshot) {
         use fs_touch::{Rect, TouchZone, ZoneFlags, ZoneKind};
         for id in [self.infos_but_id, self.enh_but_id] {
             crate::touch::flag_zone(snap, id, ZoneFlags::PROMOTE);
+        }
+        for hk in &mut snap.hotkeys {
+            match hk.key {
+                KeyCode::Left => hk.label = crate::touch::LABEL_PREV_PAGE.into(),
+                KeyCode::Right => hk.label = crate::touch::LABEL_NEXT_PAGE.into(),
+                _ => {}
+            }
         }
         let base_id = crate::touch::EXTRA_ZONE_ID_BASE;
         let text_top = map_y(88);
