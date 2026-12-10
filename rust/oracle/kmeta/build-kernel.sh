@@ -7,8 +7,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 S=${KMETA_WORK:-$HOME/syndicates/.rs-cache/kmeta-oracle}
 mkdir -p "$S/w/home"
 test -d /home/anr2/syndicates/.rs-cache/cpp-oracle/src || exit 2
-if [[ ! -d "$S/w/src" ]]; then
-  cp -r /home/anr2/syndicates/.rs-cache/cpp-oracle/src "$S/w/src"
+# 對拍補丁的指紋（build-cpp.sh 寫的 .oracle-patches）不同時重新複製，補丁改了才不會沿用舊副本
+SRC=/home/anr2/syndicates/.rs-cache/cpp-oracle/src
+if [[ ! -d "$S/w/src" || "$(cat "$S/w/src/.oracle-patches" 2>/dev/null || true)" != "$(cat "$SRC/.oracle-patches")" ]]; then
+  rm -rf "$S/w/src"
+  cp -r "$SRC" "$S/w/src"
 fi
 timeout -s KILL 3000 docker run --rm -u "$(id -u):$(id -g)" --memory 8g --cpus 4 --pids-limit 2048 \
   --log-opt max-size=10m --log-opt max-file=3 --network none \

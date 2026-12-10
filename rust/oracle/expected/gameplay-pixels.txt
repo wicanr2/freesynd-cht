@@ -1,5 +1,5 @@
 # rust/oracle/gameplay-pixels.sh 的結果：rust/tests/play/ 的 01 到 07，每張 dump 的 AE（不同的像素數，0 表示逐像素相同）
-# C++ hd/640x480（3370af7）加 cpp/patches/ 0001 到 0006；Rust play.sh --profile hd-crisp
+# C++ hd/640x480（3370af7）加 cpp/patches/ 0001 到 0009；Rust play.sh --profile hd-crisp
 # 腳本 01-conf-map.txt：dump 路徑、AE（不同的像素數，0 表示相同）
 run1/010-main.png 0
 run1/020-conf.png 0

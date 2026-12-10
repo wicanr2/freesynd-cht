@@ -225,7 +225,7 @@ dump 工具的 `gameplayTick` 與 Rust 測試的 `gameplay_tick` 逐行照抄這
 | `m02-support` | 能量盾持續消耗；受傷的幹員用醫療包回滿（之後自動換回手槍）；敵方幹員還擊 |
 | `m03-shotgun-aim`、`m03-shotgun-feet` | 霰彈槍打 256 外的目標各 12 發，瞄準半高與瞄準腳底兩種。aim 12 發全中，feet 12 發有 4 發整發落空 |
 | `m14-train` | 搭火車：火車停站時四人走上最近的車廂（第 841 到 845 tick 分別上了車輛索引 2、3、4 的車廂），火車約第 950 tick 開出，第 1325 tick 到另一站時 `dropAgents` 讓乘客在中間車廂的位置下車，第 1379 tick 四人在下車點旁排好隊形；第 1500 tick 火車已開回程。結束時 `status=running obj=0/1 goals=1 dur=60000`，沒有傷亡 |
-| `m01-alldead` | 全隊陣亡：0 號放下時限炸彈，爆炸前把最近的平民移到幹員旁；2、3 號先調 IPA（腎上腺素 100、智力 0）。第 423 tick 四人與平民生命歸 0，第 424 tick `checkObjectives` 判定目標失敗、任務失敗；第 425 tick 四人進入死亡狀態，四個 `AgentDiedEvent` 各呼叫一次 `endWithStatus`，平民擊殺數累計成 5（見「遊戲層的事件處理」）。之後任務時間停在 16960 毫秒、目標不再推進，IPA 也不再變化。結束時 `dead=5 status=failed obj=0/1 goals=2 dur=16960` |
+| `m01-alldead` | 全隊陣亡：0 號放下時限炸彈，爆炸前把最近的平民移到幹員旁；2、3 號先調 IPA（腎上腺素 100、智力 0）。第 423 tick 四人與平民生命歸 0，第 424 tick `checkObjectives` 判定目標失敗、任務失敗；第 425 tick 四人進入死亡狀態，送出四個 `AgentDiedEvent`，任務已結束，不再呼叫 `endWithStatus`，平民擊殺數維持 1（見「遊戲層的事件處理」）。之後任務時間停在 16960 毫秒、目標不再推進，IPA 也不再變化。結束時 `dead=5 status=failed obj=0/1 goals=2 dur=16960` |
 | `m24-persuade` | 說服點數門檻：沒有 mod 的幹員說服警察要 8 點，平民各給 1 點。第 10 tick（0 點）與第 500 tick（7 點）把最近的警察移到說服器範圍內，都沒被說服；第 581 tick 說服第 8 個平民後，第 600 tick 再試，警察第 601 tick 受說服器影響、第 651 tick 被說服，點數變成 12。結束時 `persuaded=9 status=running obj=0/1 goals=1 dur=28000` |
 
 結束時的統計見各 json 的 `summary`。
@@ -239,9 +239,9 @@ C++ kernel 送出 `ShootingWeaponSelectedEvent`、`AgentDiedEvent` 後，改 ker
 | `ShootingWeaponSelectedEvent` | `onShootingWeaponSelectedEvent`：選上時 `addArmedPed`，再對其他每個行人送 `kBehvEvtWeaponOut`；放下時 `removeArmedPed` 與 `kBehvEvtWeaponCleared` |
 | `AgentDiedEvent` | `onAgentDiedEvent`（第 1506 行）：全隊陣亡時 `endWithStatus(kMissionStatusFailed)`。另一段 `updateSelectionForDeadAgent` 只改介面 |
 
-`onAgentDiedEvent` 不看任務是否已結束。生命歸 0 的那個 tick，`checkObjectives` 先以 `ObjectiveDesc::evaluate` 的 `isAllDead` 結束任務；下一個 tick 幹員進入死亡狀態，每個 `AgentDiedEvent` 再呼叫一次 `endWithStatus`。`endWithStatus` 每次都呼叫 `updateStats`，它把所有已死的非小隊行人重新計數後累加到 `MissionStats`，所以擊殺數成倍增加。這是參考版的行為，Rust 照抄（`ped.rs` 幹員死亡的處理），情境 `m01-alldead` 涵蓋。
+原版 `onAgentDiedEvent` 不看任務是否已結束。生命歸 0 的那個 tick，`checkObjectives` 先以 `ObjectiveDesc::evaluate` 的 `isAllDead` 結束任務；下一個 tick 幹員進入死亡狀態，每個 `AgentDiedEvent` 再呼叫一次 `endWithStatus`。`endWithStatus` 每次都呼叫 `updateStats`，它把所有已死的非小隊行人重新計數後累加到 `MissionStats`，擊殺數成倍增加。Rust 修正這個 bug，只在任務進行中時以全隊陣亡結束任務（`ped.rs` 幹員死亡的處理，`docs/rust-remake/known-differences.md`「刻意不照做」）。參考版套補丁 0009 加上同樣的條件，情境 `m01-alldead` 涵蓋。
 
-Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_selected`、幹員死亡的處理）。dump 工具的 `GameplayListeners` 逐行照抄這兩段，在 `start` 之後以 `EventManager::listen` 登記（遊戲在 `handleShow` 登記，同樣在 `start` 之後），軌跡結束時 `remove_listener`。沒有它時，第一次選槍後平民的 Panic 元件就與 Rust 不同（`Panic(0)` 對 `Panic(1)`），情境從 `tick000` 起不一致。
+Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_selected`、幹員死亡的處理）。dump 工具的 `GameplayListeners` 逐行照抄這兩段（`onAgentDiedEvent` 照抄套補丁 0009 後的版本），在 `start` 之後以 `EventManager::listen` 登記（遊戲在 `handleShow` 登記，同樣在 `start` 之後），軌跡結束時 `remove_listener`。沒有它時，第一次選槍後平民的 Panic 元件就與 Rust 不同（`Panic(0)` 對 `Panic(1)`），情境從 `tick000` 起不一致。
 
 #### 射擊的瞄準點
 
@@ -279,6 +279,14 @@ Rust 依 ADR 0004 把這兩段放在 kernel 內（`ped_fire_shooting_weapon_sele
 只影響遊戲本體（選單畫面對照用），dump 工具不連結遊戲層，kernel 的期望值不受影響。
 
 0004 到 0006 同樣只改遊戲本體，給戰場畫面對照用，說明見「戰場畫面逐像素對照」。
+
+0007 到 0009 把 Rust 刻意修正的三個 C++ bug 在參考版套上同樣的修法，對拍才能繼續逐項比較。三份補丁對 commit 6f34330 與 3370af7 都適用（兩邊這三個檔案相同）。差異說明見 `docs/rust-remake/known-differences.md`「刻意不照做」。
+
+| 補丁 | 檔案 | 改動 | 影響的對拍 |
+|---|---|---|---|
+| `0007-oracle-load-agents-beyond-8.patch` | `kernel/src/mgr/agentmanager.cpp` | `loadFromFile` 在冷凍艙空格 `new Agent` 後 `agents_.setAt(i, pAgent)` | kmeta 的 S2 與讀檔後幹員狀態（S2 與 S1 相同） |
+| `0008-oracle-fall-dead-order.patch` | `kernel/src/ia/actions.cpp` | `FallDeadHitAction::doExecute` 先 `handleDeath` 再 `playDyingAnimation` | 戰場畫面對照腳本 07 的開槍自盡 |
+| `0009-oracle-agent-died-once.patch` | `game/menus/gameplaymenu.cpp` | `onAgentDiedEvent` 的條件加上 `mission_->isRunning()` | 戰場畫面對照腳本 07 的結算；dump 工具的 `GameplayListeners` 同步修改，情境 `m01-alldead` |
 
 #### Rust 端重現
 

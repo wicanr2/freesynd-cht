@@ -1,0 +1,24 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：GameplayMenu::onAgentDiedEvent 只在任務進行中時以全隊陣亡結束任務，與 Rust 版相同。只由
+rust/oracle/build-cpp.sh 套到 ~/syndicates/.rs-cache/<快取>/src，不改 C++ repo。
+
+C++ 版不看任務是否已結束。checkObjectives 已判定失敗後，每個 AgentDiedEvent 再呼叫一次 endWithStatus，
+其中的 updateStats 每次都把已死的行人重新累加，結算的擊殺數成倍增加
+（docs/rust-remake/known-differences.md「全隊陣亡後的結算統計」）。Rust 版修正了這個 bug，對拍副本套上同樣的
+條件，全隊陣亡的戰場與結算畫面才能繼續逐像素比對。dump 工具的 GameplayListeners（cpp/dump_kernel.cpp）
+照抄這段，已一併改成同樣的條件。
+
+--- a/game/menus/gameplaymenu.cpp
++++ b/game/menus/gameplaymenu.cpp
+@@ -1506,7 +1506,9 @@
+ void GameplayMenu::onAgentDiedEvent(fs_knl::AgentDiedEvent *pEvt) {
+     LOG(Log::k_FLG_GAME, "GameplayMenu", "onAgentDiedEvent", ("AgentDiedEvent received"))
+     // checking agents, if all are dead -> mission failed
+-    if (mission_->getSquad()->isAllDead()) {
++    // 對拍補丁：同 Rust 版，任務已結束時不再結束一次，統計不重複累加
++    // （known-differences「全隊陣亡後的結算統計」）
++    if (mission_->isRunning() && mission_->getSquad()->isAllDead()) {
+         mission_->endWithStatus(fs_knl::Mission::kMissionStatusFailed);
+     }
+

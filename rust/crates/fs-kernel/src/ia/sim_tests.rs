@@ -208,6 +208,78 @@ fn bullet_kills_last_agent_and_mission_fails() {
     assert_eq!(m.rng.rand(), r.rand());
 }
 
+/// 修正的 C++ bug：選著射擊武器開槍自盡（FallDead）時，死亡處理掉落武器、取消選取會改播站姿。
+/// 先做死亡處理再播死亡動畫，倒地後停在死亡動畫。
+#[test]
+fn suicide_with_selected_gun_ends_on_dying_animation() {
+    let ctx = test_ctx_en();
+    let anim = tiny_anim_mgr(2048);
+    let mut counters = IdCounters::default();
+    let mut m = tiny_mission();
+    m.mtsurfaces = vec![0; (m.mmax_m_xy * m.mmax_z) as usize];
+    let agent = add_agent(&mut m, 0, (1, 1, 128, 128));
+    let pistol = give(&mut m, &mut counters, &weapon(&ctx, WeaponType::Pistol), agent);
+    m.ped_select_weapon(agent, pistol, env!(anim, counters));
+    assert_eq!(m.ped(agent).selected_weapon(), Some(pistol));
+
+    m.ped_commit_suicide(agent, env!(anim, counters));
+    for _ in 0..4 {
+        m.handle_tick(125, 125, env!(anim, counters));
+        if m.ped(agent).current_action().is_none() {
+            break;
+        }
+    }
+    let p = m.ped(agent);
+    assert!(p.is_state(PA_SM_DEAD));
+    assert!(p.weapons().is_empty());
+    let mut dying = p.clone();
+    dying.play_dying_animation(&anim);
+    let mut standing = p.clone();
+    standing.play_stand_or_walk_animation(&anim, &[]);
+    assert_ne!(
+        dying.base.animation_player().current_animation_id(),
+        standing.base.animation_player().current_animation_id()
+    );
+    assert_eq!(p.base.animation_player().current_animation_id(), dying.base.animation_player().current_animation_id());
+}
+
+/// 修正的 C++ bug：任務已結束時，最後一位幹員死亡不再結束一次任務，統計不重複累加。
+#[test]
+fn last_agent_death_after_mission_ended_does_not_end_it_again() {
+    let anim = tiny_anim_mgr(2048);
+    let mut counters = IdCounters::default();
+    let mut m = tiny_mission();
+    m.mtsurfaces = vec![0; (m.mmax_m_xy * m.mmax_z) as usize];
+    let agent = add_agent(&mut m, 0, (1, 1, 128, 128));
+    let civilian = add_ped(&mut m, PedType::Civilian, false, 3, (3, 3, 128, 128));
+    m.ped_mut(civilian).shootable.set_health(0);
+    m.ped_mut(agent).shootable.set_health(0);
+
+    let mut running = m.clone();
+    // checkObjectives 已判定失敗：結束一次，平民算一次
+    m.end_with_status(MissionStatus::Failed);
+    assert_eq!(m.stats().civil_killed(), 1);
+    m.events.clear();
+
+    let suicide = DamageToInflict {
+        dtype: DamageType::Bullet,
+        dvalue: 16,
+        d_owner: Some(ObjRef::Ped(agent)),
+        ..Default::default()
+    };
+    for mission in [&mut m, &mut running] {
+        mission.ped_handle_death(agent, &suicide, env!(anim, counters));
+    }
+    assert_eq!(m.events, vec![KernelEvent::AgentDied { ped: agent }]);
+    assert_eq!(m.stats().civil_killed(), 1);
+    // 任務進行中時照常結束任務
+    assert_eq!(
+        running.events,
+        vec![KernelEvent::MissionEnded { status: MissionStatus::Failed }, KernelEvent::AgentDied { ped: agent }]
+    );
+    assert_eq!(running.stats().civil_killed(), 1);
+}
+
 #[test]
 fn take_damage_and_regeneration_follow_chest_mod() {
     let anim = tiny_anim_mgr(2048);

@@ -15,12 +15,13 @@
 //! - C++ `createAgent` 的兩個引數 `g_AgentNames[rand() % N]` 與 `rand() % 2` 的求值順序未規定。
 //!   參考版以 GCC 14 建置，引數由右至左求值：先抽性別，再抽名字。Rust 照這個順序。
 //!
-//! 照搬的 C++ bug：
+//! 修正的 C++ bug：
 //!
 //! - `loadFromFile` 讀到冷凍艙空格（`agents_.get(i) == NULL`）有幹員時，C++ `new Agent("", true)` 載入內容後
 //!   **沒有放回 `agents_`**，這個幹員（連同他的武器與改造）隨即遺失，小隊欄位也找不到他。
 //!   `reset()` 之後只有前 8 格有幹員，所以存檔裡第 9 格以後的幹員（例如任務中說服來的）讀檔後消失。
-//!   Rust 照搬，由 [`AgentManager::load_from_file`] 的測試固定。
+//!   Rust 建立後先 `set_at` 放進該格再載入。對拍的 C++ 副本以補丁 0007 改成同樣做法
+//!   （`docs/rust-remake/known-differences.md`「刻意不照做」）。
 //!
 //! 不照搬的 C++ 未定義行為：
 //!
@@ -300,7 +301,7 @@ impl AgentManager {
 
     /// 讀取存檔。呼叫前通常已 `reset`。
     ///
-    /// 冷凍艙空格有幹員時，C++ 的 bug 使他遺失，見模組說明。
+    /// 冷凍艙空格有幹員時建立新幹員放進該格，修正 C++ 讓他遺失的 bug，見模組說明。
     pub fn load_from_file(
         &mut self,
         infile: &mut PortableFile,
@@ -313,12 +314,11 @@ impl AgentManager {
         for i in 0..MAX_AGENT {
             let is_agent = infile.read8b();
             if is_agent {
-                // 空格時建立一個空幹員。C++ 沒有把它放回 agents_，所以只活到這個區塊結束
-                let mut orphan = None;
-                let agent: &mut Agent = match self.agents.get_mut(i) {
-                    Some(a) => a,
-                    None => orphan.insert(Agent::new("", true, counters)),
-                };
+                // 空格時建立一個空幹員並放進這一格（C++ 漏了放回，見模組說明）
+                if self.agents.get(i).is_none() {
+                    let _ = self.agents.set_at(i, Some(Agent::new("", true, counters)));
+                }
+                let Some(agent) = self.agents.get_mut(i) else { unreachable!("第 {i} 格剛放入幹員") };
                 agent.load_from_file(infile, v, counters);
 
                 // 改造
@@ -646,27 +646,36 @@ mod tests {
         assert!(!e.am.agent(3).unwrap().is_active());
     }
 
-    /// 照搬的 C++ bug：冷凍艙空格上的幹員讀檔時建立後沒放回冷凍艙，連同武器與改造一起遺失。
+    /// 修正的 C++ bug：冷凍艙空格上的幹員讀檔後留在該格，武器、改造與小隊欄位都還原。
     #[test]
-    fn agents_in_empty_slots_are_dropped_on_load_like_cpp() {
+    fn agents_in_empty_slots_are_kept_on_load() {
         let mut e = env();
         let mut rng = GameRng::with_seed(7);
         e.reset(false);
-        let extra = e.am.create_agent(false, &mut rng, &mut e.counters).unwrap().get_id();
-        assert_eq!(e.am.get_agents().index_of_id(extra), Some(8));
-        e.am.set_squad_member(0, Some(extra));
+        let extra = e.am.create_agent(false, &mut rng, &mut e.counters).unwrap();
+        let extra_id = extra.get_id();
+        let extra_name = extra.get_name().to_string();
+        let pistol = WeaponInstance::create_instance(e.wm.get_weapon(WeaponType::Pistol).unwrap(), 9, &mut e.counters);
+        e.am.agent_mut(8).unwrap().weapons.add_weapon(pistol);
+        assert_eq!(e.am.get_agents().index_of_id(extra_id), Some(8));
+        e.am.set_squad_member(0, Some(extra_id));
         let bytes = e.save();
 
         e.reset(false);
-        assert!(e.load(bytes));
-        assert!(e.am.agent(8).is_none());
-        // 小隊第 0 格在檔案裡指向第 9 位幹員，找不到時維持 reset 後的值
-        assert_eq!(e.am.squad_member_id(0), Some(e.am.agent(0).unwrap().get_id()));
+        assert!(e.load(bytes.clone()));
+        let a = e.am.agent(8).expect("第 9 格的幹員讀回");
+        assert_eq!(a.get_id(), extra_id);
+        assert_eq!(a.get_name(), extra_name);
+        assert_eq!(a.weapons.num_weapons(), 1);
+        assert_eq!(a.weapons.weapon(0).unwrap().ammo_remaining(), 9);
+        assert_eq!(e.am.squad_member_id(0), Some(extra_id));
+        // 讀回後再存檔，位元組完全相同
+        assert_eq!(e.save(), bytes);
     }
 
-    /// 對拍：C++ 參考版的探測結果（`agents: 64 - 66 67 68 69 70 71 - - squad: 64 0 66 67`）。
-    /// 這裡 id 從 1 起算，所以對應 `1 - 3 4 5 6 7 8 - -` 與 `1 0 3 4`。
-    /// 要點：第 9 位幹員（小隊第 0 格）遺失；小隊第 0 格仍指向冷凍艙第 0 位幹員，他的 id 被檔案內容覆寫；
+    /// 對拍：C++ 參考版套補丁 0007 後的探測結果（`agents: 64 - 66 67 68 69 70 71 72 - squad: 72 0 66 67`）。
+    /// 這裡 id 從 1 起算，所以對應 `1 - 3 4 5 6 7 8 9 -` 與 `9 0 3 4`。
+    /// 要點：第 9 位幹員讀回冷凍艙第 8 格，小隊第 0 格指向他；
     /// 小隊第 1 格與冷凍艙第 1 格因檔案為空而清除。
     #[test]
     fn load_probe_matches_cpp_reference() {
@@ -682,8 +691,8 @@ mod tests {
         let agents: Vec<String> =
             (0..10).map(|i| e.am.agent(i).map_or("-".to_string(), |a| a.get_id().to_string())).collect();
         let squad: Vec<String> = (0..4).map(|i| e.am.squad_member(i).map_or(0, Agent::get_id).to_string()).collect();
-        assert_eq!(agents.join(" "), "1 - 3 4 5 6 7 8 - -");
-        assert_eq!(squad.join(" "), "1 0 3 4");
+        assert_eq!(agents.join(" "), "1 - 3 4 5 6 7 8 9 -");
+        assert_eq!(squad.join(" "), "9 0 3 4");
     }
 
     #[test]

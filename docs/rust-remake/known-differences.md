@@ -28,6 +28,9 @@
 | `uniform_int_distribution` | 依平台 libstdc++／MSVC 實作 | 固定採 x86_64 Linux libstdc++ 的演算法（`uint_fast32_t` 為 64 位元） | 各平台結果一致；以 Linux C++ 版為對拍基準 |
 | 戰場字型的 CJK 色調 | `GameFont::drawText` 畫完不還原色彩調變；它與選單 SIZE_3、SIZE_4 及片頭字型共用同一張 16 像素圖集，任務結束後結算標題與主選單的中文沿用最後一次提示的顏色，常是黑色而看不見（C++ 中文版結算畫面截圖可見） | 畫完把 CJK 圖集還原成白色 | 中文化的顯示錯誤；英文不受影響。戰場畫面對照時，對拍補丁 0005 把 C++ 副本改成同樣的修法（`rust/oracle/README.md`） |
 | 結算畫面的中文列 | 標題以外的文字以 SIZE_2 放大成 24 像素，列距 14，各列重疊到讀不出來（C++ 中文版三個分支相同） | 中文字形維持 12 像素，西文照常放大兩倍；英文畫面與 C++ 逐像素相同 | 比照中文化補丁對研究畫面的修法（`setDoubleSize(false)`），但 C++ 的作法會連西文一起縮小，Rust 以 `cjk_x2` 只縮中文。戰場畫面對照時，對拍補丁 0006 把 C++ 副本改成同樣的修法 |
+| 讀檔時冷凍艙第 9 格以後的幹員 | `AgentManager::loadFromFile` 在冷凍艙空格 `new Agent` 載入後沒有放回 `agents_`。`reset()` 之後只有前 8 格有幹員，存檔裡第 9 格以後的幹員（例如任務中說服來的）連同武器與改造遺失，指向他的小隊欄位維持 `reset()` 後的值 | 建立後先放進該格再載入 | 存檔資料遺失。對拍補丁 0007 把 C++ 副本改成同樣做法，kmeta 的讀檔後存檔繼續逐位元組比對 |
+| 開槍自盡的死亡動畫 | `FallDeadHitAction::doExecute` 先播死亡動畫再 `handleDeath`。子彈造成的死亡掉落全部武器，手上選著武器時取消選取觸發 `handleWeaponDeselected`，無條件 `playStandOrWalkAnimation`，倒地的幹員畫成站著（`ped.cpp:831-844`、`weaponholder.cpp:81`） | 先 `handleDeath` 再播死亡動畫 | 顯示錯誤。FallDead 只在開槍自盡（Ctrl+D，沒有 V2 以上胸部改造）時出現；Recoil 路徑之後會再 `playDeadAnimation`，原本就不受影響。對拍補丁 0008 把 C++ 副本改成同樣順序 |
+| 全隊陣亡後的結算統計 | `GameplayMenu::onAgentDiedEvent` 不看任務是否已結束。`checkObjectives` 判定失敗後，下一個 tick 幹員進入死亡狀態，每個 `AgentDiedEvent` 再呼叫一次 `endWithStatus`，其中 `updateStats` 每次都把已死的行人重新累加，結算的擊殺數成倍增加 | 任務進行中才以全隊陣亡結束任務 | 結算數字錯誤。對拍補丁 0009 把 C++ 副本改成同樣條件，對拍工具的 `GameplayListeners` 一併改 |
 
 ## Rust 自有
 
@@ -59,7 +62,6 @@ C++ 的怪異行為若玩家看得到或影響存檔，照搬並列在這裡。
 | `stopMusic` | 只清 `is_playing`（`Mix_HaltMusic` 被註解），之後 `resume` 從原處繼續 |
 | `SoundManager::loadSounds` | 忽略 `loadSound` 回傳值，載入失敗的樣本仍佔一個索引 |
 | 沒有空通道 | 每次播放都記一筆 error 日誌 |
-| 讀檔時冷凍艙第 9 格以後的幹員 | `new Agent` 載入後沒有放回清單，幹員連同武器與 Mod 遺失（`reset()` 後只有前 8 格有幹員）；見 worklist `fix-load-agents-beyond-8` |
 | `createAgent(true)`、`reset(true)` | `onlyWomen ? true : ...` 讓性別旗標為真 |
 | `IPAStim` 建構後 | `effect` 為 0（先設 50 又被預設引數蓋掉） |
 | `calculateReloadingCost` | 剩餘彈藥超過容量時為負值 |
@@ -202,7 +204,7 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 |---|---|---|
 | 以指標為鍵的集合（hostiles、friends、persuaded） | `std::set<T*>`，走訪順序依記憶體位址 | 以 `ObjRef`／`PedId` 為鍵的 `BTreeSet`／`BTreeMap`，走訪順序固定 |
 | 亂數 | 全域 `rand()` 與 `thread_local` mt19937 | 每個 `Mission` 持有一個 `GameRng` |
-| 事件與音效 | 發生處直接送出或播放 | 排入 `mission.events`、`mission.sounds`，由 game 層處理。ShootingWeaponSelected（`addArmedPed` 與對其他行人廣播 WeaponOut、WeaponCleared）與 AgentDied（全隊陣亡時 `endWithStatus(Failed)`）帶來的 kernel 狀態變更，C++ 在 `GameplayMenu` 的監聽，Rust 在 kernel 內；對拍工具 `dump_kernel.cpp` 的 `GameplayListeners` 照抄 C++ 這兩段 |
+| 事件與音效 | 發生處直接送出或播放 | 排入 `mission.events`、`mission.sounds`，由 game 層處理。ShootingWeaponSelected（`addArmedPed` 與對其他行人廣播 WeaponOut、WeaponCleared）與 AgentDied（任務進行中且全隊陣亡時 `endWithStatus(Failed)`，條件見「刻意不照做」的全隊陣亡後的結算統計）帶來的 kernel 狀態變更，C++ 在 `GameplayMenu` 的監聽，Rust 在 kernel 內；對拍工具 `dump_kernel.cpp` 的 `GameplayListeners` 照抄 C++ 這兩段（AgentDied 含補丁 0009 的條件） |
 | AnimWindow 0x24 的消失動畫 | 編號 1975、1976 超出 HSTA 的 1970 個動畫，讀到索引表外；結果依記憶體內容而定（初值 0 時 `anim=4`，0xAA 時當機），對拍補丁 `0002-oracle-animwindow-0x24.patch` 讓參考版也不播放 | 記錄錯誤、不播放（第 32、34 關） |
 | `load_level_data` 短檔 | `memcpy` 越界讀 | 補零 |
 | 索引越界（pindx、vindx、scenario） | 越界讀 | 當作找不到 |
@@ -281,6 +283,5 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 
 | 行為 | 依據 |
 |---|---|
-| 背著射擊武器死亡的行人畫成站姿 | `FallDeadHitAction::doExecute` 先播死亡動畫再 `handleDeath`；掉落武器時 `deselectWeapon` 觸發 `handleWeaponDeselected`，無條件 `playStandOrWalkAnimation` 蓋掉死亡動畫（`ped.cpp:831-844`、`weaponholder.cpp:81`）。Recoil 路徑之後會再 `playDeadAnimation`，不受影響。是否修正待使用者決定（worklist `fix-dead-ped-standing`） |
 | 點擊同一格上的車輛時上車失敗 | `initMovementToDestination` 遇到同一格就失敗 |
 | 遊戲層對 ShootingWeaponSelected、AgentDied 只更新選取 | kernel 已處理持槍名單、廣播與全隊陣亡（ADR 0004 補充）；遊戲層再做一次會讓任務結束多次、統計乘倍 |
