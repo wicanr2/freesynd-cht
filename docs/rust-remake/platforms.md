@@ -115,9 +115,22 @@
 |---|---|---|---|
 | 覆蓋層的元件、放大面板、系統選單與確認框 | 中文 | 英文 | `fs_touch::overlay_text`，語言取 `TouchSnapshot::lang` |
 | 遊戲層加的快捷鈕（上一個與下一個領地、上一頁與下一頁、全員套用） | 中文 | 英文 | `fs_game::touch::extra_label` |
-| Java 端（匯入畫面、輸入對話框的確定與取消、Toast） | `res/values-zh/` | `res/values/`（英文） | Android 依 App 語言挑資源 |
+| Java 端（匯入畫面、輸入對話框的確定與取消、Toast） | `res/values-zh/` 與 `res/values-b+zh+Hant/`（內容相同） | `res/values/`（英文） | Android 依 App 語言挑資源 |
 
-覆蓋層的部分以桌面觸控模擬（`rust/docker/play.sh --language 4`，`rust/tests/play/08-touch-sim.txt`）看過主選單離開確認、世界地圖、簡報、隊伍選擇與戰場畫面，標籤都是英文。上面的模擬器結果用的 2188f0c 還沒有這項切換，模擬器上與 Java 端的英文字串都還沒測。
+英文標籤一律大寫，中間有空白的長標籤可在鈕上折成兩行，見 [android/ui-design.md](android/ui-design.md) 4.3 節。
+
+Java 端的中文放兩處。Android 7 起比對資源時會替語言補上文字（script），沒標文字的 `values-zh` 被當成簡體，zh-TW、zh-HK 取不到它，會顯示英文。`values-b+zh+Hant` 給繁體地區，`values-zh` 給簡體與未標文字的 zh，與遊戲把任何 zh 都對應到繁體中文一致。兩檔內容相同，`android-apk.sh` 建置前比對，建置後以 `aapt2 dump resources` 確認三組語系都在。
+
+2026-12-10 以 0c7ae6e 的 APK 在 x86_64 模擬器（Android 16）上驗證語言切換（en 的匯入步驟用 bceac69 的 APK，英文字串與 0c7ae6e 相同）：
+
+| App 語言 | 結果 |
+|---|---|
+| en | 匯入畫面英文。從 zip 匯入後，主選單、離開確認、接續確認、世界地圖、簡報、隊伍選擇、戰場、系統選單、放棄任務確認、武器面板的覆蓋層標籤都是大寫英文。公司名稱輸入框標題 CHANGE COMPANY NAME，按鈕 CANCEL、OK，送出 ACME 後遊戲欄位顯示 ACME |
+| zh-TW | 匯入畫面與「正在檢查與複製…」為中文，之後開場字幕、主選單、接續確認、世界地圖、戰場系統選單都是中文。輸入框標題「變更公司名稱」，按鈕「取消」「確定」 |
+| zh-CN、zh-HK、zh-Hant-TW | 匯入畫面中文 |
+| ja | 匯入畫面英文 |
+
+英文的 Toast 沒有觸發：要送出字型沒有的字，`adb shell input text` 只能送 ASCII。桌面觸控模擬（`FSR_TOUCH_SIM_DP=2.625 rust/docker/play.sh --language 4 rust/tests/play/08-touch-sim.txt`）的主選單、離開確認、隊伍選擇與戰場畫面，標籤與模擬器相同。
 
 模擬器測不到的部分：
 
