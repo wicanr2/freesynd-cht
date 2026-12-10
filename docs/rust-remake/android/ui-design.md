@@ -187,6 +187,8 @@ winit 0.30.12 在 Android 的行為：
 - 可點元件最小 48×48 dp，元件間距至少 4 dp，距螢幕邊緣至少 8 dp。
 - 主手側預設是右側。設定中開啟「左右手對調」後，兩側欄位互換，浮動元件水平鏡射，畫布位置不變。
 - 文字欄位有焦點時，字母熱鍵的快捷鈕全部隱藏，避免按鍵被當成文字。
+- 標籤用 APK 內的點陣字型（`fonts/chinese-16.fnt`、`chinese-12.fnt`）置中繪製，取放得下的最大字級與整數倍率。中間有空白的標籤，折成兩行能用更大的字，或一行放不下時，在使較寬那行最窄的空白處折成兩行（`touch_overlay.rs` 的 `layout`）。
+- 英文標籤一律大寫。這兩個字型的 ASCII 字形各自貼齊格子上緣，沒有共同基線，小寫的 p、g、y 看起來和大寫等高。
 
 ### 4.4 安全區
 
@@ -665,7 +667,7 @@ dp       = px / dp_scale
 | Java 呼叫 Rust | `native void nativeOnBackPressed()` | Android 返回 |
 | Java 呼叫 Rust | `native void nativeOnDestroy()` | Activity 銷毀，見 8.3 節 |
 
-Java 端的字串（匯入畫面、輸入對話框的確定與取消、Toast）放在 `res/values/`（英文，預設）與 `res/values-zh/`（中文）。Android 依 App 語言挑資源，遊戲在 `user.conf` 的 `language = 0` 時也依 App 語言選語言，兩者在中文時都用中文，其餘語言都用英文（遊戲本身另有法、義、德文）。
+Java 端的字串（匯入畫面、輸入對話框的確定與取消、Toast）放在 `res/values/`（英文，預設）、`res/values-zh/` 與 `res/values-b+zh+Hant/`（中文，兩檔相同）。Android 7 起比對資源會替語言補上文字（script），沒標文字的 `values-zh` 只給簡體與未標文字的 zh，繁體地區（zh-TW、zh-HK）要靠 `values-b+zh+Hant`。Android 依 App 語言挑資源，遊戲在 `user.conf` 的 `language = 0` 時也依 App 語言選語言，兩者在中文時都用中文，其餘語言都用英文（遊戲本身另有法、義、德文）。
 
 匯入流程在獨立的 `ImportActivity` 內完成，不經過 Rust。`DataImporter` 依 APK 內的 `ref/original_data.crc` 把檔案複製到 `import_tmp/`，檔名轉小寫，同時算 CRC32，全部相符才搬進 `synd-data/` 並寫入完成標記。
 

@@ -218,11 +218,11 @@ pub(crate) enum ExtraLabel {
 /// atlas 裡，見下方測試 `every_overlay_label_has_glyphs`。
 pub(crate) fn extra_label(lang: Lang, label: ExtraLabel) -> String {
     let (zh, en) = match label {
-        ExtraLabel::PrevRegion => ("上一個領地", "Prev region"),
-        ExtraLabel::NextRegion => ("下一個領地", "Next region"),
-        ExtraLabel::PrevPage => ("上一頁", "Prev page"),
-        ExtraLabel::NextPage => ("下一頁", "Next page"),
-        ExtraLabel::ApplyAll => ("全員套用", "Apply to all"),
+        ExtraLabel::PrevRegion => ("上一個領地", "PREV REGION"),
+        ExtraLabel::NextRegion => ("下一個領地", "NEXT REGION"),
+        ExtraLabel::PrevPage => ("上一頁", "PREV PAGE"),
+        ExtraLabel::NextPage => ("下一頁", "NEXT PAGE"),
+        ExtraLabel::ApplyAll => ("全員套用", "APPLY TO ALL"),
     };
     overlay_text(lang, zh, en).to_owned()
 }
@@ -324,9 +324,9 @@ mod tests {
         use super::{ExtraLabel, extra_label};
         use fs_engine::common::Lang;
         assert_eq!(extra_label(Lang::ChineseTc, ExtraLabel::PrevRegion), "上一個領地");
-        assert_eq!(extra_label(Lang::English, ExtraLabel::PrevRegion), "Prev region");
-        assert_eq!(extra_label(Lang::English, ExtraLabel::NextPage), "Next page");
-        assert_eq!(extra_label(Lang::French, ExtraLabel::ApplyAll), "Apply to all");
+        assert_eq!(extra_label(Lang::English, ExtraLabel::PrevRegion), "PREV REGION");
+        assert_eq!(extra_label(Lang::English, ExtraLabel::NextPage), "NEXT PAGE");
+        assert_eq!(extra_label(Lang::French, ExtraLabel::ApplyAll), "APPLY TO ALL");
     }
 
     #[test]

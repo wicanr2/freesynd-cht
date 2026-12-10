@@ -12,6 +12,9 @@ use crate::snapshot::{Rect, ZoneFlags};
 
 /// 覆蓋層自己的文字（元件、放大面板、系統選單、輸入對話框標題等，選單文字以外的部分）依遊戲語言選擇：
 /// 繁體中文版用中文，其餘語言用英文。覆蓋層沒有法、義、德文的譯文。
+///
+/// 英文一律寫大寫：覆蓋層字型（`fonts/chinese-16.fnt`）的 ASCII 字形各自貼齊格子上緣，沒有共同基線，小寫的 p、g、y
+/// 看起來像大寫。原版的英文介面本來就全用大寫。
 pub fn overlay_text(lang: Lang, zh: &'static str, en: &'static str) -> &'static str {
     if lang == Lang::ChineseTc { zh } else { en }
 }

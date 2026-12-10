@@ -90,9 +90,9 @@ pub fn minimal_snapshot(screen: ScreenId, ctx: &SnapshotCtx) -> TouchSnapshot {
     }
     if ctx.text_input {
         let title = if screen == ScreenId::LoadSave {
-            fs_touch::overlay_text(s.lang, "存檔名稱", "Save name")
+            fs_touch::overlay_text(s.lang, "存檔名稱", "SAVE NAME")
         } else {
-            fs_touch::overlay_text(s.lang, "名稱", "Name")
+            fs_touch::overlay_text(s.lang, "名稱", "NAME")
         };
         s.text_capture = Some(TextCapture { text: String::new(), max_chars: text_limit(screen), title: title.into() });
     }

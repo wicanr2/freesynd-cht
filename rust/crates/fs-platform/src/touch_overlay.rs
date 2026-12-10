@@ -253,12 +253,44 @@ impl OverlayFont {
             return;
         }
         let pad = (r.h * 0.1).max(2.0);
-        let (pi, s) = self.fit(text, r.w - 2.0 * pad, r.h - 2.0 * pad, max_scale);
+        let (lines, pi, s) = self.layout(text, r.w - 2.0 * pad, r.h - 2.0 * pad, max_scale);
         let p = &self.packs[pi];
-        let w = p.measure(text, s) as f64;
-        let x = (r.center().0 - w / 2.0).round() as i32;
-        let y = (r.center().1 - (p.size * s) as f64 / 2.0).round() as i32;
-        self.draw(img, text, x, y, pi, s, c);
+        let lh = p.size * s;
+        let mut y = (r.center().1 - (lh * lines.len() as i32) as f64 / 2.0).round() as i32;
+        for line in lines {
+            let w = p.measure(line, s) as f64;
+            let x = (r.center().0 - w / 2.0).round() as i32;
+            self.draw(img, line, x, y, pi, s, c);
+            y += lh;
+        }
+    }
+
+    /// 排一行或在一個空白處折成兩行，取字比較大的排法（字高為字形大小乘倍率，同高取一行）。
+    /// 兩行時挑較長那行最短的空白。回傳各行、字形包與倍率。
+    fn layout<'t>(&self, text: &'t str, max_w: f64, max_h: f64, max_scale: i32) -> (Vec<&'t str>, usize, i32) {
+        let (pi, s) = self.fit(text, max_w, max_h, max_scale);
+        let one_h = self.packs[pi].size * s;
+        let one_fits = (self.packs[pi].measure(text, s) as f64) <= max_w;
+        let p0 = &self.packs[0];
+        let split = text
+            .match_indices(' ')
+            .map(|(i, _)| (&text[..i], &text[i + 1..]))
+            .min_by_key(|(a, b)| p0.measure(a, 1).max(p0.measure(b, 1)));
+        if let Some((a, b)) = split {
+            for (pj, p) in self.packs.iter().enumerate() {
+                let top = if pj == 0 { max_scale.max(1) } else { 1 };
+                for s2 in (1..=top).rev() {
+                    let w = p.measure(a, s2).max(p.measure(b, s2)) as f64;
+                    if w <= max_w && ((2 * p.size * s2) as f64) <= max_h {
+                        if p.size * s2 > one_h || !one_fits {
+                            return (vec![a, b], pj, s2);
+                        }
+                        return (vec![text], pi, s);
+                    }
+                }
+            }
+        }
+        (vec![text], pi, s)
     }
 
     fn draw(&self, img: &mut OverlayImage, text: &str, x: i32, y: i32, pi: usize, s: i32, c: Rgba) {
@@ -528,7 +560,7 @@ mod tests {
     }
 
     /// 英文標籤（覆蓋層在非中文版用英文）：ASCII 字形去掉左右空白排列，字間 2 像素。
-    /// 停靠欄寬 88 dp、高 48 dp，3 dp/px 時扣掉留白可用約 235 × 115 像素，`Prev region` 要能用 16 像素字型 2 倍。
+    /// 停靠欄寬 88 dp、高 48 dp，扣掉留白後 3 dp/px 可用約 235 × 115 像素，2.625 dp/px（420 dpi）約 206 × 100 像素。
     #[test]
     fn ascii_labels_are_packed_tightly() {
         let f = font().expect("rust/assets/fonts 應有 CJK 字型");
@@ -541,8 +573,17 @@ mod tests {
             assert!(p.advance[gi] < p.size, "{ch} 的前進寬度 {}", p.advance[gi]);
         }
         assert!(p.advance_of('i') < p.advance_of('W'));
-        let (pi, s) = f.fit("Prev region", 235.0, 115.0, 3);
-        assert_eq!((f.packs[pi].size, s), (16, 2), "寬 {}", p.measure("Prev region", 2));
+        // 一行可用 2 倍，折成兩行可用 3 倍：取字大的
+        assert_eq!(f.fit("PREV REGION", 235.0, 115.0, 3).1, 2);
+        let (lines, pi, s) = f.layout("PREV REGION", 235.0, 115.0, 3);
+        assert_eq!((lines, f.packs[pi].size, s), (vec!["PREV", "REGION"], 16, 3));
+        // 一行只能用最小字時，在空白處折成兩行
+        assert_eq!(f.fit("CONFIGURE COMPANY", 206.0, 100.0, 3).1, 1);
+        let (lines, pi, s) = f.layout("CONFIGURE COMPANY", 206.0, 100.0, 3);
+        assert_eq!((lines, f.packs[pi].size, s), (vec!["CONFIGURE", "COMPANY"], 16, 2));
+        // 沒有空白、或一行已夠大，不折
+        assert_eq!(f.layout("BACK", 206.0, 100.0, 3).0, ["BACK"]);
+        assert_eq!(f.layout("IPA 全開", 206.0, 100.0, 3).0, ["IPA 全開"]);
     }
 
     #[test]
