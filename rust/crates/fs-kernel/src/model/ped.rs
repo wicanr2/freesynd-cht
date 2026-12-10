@@ -1419,6 +1419,10 @@ impl Mission {
     /// 我方幹員死亡時，C++ 發出 `AgentDiedEvent`，接收端 `GameplayMenu::onAgentDiedEvent` 在全隊陣亡時呼叫
     /// `endWithStatus(kMissionStatusFailed)`。依 ADR 0004 這一步改由 kernel 當場執行，佇列中的順序是
     /// `MissionEnded`（全隊陣亡時）再 `AgentDied`，與 C++ 接收端的執行順序相同。game 層只需更新選取（`updateSelectionForDeadAgent`）。
+    ///
+    /// C++ 接收端不看任務是否已結束：`checkObjectives` 已判定失敗後，每個 `AgentDiedEvent` 再呼叫一次 `endWithStatus`，
+    /// 其中的 `updateStats` 每次都把已死的行人重新累加，結算的擊殺數成倍增加。Rust 只在任務進行中時結束任務。
+    /// 對拍的 C++ 副本以補丁 0009 改成同樣做法（`docs/rust-remake/known-differences.md`「刻意不照做」）。
     pub fn ped_handle_death(&mut self, pid: PedId, damage: &DamageToInflict, env: &mut SimEnv<'_>) {
         self.peds[pid.index()].movable.clear_destination();
         self.peds[pid.index()].switch_action_state_to(PA_SM_DEAD);
@@ -1436,7 +1440,7 @@ impl Mission {
         }
         self.ped_update_persuaded_relations(pid);
         if self.peds[pid.index()].is_our_agent() {
-            if self.squad.is_all_dead(&self.peds) {
+            if self.status == MissionStatus::Running && self.squad.is_all_dead(&self.peds) {
                 self.end_with_status(MissionStatus::Failed);
             }
             self.events.push(KernelEvent::AgentDied { ped: pid });

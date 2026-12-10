@@ -10,7 +10,8 @@
 //! 1. 重設四個 Manager，存檔 S0。
 //! 2. 研究：送入已知武器加成、啟動雷射研究、推進 30 步（途中切換到改造研究）。
 //! 3. 開放更多武器與改造、設定幹員（改造、武器、停用、死亡、小隊、`destroyAgentSlot`、`createAgent`），存檔 S1。
-//! 4. 重設後讀入 S1，再存檔 S2（C++ 讀檔不會把新建的幹員放回冷凍艙，見 `agent_manager` 說明）。
+//! 4. 重設後讀入 S1，再存檔 S2。讀檔修正了 C++ 漏放回冷凍艙第 9 格以後幹員的 bug（見 `agent_manager` 說明），
+//!    參考程式套對拍補丁 0007 後 S2 與 S1 相同。
 //! 5. 讀檔後的研究繼續推進到第 160 步，途中多項研究完成。
 //!
 //! 參考程式的計數器從 `agent_cnt = 41` 開始（它先跑過 v1.0 幹員讀取的情境），Rust 一開始照設。
@@ -430,13 +431,13 @@ fn run_scenario() -> (World, Vec<Vec<u8>>) {
     w.reset_all();
     w.load_all(s1.all());
     let s2 = w.save_all();
-    check("save_s2", &s2.all(), 909, 0x44ac_8d21_0905_954e);
+    check("save_s2", &s2.all(), 1034, 0x79a4_fe67_2a07_4636);
     check("save_s2_wm", &s2.wm, 52, 0x6caf_77a5_c0ed_ee8f);
     check("save_s2_mm", &s2.mm, 68, 0xb0ed_13a0_d858_c5cb);
-    check("save_s2_am", &s2.am, 414, 0x8982_43da_eaca_d575);
+    check("save_s2_am", &s2.am, 539, 0x2d69_de81_8f6b_2b8d);
     check("save_s2_rm", &s2.rm, 375, 0x03b7_c315_57ea_d052);
     let ag2 = w.agent_state(false, id5, id_c4);
-    check("agents_after_load", ag2.as_bytes(), 568, 0x4a82_a4e5_2c47_c4b5);
+    check("agents_after_load", ag2.as_bytes(), 636, 0x155c_29af_f937_caaa);
     writeln!(trace, "after-load {} active={}", w.list_state(), w.active_id()).unwrap();
 
     // ---- 讀檔後的研究繼續跑 ----

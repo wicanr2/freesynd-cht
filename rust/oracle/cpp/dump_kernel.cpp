@@ -977,7 +977,8 @@ struct TraceResult {
     Mission *mission = nullptr;
 };
 
-// 遊戲的 GameplayMenu 在任務期間收聽的事件中，會改 kernel 狀態的兩個處理函式，照 game/menus/gameplaymenu.cpp 逐行抄。
+// 遊戲的 GameplayMenu 在任務期間收聽的事件中，會改 kernel 狀態的兩個處理函式，照 game/menus/gameplaymenu.cpp
+// （套補丁 0009 後）逐行抄。
 // Rust 版把這兩段放在 kernel 內（ped_fire_shooting_weapon_selected、全隊陣亡時 end_with_status），所以對拍時 C++ 端
 // 也要有。只改介面的部分（updateSelectionForDeadAgent、音效）不抄。GameplayMenu 在 start 之後的 handleShow 才登記。
 class GameplayListeners {
@@ -1012,9 +1013,9 @@ private:
         }
     }
 
-    // GameplayMenu::onAgentDiedEvent 的任務結束判斷
+    // GameplayMenu::onAgentDiedEvent 的任務結束判斷，加上補丁 0009 的條件：任務已結束時不再結束一次
     void onAgentDied([[maybe_unused]] AgentDiedEvent *pEvt) {
-        if (m_->getSquad()->isAllDead()) m_->endWithStatus(Mission::kMissionStatusFailed);
+        if (m_->isRunning() && m_->getSquad()->isAllDead()) m_->endWithStatus(Mission::kMissionStatusFailed);
     }
 
     Mission *m_;

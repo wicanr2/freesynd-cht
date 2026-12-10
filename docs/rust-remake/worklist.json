@@ -4,9 +4,6 @@
   "layers": {"module":"C++ 模組尚未有對應的 Rust 移植","feature":"玩家會撞到的功能缺口","verification":"做了但還沒對 C++ 參考版驗過","platform":"平台建置與打包"},
   "items": [
     {"id":"plat-macos","layer":"platform","group":"platform","title":"macOS .app（osxcross 在本機 Docker 交叉編譯 x86_64 與 arm64，不需推送）","verify":{"kind":"manual","note":"遊戲本體已重打，靜態驗收通過（雙架構、arm64 有 LC_CODE_SIGNATURE、只連系統框架）；待使用者在 Mac 上確認能啟動"}},
-    {"id":"ver-android-device","layer":"verification","group":"android","title":"真機執行 APK：原生 ARM 處理器上的 arm64-v8a、震動、手感與系統手勢（設計文件第 10 節第 5 期）。arm64-v8a 經 ARM 轉譯、16 KB 分頁、注音組字與 Toast 已在模擬器驗過，見 platforms.md 的「Android 執行期驗證」","verify":{"kind":"manual","note":"需要使用者的 Android 手機"}},
-    {"id":"fix-load-agents-beyond-8","layer":"feature","group":"kernel-meta","title":"C++ 讀檔時冷凍艙第 9 格以後的幹員遺失（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"AgentManager::load_from_file；修正要登記刻意差異"}},
-    {"id":"fix-dead-ped-standing","layer":"feature","group":"kernel-sim","title":"C++ bug：背著射擊武器死亡的行人畫成站姿（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"修正要改 FallDead 順序，並同步對拍補丁與 known-differences"}},
-    {"id":"fix-debrief-double-count","layer":"feature","group":"kernel-sim","title":"C++ bug：全隊陣亡後每個 AgentDiedEvent 又呼叫一次 endWithStatus，updateStats 重複累加，結算的擊殺數成倍增加（照搬中）；是否修正待使用者決定","verify":{"kind":"manual","note":"rust/oracle/README.md「遊戲層的事件處理」與情境 m01-alldead；修正要同步對拍補丁與 known-differences"}}
+    {"id":"ver-android-device","layer":"verification","group":"android","title":"真機執行 APK：原生 ARM 處理器上的 arm64-v8a、震動、手感與系統手勢（設計文件第 10 節第 5 期）。arm64-v8a 經 ARM 轉譯、16 KB 分頁、注音組字與 Toast 已在模擬器驗過，見 platforms.md 的「Android 執行期驗證」","verify":{"kind":"manual","note":"需要使用者的 Android 手機"}}
   ]
 }

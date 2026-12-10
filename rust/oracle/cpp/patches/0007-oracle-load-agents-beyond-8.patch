@@ -1,0 +1,20 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：AgentManager::loadFromFile 在冷凍艙空格建立的幹員放回 agents_，與 Rust 版相同。只由
+rust/oracle/build-cpp.sh 套到 ~/syndicates/.rs-cache/<快取>/src，不改 C++ repo。
+
+C++ 版 new Agent 載入內容後沒有放回 agents_，reset() 之後只有前 8 格有幹員，存檔裡第 9 格以後的幹員連同武器與
+改造在讀檔後消失（docs/rust-remake/known-differences.md「讀檔時冷凍艙第 9 格以後的幹員」）。Rust 版修正了這個
+bug，對拍副本套上同樣的修法，kmeta 的讀檔後存檔 S2 才能繼續逐位元組比對。
+
+--- a/kernel/src/mgr/agentmanager.cpp
++++ b/kernel/src/mgr/agentmanager.cpp
+@@ -190,6 +190,8 @@
+             if (pAgent == NULL) {
+                 // Create an empty agent
+                 pAgent = new Agent("", true);
++                // 對拍補丁：同 Rust 版，放回冷凍艙這一格（known-differences「讀檔時冷凍艙第 9 格以後的幹員」）
++                agents_.setAt(i, pAgent);
+             }
+             pAgent->loadFromFile(infile, v);
+

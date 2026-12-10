@@ -1297,8 +1297,11 @@ impl Mission {
             HitKind::FallDead => {
                 if running {
                     self.ped_take_damage(pid, &damage);
-                    self.peds[pid.index()].play_dying_animation(anim);
+                    // C++ 先播死亡動畫再 handleDeath；handleDeath 掉落選取中的射擊武器時，取消選取會改播站姿，
+                    // 行人倒地後畫成站著。這裡先 handleDeath 再播死亡動畫，對拍的 C++ 副本以補丁 0008 改成同樣順序
+                    // （docs/rust-remake/known-differences.md「刻意不照做」）
                     self.ped_handle_death(pid, &damage, env);
+                    self.peds[pid.index()].play_dying_animation(anim);
                     self.act_mut(pid, aid).set_succeeded();
                 }
             }

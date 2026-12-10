@@ -1,0 +1,24 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+對拍用補丁：FallDeadHitAction::doExecute 先 handleDeath 再播死亡動畫，與 Rust 版相同。只由
+rust/oracle/build-cpp.sh 套到 ~/syndicates/.rs-cache/<快取>/src，不改 C++ repo。
+
+C++ 版先播死亡動畫再 handleDeath。子彈造成的死亡會掉落全部武器，選著射擊武器時取消選取觸發
+handleWeaponDeselected，它無條件 playStandOrWalkAnimation，倒地的行人畫成站著
+（docs/rust-remake/known-differences.md「背著射擊武器死亡的行人畫成站姿」）。FallDead 只在開槍自盡時出現。
+Rust 版修正了這個顯示錯誤，對拍副本套上同樣的順序，自盡之後的戰場畫面才能繼續逐像素比對。
+
+--- a/kernel/src/ia/actions.cpp
++++ b/kernel/src/ia/actions.cpp
+@@ -871,8 +871,10 @@
+ bool FallDeadHitAction::doExecute([[maybe_unused]] uint32_t elapsed, [[maybe_unused]] Mission *pMission, PedInstance *pPed) {
+     if (status_ == kActStatusRunning) {
+         pPed->takeDamage(damage_);
+-        pPed->playDyingAnimation();
++        // 對拍補丁：同 Rust 版，先 handleDeath 再播死亡動畫，掉落武器改播的站姿不會蓋掉死亡動畫
++        // （known-differences「背著射擊武器死亡的行人畫成站姿」）
+         pPed->handleDeath(damage_);
++        pPed->playDyingAnimation();
+         setSucceeded();
+     }
+     return true;
