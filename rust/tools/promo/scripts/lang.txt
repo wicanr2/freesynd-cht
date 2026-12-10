@@ -1,0 +1,10 @@
+# 推廣片：介面語言對照（hd-crisp 座標）。同一份腳本以 play.sh --language 4（英文）與 5（繁體中文）各跑一次。
+10 key Space
+100 dump /out/lang/010-main.png
+110 key F2
+215 dump /out/lang/020-map.png
+220 click 80 430
+330 dump /out/lang/030-brief.png
+340 click 80 430
+450 dump /out/lang/040-select.png
+451 exit
