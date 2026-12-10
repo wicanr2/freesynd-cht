@@ -15,6 +15,10 @@
 # NDK 精簡：只保留交叉編譯 arm64-v8a 與 x86_64 用得到的部分（clang、lld、llvm 工具、sysroot、compiler-rt 的
 # builtins 與 libunwind）。刪掉 lldb、clangd、clang-tidy、simpleperf、shader-tools、sanitizer 執行庫與 32 位元
 # sysroot 的函式庫，約省 1 GB。刪除前後的大小印在建置日誌裡。
+#
+# 權限：容器以呼叫者的 UID 執行，檔案要所有人可讀。chmod 只對本層建立的 SDK 與 Gradle 做；
+# `/usr/local/rustup` 屬於基底層，chmod -R 會把整個目錄（約 0.9 GB）複製進本層。基底層的 rustup 已經
+# 所有人可讀，`rustup target add` 在 umask 022 下新增的檔案也是，所以只檢查、不改。
 FROM freesynd-rs-build:latest
 
 ARG CMDLINE_TOOLS=commandlinetools-linux-17093898_latest.zip
@@ -65,7 +69,8 @@ RUN set -eux; \
     mv "/opt/gradle-${GRADLE_VERSION}" /opt/gradle; \
     rm gradle.zip; \
     rustup target add --toolchain 1.100.1 aarch64-linux-android x86_64-linux-android; \
-    chmod -R a+rX "$ANDROID_HOME" /opt/gradle /usr/local/rustup; \
+    chmod -R a+rX "$ANDROID_HOME" /opt/gradle; \
+    bad=$(find /usr/local/rustup \( ! -perm -o+r -o -type d ! -perm -o+x \) -print -quit); test -z "$bad" || { echo "rustup 有不可讀的檔案：$bad"; exit 1; }; \
     rm -rf /root/.android /root/.gradle /tmp/*
 
 ENV PATH=/opt/gradle/bin:/opt/android-sdk/build-tools/${BUILD_TOOLS}:/opt/android-sdk/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
