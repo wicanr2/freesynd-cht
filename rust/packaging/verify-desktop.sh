@@ -4,7 +4,10 @@
 # 桌面封包的啟動驗證：Linux AppImage 與 Windows zip 各以輸入腳本走一段玩家路徑，存下畫布，
 # 再與開發版（rust/docker/play.sh）同一份腳本的畫布逐像素比對。
 #
-# 用法：rust/packaging/verify-desktop.sh <repo 外的輸出目錄>
+# 用法：rust/packaging/verify-desktop.sh [--full] <repo 外的輸出目錄>
+#
+#   --full    驗內附原版資料的完整版（--with-data 建的 *-完整版-x86_64.AppImage 與 *-full-win64.zip）。容器不掛
+#             原版資料，也不寫 data_dir，封包要靠自己帶的資料跑完。沒給時驗一般版，原版資料由外部提供
 #
 #   linux/    AppImage 在 freesynd-rs-build 內以 Xvfb 加 mesa lavapipe 執行（APPIMAGE_EXTRACT_AND_RUN=1）
 #   windows/  zip 解開後在 freesynd-wine（Wine 9）內以 Xvfb 加 lavapipe 執行 zip 附的 play-wine.sh
@@ -25,12 +28,22 @@ SYND_DATA=${SYND_DATA:-$(cd "$MAIN/.." && pwd)/freesynd/synd-data}
 DIST=$CACHE/dist
 SCRIPT=$RUST/tests/play/04-accept-mission.txt
 
+FULL=0
+if [[ "${1:-}" == --full ]]; then FULL=1; shift; fi
 [[ $# -eq 1 ]] || { sed -n 4,17p "$0" >&2; exit 2; }
 mkdir -p "$1"
 OUT=$(cd "$1" && pwd)
 case "$OUT" in "$MAIN"/*) echo "輸出目錄要在 repo 外：$OUT" >&2; exit 2 ;; esac
-APPIMAGE=$(ls "$DIST"/*-x86_64.AppImage | head -1)
-ZIP=$(ls "$DIST"/*-win64.zip | head -1)
+if [[ $FULL == 1 ]]; then
+    APPIMAGE=$(ls "$DIST"/*-完整版-x86_64.AppImage | head -1)
+    ZIP=$(ls "$DIST"/*-full-win64.zip | head -1)
+    DATA_MOUNT=()
+else
+    APPIMAGE=$(ls "$DIST"/*-x86_64.AppImage | grep -v -- "-完整版-" | head -1)
+    ZIP=$(ls "$DIST"/*-win64.zip | grep -v -- "-full-" | head -1)
+    DATA_MOUNT=(-v "$SYND_DATA":/synd-data:ro)
+fi
+echo "封包：$(basename "$APPIMAGE")、$(basename "$ZIP")"
 for f in "$APPIMAGE" "$ZIP" "$SCRIPT"; do test -f "$f" || { echo "找不到 $f" >&2; exit 2; }; done
 test -d "$SYND_DATA" || { echo "找不到原版資料 $SYND_DATA" >&2; exit 2; }
 rm -rf "${OUT:?}/linux" "$OUT/windows" "$OUT/dev"
@@ -55,12 +68,12 @@ echo "== Linux AppImage"
 timeout -s KILL 900 docker run --rm --network none -u "$(id -u):$(id -g)" --memory 3g --cpus 2 --pids-limit 512 \
     --log-opt max-size=10m --log-opt max-file=3 \
     -e HOME=/tmp/home -e APPIMAGE_EXTRACT_AND_RUN=1 -e USER_CONF="$USER_CONF" -e DUMP_DIRS="$DUMP_DIRS" \
-    -v "$OUT/in":/in:ro -v "$OUT/linux":/out -v "$SYND_DATA":/synd-data:ro \
+    -v "$OUT/in":/in:ro -v "$OUT/linux":/out "${DATA_MOUNT[@]}" -e FULL="$FULL" \
     freesynd-rs-build:latest bash -c '
 set -u
 mkdir -p "$HOME/.config/freesynd-zhtw" /tmp/run && cd /tmp/run
 for d in $DUMP_DIRS; do mkdir -p "$d"; done
-printf "data_dir = /synd-data\n" > "$HOME/.config/freesynd-zhtw/freesynd.ini"
+[ "$FULL" = 1 ] || printf "data_dir = /synd-data\n" > "$HOME/.config/freesynd-zhtw/freesynd.ini"
 printf "%s\n" "$USER_CONF" > "$HOME/.config/freesynd-zhtw/user.conf"
 cp /in/app.AppImage /tmp/app.AppImage && chmod +x /tmp/app.AppImage
 Xvfb :77 -screen 0 1280x960x24 -nolisten tcp >/dev/null 2>&1 &
@@ -74,7 +87,7 @@ echo "== Windows zip（Wine）"
 timeout -s KILL 1200 docker run --rm --network none -u "$(id -u):$(id -g)" --memory 3g --cpus 2 --pids-limit 512 \
     --log-opt max-size=10m --log-opt max-file=3 \
     -e HOME=/tmp/home -e WINEDEBUG=-all -e USER_CONF="$USER_CONF" -e DUMP_DIRS="$DUMP_DIRS" \
-    -v "$OUT/in":/in:ro -v "$OUT/windows":/out -v "$SYND_DATA":/synd-data:ro \
+    -v "$OUT/in":/in:ro -v "$OUT/windows":/out "${DATA_MOUNT[@]}" -e FULL="$FULL" \
     freesynd-wine:latest bash -c '
 set -u
 mkdir -p "$HOME" /tmp/w && cd /tmp/w
@@ -82,7 +95,7 @@ for d in $DUMP_DIRS; do mkdir -p "$d"; done
 python3 -c "import zipfile; zipfile.ZipFile(\"/in/win.zip\").extractall(\".\")" 2>/dev/null || unzip -q /in/win.zip
 TOP=$(ls -d */ | head -1)
 cd "$TOP"
-rm -rf synd-data && ln -s /synd-data synd-data
+[ "$FULL" = 1 ] || { rm -rf synd-data && ln -s /synd-data synd-data; }
 printf "%s\n" "$USER_CONF" | sed "s/\$/\r/" > user.conf
 Xvfb :78 -screen 0 1280x960x24 -nolisten tcp >/dev/null 2>&1 &
 for _ in $(seq 1 50); do [ -S /tmp/.X11-unix/X78 ] && break; sleep 0.1; done

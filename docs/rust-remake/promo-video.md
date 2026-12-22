@@ -33,8 +33,9 @@ PROMO_SIDES=cpp rust/tools/promo/capture.sh sync fail   # 只跑 C++ 那一邊
 | `sync` | `rust/tests/play/06-gameplay-success.txt`，兩邊每 2 幀存一張 | `sync/{rs,cpp}/{m,g,p,s}/` |
 | `fail` | `07-gameplay-failure.txt`，開槍自盡前後逐幀、結算每 50 幀 | `fail/{rs,cpp}/{k,d}/` |
 | `profiles` | Rust `classic`（`scripts/classic.txt`）與 `hd-smooth`（`06-gameplay-success-hd-smooth.txt`） | `profiles/` |
-| `lang` | Rust 英文與繁體中文（`scripts/lang.txt`） | `lang/{en,zh}/` |
+| `lang` | Rust 英文、繁體中文、日文、簡體中文（`scripts/lang.txt`） | `lang/{en,zh,ja,sc}/` |
 | `platforms` | `.rs-cache/dist` 的 AppImage 與 Windows zip（Wine）跑 `04-accept-mission.txt`，與 `rust/packaging/verify-desktop.sh` 同樣的執行方式；開發版以 `play.sh --tgt promo` 跑同一份腳本，`report.txt` 記兩個封包對開發版的 AE | `platforms/{linux,windows,dev}/`、`platforms/report.txt` |
+| `android` | 收 `.rs-cache/promo-src/android/` 的 `menu.mp4`、`battle.mp4`，轉成 25 fps（選單段 1.75 倍速），抽一格給四平台 | `android/` |
 | `audio` | 兩邊跑 `scripts/audio-game.txt` 進第 1 關戰場，錄戰場音樂 | `audio/{cpp,rs}-game.wav` |
 | `ae` | `sync` 每對影格的 AE | `sync/ae.txt` |
 
@@ -85,7 +86,7 @@ PROMO_SIDES=cpp rust/tools/promo/capture.sh sync fail   # 只跑 C++ 那一邊
 
 ## 分鏡表
 
-總長 130.48 秒（3262 幀）。段落長度以幀數計，`compose.sh` 每次合成都重寫 `out/storyboard.tsv`。
+總長 149.68 秒（3742 幀）。段落長度以幀數計，`compose.sh` 每次合成都重寫 `out/storyboard.tsv`。
 
 | 段落 | 起（秒） | 迄（秒） | 內容 |
 |---|---|---|---|
@@ -104,12 +105,13 @@ PROMO_SIDES=cpp rust/tools/promo/capture.sh sync fail   # 只跑 C++ 那一邊
 | 13 music-rs | 82.88 | 91.48 | 差異 4：Rust fs-opl 8.6 秒，右邊加亮 |
 | 14 rust | 91.48 | 94.48 | 章節字卡「Rust 版自有」 |
 | 15 profiles | 94.48 | 102.48 | classic、hd-crisp、hd-smooth 三格實機畫面 |
-| 16 platforms | 102.48 | 110.48 | Linux AppImage、Windows zip 兩格實機畫面（對開發版 5/5 張 AE = 0），macOS、Android 兩格文字方塊 |
-| 17 android | 110.48 | 114.48 | Android 觸控（占位字卡） |
-| 18 lang | 114.48 | 122.48 | 繁中、英文兩格實機簡報畫面，日文、簡中兩格占位 |
-| 19 end | 122.48 | 130.48 | 結尾卡，底圖是壓暗的 Rust 戰場畫面 |
+| 16 platforms | 102.48 | 110.48 | Linux AppImage、Windows zip 兩格實機畫面（對開發版 5/5 張 AE = 0），Android 一格模擬器錄影，macOS 一格文字方塊 |
+| 17 android-menu | 110.48 | 121.80 | Android 模擬器錄影，1.75 倍速：主選單、地圖、簡報、隊伍選擇到戰場 |
+| 18 android-battle | 121.80 | 133.68 | Android 模擬器錄影，原速：全選、點地面移動、拖曳捲動、選手槍、長按開火 |
+| 19 lang | 133.68 | 141.68 | 繁中、英文、日文、簡中四格實機的隊伍選擇畫面 |
+| 20 end | 141.68 | 149.68 | 結尾卡，底圖是壓暗的 Rust 戰場畫面 |
 
-配樂：01 到 11 與 14 到 19 是 Rust 版錄到的戰場音樂（11 結束時淡出、14 起接續），12、13 換成兩版各自的錄音，最後 3 秒淡出。
+配樂：01 到 11 與 14 到 20 是 Rust 版錄到的戰場音樂（11 結束時淡出、14 起接續），12、13 換成兩版各自的錄音，最後 3 秒淡出。
 
 ## 差異段落的選擇
 
@@ -127,12 +129,19 @@ PROMO_SIDES=cpp rust/tools/promo/capture.sh sync fail   # 只跑 C++ 那一邊
 - 全隊陣亡後的結算統計：`07-gameplay-failure.txt` 沒有擊殺任何行人，C++ 重複結算後的數字仍是 0。以英文介面（language 4）跑同一份衍生腳本，第 4900 到 5200 幀的結算七張兩邊 AE 都是 0。要拍得另寫一份先擊殺再全隊陣亡的腳本。
 - 讀檔時冷凍艙第 9 格以後的幹員：需要先說服到第 9 名以上的幹員再存讀檔，現有腳本走不到。
 
-## 占位段落
+## Android 錄影
 
-| 段落 | 目前 | 補上時 |
-|---|---|---|
-| Android 觸控 | 字卡 `work/assets/card-android.png`（`assets.sh` 的 `card-android`） | 模擬器錄影放在 `.rs-cache/promo-src/android/`（附 README.txt）。在 `compose.sh` 把 `still android` 換成影片段落（縮放到 720 高、左右留邊或與桌面觸控模擬並排），四平台方塊的 Android 一格改用錄影截圖 |
-| 日文、簡體中文 | 介面語言格狀畫面的兩格文字方塊 | 語言合併後在 `capture.sh` 的 `step_lang` 以對應的語言編號多跑兩次 `run_rs`（同一份 `scripts/lang.txt`），`assets.sh` 的 `g3`、`g4` 改用實機畫面 |
+`scripts/android-clips.sh` 在模擬器容器內執行，以 `adb shell input` 送觸控、`screenrecord` 錄 1600×720。
+
+```
+export FSR_EMU_SHARE=<共用資料夾>
+rust/packaging/android-emu.sh start
+rust/packaging/android-emu.sh adb install -r /apk/極道梟雄-rust-完整版-android.apk   # 裝好後啟動一次
+cp rust/tools/promo/scripts/android-clips.sh "$FSR_EMU_SHARE"/
+rust/packaging/android-emu.sh sh /share/android-clips.sh
+cp "$FSR_EMU_SHARE"/clips/*.mp4 <syndicates>/.rs-cache/promo-src/android/
+rust/tools/promo/capture.sh android
+```
 
 ## 驗收
 

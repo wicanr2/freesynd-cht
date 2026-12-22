@@ -6,7 +6,7 @@
 # Linux AppImage 與 Windows zip 的畫布。輸出全部含原版素材，放在 repo 外。
 #
 # 用法：rust/tools/promo/capture.sh [步驟...]
-#   步驟：cpp-build sync fail profiles lang platforms audio ae（不給則依序全跑）
+#   步驟：cpp-build sync fail profiles lang platforms android audio ae（不給則依序全跑）
 #
 #   cpp-build  建 C++ 參考版副本 $PROMO_CPP_CACHE：commit 3370af7（hd/640x480），只套補丁 0001、0003、0004
 #              （亂數種子與腳本驅動），不套 0005 到 0009，保留 C++ 原本的中文顯示錯誤與三個 bug
@@ -15,11 +15,13 @@
 #   profiles   Rust classic（scripts/classic.txt）與 hd-smooth（06-gameplay-success-hd-smooth.txt）
 #   lang       Rust 英文、繁體中文、日文、簡體中文（scripts/lang.txt）
 #   platforms  .rs-cache/dist 的 AppImage 與 Windows zip（Wine）跑 04-accept-mission.txt
+#   android    收模擬器錄影（scripts/android-clips.sh 錄的 menu.mp4、battle.mp4）：選單段 1.75 倍速，另抽一格給四平台
 #   audio      兩邊跑 scripts/audio-game.txt 錄第 1 關戰場音樂：C++ 用 SDL disk 驅動，Rust 用 ALSA file 外掛
 #   ae         sync 每對影格的 AE（不同像素數）寫進 cap/sync/ae.txt
 #
 # 輸出：$PROMO_DIR/cap/<步驟>/
 # 環境變數：PROMO_DIR（預設 <syndicates>/.rs-cache/promo）、PROMO_CPP_CACHE（預設 <syndicates>/.rs-cache/cpp-oracle-promo）、
+#   PROMO_ANDROID（模擬器錄影所在，預設 <syndicates>/.rs-cache/promo-src/android）、
 #   PROMO_TGT（cargo 目標目錄名，預設 promo）、PROMO_SIDES（sync、fail、audio 只跑哪一邊，預設 "rs cpp"）、
 #   SYND_DATA、FSR_CPUS／FSR_MEM（預設 2／6g）
 set -euo pipefail
@@ -206,13 +208,26 @@ step_lang() {
     run_rs "$HERE/scripts/lang.txt" "$d/sc" hd-crisp 7
 }
 
+# 模擬器錄影是可變幀率，轉成固定 25 fps。battle 的第 9.8 秒是長按開火
+step_android() {
+    local d=$CAP/android src=${PROMO_ANDROID:-$SYNDICATES/.rs-cache/promo-src/android}
+    need_dir "$src"
+    for f in menu.mp4 battle.mp4; do test -f "$src/$f" || { echo "找不到 $src/$f（先跑 scripts/android-clips.sh）" >&2; exit 2; }; done
+    rm -rf "$d"; mkdir -p "$d"
+    timeout 600 docker run "${DOCKER_LIMITS[@]}" --name "fsr-promo-android-$$" -v "$src":/s:ro -v "$d":/d "$VIDEO_IMAGE" bash -euc '
+E="-an -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -threads 2"
+ffmpeg -v error -y -i /s/menu.mp4 -vf "setpts=PTS/1.75,fps=25" $E /d/menu.mp4
+ffmpeg -v error -y -i /s/battle.mp4 -vf "fps=25" $E /d/battle.mp4
+ffmpeg -v error -y -ss 9.8 -i /s/battle.mp4 -frames:v 1 /d/tile.png'
+}
+
 # 與 rust/packaging/verify-desktop.sh 相同的執行方式，輸出改到 cap/platforms；開發版以 play.sh --tgt promo 跑，
 # report.txt 記兩個封包對開發版的 AE
 step_platforms() {
     local d=$CAP/platforms app zip
     rm -rf "$d"; mkdir -p "$d/in" "$d/linux" "$d/windows"
-    app=$(ls "$DIST"/*-x86_64.AppImage | head -1)
-    zip=$(ls "$DIST"/*-win64.zip | head -1)
+    app=$(ls "$DIST"/*-x86_64.AppImage | grep -v -- "-完整版-" | head -1)
+    zip=$(ls "$DIST"/*-win64.zip | grep -v -- "-full-" | head -1)
     cp "$app" "$d/in/app.AppImage"
     cp "$zip" "$d/in/win.zip"
     cp "$PLAY/04-accept-mission.txt" "$d/in/script.txt"
@@ -338,7 +353,7 @@ awk "NR > 1 { split(\$1, p, \"/\"); n[p[1]]++; if (\$2 == \"0\") z[p[1]]++ } END
 }
 
 STEPS=("$@")
-[[ ${#STEPS[@]} -gt 0 ]] || STEPS=(cpp-build sync fail profiles lang platforms audio ae)
+[[ ${#STEPS[@]} -gt 0 ]] || STEPS=(cpp-build sync fail profiles lang platforms android audio ae)
 for s in "${STEPS[@]}"; do
     echo "==== $s"
     case "$s" in
@@ -348,6 +363,7 @@ for s in "${STEPS[@]}"; do
         profiles) step_profiles ;;
         lang) step_lang ;;
         platforms) step_platforms ;;
+        android) step_android ;;
         audio) step_audio ;;
         ae) step_ae ;;
         *) echo "未知步驟 $s" >&2; exit 2 ;;

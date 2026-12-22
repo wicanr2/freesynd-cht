@@ -163,12 +163,13 @@ sub "$A/sub-music-cpp.png" "同一首戰場配樂、同一份原版音色庫 SAM
 sub "$A/sub-music-rs.png" "同一首戰場配樂、同一份原版音色庫 SAMPLE.OPL" "現在播放：Rust 版 fs-opl（AIL 的聲部配置與事件順序）"
 
 # ---------- Android 觸控錄影的底圖與字幕 ----------
-cp "$A/bg.png" "$A/android-base.png"
+# 下方 560 起是字幕條，蓋掉背景的角框
+magick "$A/bg.png" -fill "$BG_DEEP" -draw "rectangle 0,560 $W,$H" PNG32:"$A/android-base.png"
 text "$T/ah.png" "$FONT_BODY" 30 "$ACCENT" "Android 版"
 text "$T/as.png" "$FONT_MONO" 18 "$DIM" "模擬器錄影・2400×1080・觸控覆蓋層"
 put "$A/android-base.png" "$T/ah.png" 108 24
 put "$A/android-base.png" "$T/as.png" 290 34
-sub "$A/sub-android-menu.png" "選單：畫面旁的大按鈕對應遊戲裡的小按鈕" "點選領地、看簡報、選隊伍、進戰場"
+sub "$A/sub-android-menu.png" "選單：畫面旁的大按鈕對應遊戲裡的小按鈕" "看地圖、讀簡報、選隊伍、進戰場・1.75 倍速"
 sub "$A/sub-android-battle.png" "戰場：點地面移動、拖曳捲動、長按開火" "左側選幹員，右側暫停、武器、接續、開火"
 
 # ---------- 差異的靜止畫面 ----------
