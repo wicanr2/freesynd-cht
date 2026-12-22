@@ -224,6 +224,27 @@ fn r9_6_07_pan_start_single_finger() {
     assert!(r.t.overlay().markers.is_empty());
 }
 
+/// 第 7、8 列：快速拖曳時第一個移動事件已超過門檻很遠。只扣門檻內的 12 dp，其餘位移在節流期滿時送出，
+/// 畫面跟著手指。模擬器上以 150 ms 的拖曳量到：基準點取目前位置時，畫面少走多達三分之一。
+#[test]
+fn r9_6_08_pan_fast_flick_keeps_excess() {
+    let mut r = Rig::phone(battle_snap());
+    let p0 = r.px((300, 200));
+    r.down_px(1, p0);
+    r.at(20);
+    let p1 = (p0.0 + r.dp(40.0), p0.1 - r.dp(30.0));
+    let ev = r.move_px(1, p1);
+    assert!(matches!(ev.last(), Some(EngineInput::MouseDown { button: Middle, .. })), "{ev:?}");
+    assert_eq!(ev.len(), 2);
+    // 位移 50 dp，門檻 12 dp，剩 38 dp，方向 (0.8, −0.6)。
+    let k = 1.8 * 3.0;
+    let rest = r.dp(38.0);
+    r.at(40);
+    assert_rel(&r.tick(), -rest * 0.8 / k, rest * 0.6 / k);
+    r.at(60);
+    assert!(r.tick().is_empty(), "已送完");
+}
+
 /// 第 7 列：第二指落下捲動開始，`MouseDown(Middle, 第一指的位置)`。
 #[test]
 fn r9_6_07_pan_start_second_finger() {

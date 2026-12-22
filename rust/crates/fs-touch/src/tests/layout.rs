@@ -154,6 +154,28 @@ fn edge_guard_drops_whole_touch() {
     assert_eq!(r.up_px(2, q), click(MouseButton::Left, l.0, l.1, 0));
 }
 
+/// 4.4 節：覆蓋層元件優先於邊緣保護。手機戰場（2400 × 1080 px、2.625 px/dp、兩側各 104 dp）的停靠欄
+/// 元件離螢幕邊緣 8 dp，有 8 dp 落在保護帶內，按那一段也要有反應。
+#[test]
+fn edge_guard_spares_widgets() {
+    let mut s = battle_snap();
+    s.canvas = (927, 540);
+    let mut r = Rig::new((2400, 1080), Insets::default(), 2.625, s, TouchSettings::default());
+    assert!(r.t.viewport().is_docked());
+    let pause = r.t.overlay().widget(WidgetKind::Pause).unwrap().rect;
+    let p = (pause.right() - 1.0, pause.center().1);
+    assert!(r.t.viewport().in_edge_guard(p), "暫停鈕右緣應在保護帶內：{pause:?}");
+    assert_eq!(r.tap_px(1, p), key(KeyCode::P));
+    // 從保護帶內按在元件上、滑出元件再放開：不動作。
+    r.at(100);
+    r.down_px(2, p);
+    r.at(150);
+    let out = (p.0 - r.dp(200.0), p.1);
+    assert!(r.move_px(2, out).is_empty());
+    r.at(200);
+    assert!(r.up_px(2, out).is_empty());
+}
+
 /// 9.2 節：相對位移保留小數。
 #[test]
 fn rel_delta_keeps_fraction() {

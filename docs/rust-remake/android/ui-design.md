@@ -194,7 +194,9 @@ winit 0.30.12 在 Android 的行為：
 
 - 視窗設為沉浸模式並延伸到瀏海區。瀏海 inset 由 Java 端的視窗 inset 監聽器取得，經 JNI 傳給 Rust。winit 0.30 不轉送 inset 事件，不能依賴它。
 - 畫布與所有元件都放在扣掉瀏海 inset 之後的矩形內。
-- 起點在螢幕左右邊緣 16 dp 內的觸控不進翻譯層，留給系統手勢。沉浸模式下系統返回手勢的實際行為未查證，第 5 期真機確認。
+- 起點在螢幕左右邊緣 16 dp（`EDGE_GUARD_DP`）內的觸控不進翻譯層，落在覆蓋層元件上的除外。停靠欄與浮動元件離可用矩形邊緣只有 8 dp，與保護帶重疊；元件優先，靠邊那 8 dp 照樣能按。從邊緣滑入、經過元件再離開的手指不觸發元件，開火鈕在鈕外放開也不鎖定。
+- 沉浸模式（`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`）加手勢導覽時，從左右邊緣滑入的第一下只叫出暫時的系統列，不是返回；系統列還在時（約 3 秒內）再滑一次才是返回，App 收到 `nativeOnBackPressed`。系統的返回手勢區是 30 dp，比 `EDGE_GUARD_DP` 寬；起點在 16 到 30 dp 之間的觸控會先進翻譯層，成為返回手勢時再收到取消。App 沒有設定手勢排除區（`setSystemGestureExclusionRects`）。模擬器上的實測見 [platforms.md](../platforms.md)「Android 執行期驗證」。
+- 從下緣上滑同樣先叫出系統列。
 - inset 相關的 Android API 名稱未在本次重新查證，第 1 期實作時對照官方文件。
 
 ## 5. 選單畫面

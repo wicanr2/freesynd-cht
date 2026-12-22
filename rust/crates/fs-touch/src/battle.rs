@@ -66,6 +66,17 @@ pub(crate) enum MapState {
     },
 }
 
+/// 從 `start` 往 `pos` 方向、距 `start` 為 `slop`（實體像素）的點。`pos` 距門檻不到 1e-6 px 時回傳 `pos`。
+fn slop_point(start: (f64, f64), pos: (f64, f64), slop: f64) -> (f64, f64) {
+    let (dx, dy) = (pos.0 - start.0, pos.1 - start.1);
+    let d = (dx * dx + dy * dy).sqrt();
+    if d - slop <= 1e-6 {
+        return pos;
+    }
+    let k = slop / d;
+    (start.0 + dx * k, start.1 + dy * k)
+}
+
 fn centroid(fingers: &[(u64, (f64, f64))]) -> (f64, f64) {
     let n = fingers.len().max(1) as f64;
     let (sx, sy) = fingers.iter().fold((0.0, 0.0), |a, f| (a.0 + f.1.0, a.1 + f.1.1));
@@ -200,11 +211,14 @@ impl TouchTranslator {
         self.map = match st {
             MapState::Pending { id: pid, start, start_ms, .. } if pid == id => {
                 if self.vp.dist_dp(start, pos) >= TOUCH_SLOP_DP {
-                    // 單指捲動開始。基準點取目前位置：門檻內的位移不補，畫面不跳。
+                    // 單指捲動開始。基準點取起點往目前位置方向、距起點 TOUCH_SLOP_DP 的點：門檻內的位移不補，
+                    // 超過門檻的部分在下一次捲動時送出。快速拖曳時第一個移動事件可能已離起點很遠，基準點若取
+                    // 目前位置，這段位移整段遺失，畫面落後手指。
                     let pl = self.vp.to_canvas(pos);
                     self.pending_abs = None;
                     self.mouse_down(MouseButton::Middle, pl, out);
-                    MapState::Pan { fingers: vec![(id, pos)], base: pos }
+                    let base = slop_point(start, pos, self.vp.dp_to_px(TOUCH_SLOP_DP));
+                    MapState::Pan { fingers: vec![(id, pos)], base }
                 } else {
                     MapState::Pending { id, start, pos, start_ms }
                 }

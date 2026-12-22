@@ -41,6 +41,24 @@ fn latch(r: &mut Rig) {
     assert_eq!(r.t.overlay().fire, FireState::Latched);
 }
 
+/// 開火鈕按下後滑出鈕外才放開（例如從螢幕邊緣滑入的系統手勢經過開火鈕）：即使不到 250 ms 也不鎖定、不震動。
+#[test]
+fn fire_release_outside_does_not_latch() {
+    let mut r = Rig::phone(battle_snap());
+    let fire = r.widget(WidgetKind::Fire);
+    r.down_px(1, fire);
+    r.at(50);
+    let out = (fire.0 - r.dp(150.0), fire.1);
+    r.move_px(1, out);
+    r.at(100);
+    assert!(r.up_px(1, out).is_empty());
+    assert_eq!(r.t.overlay().fire, FireState::Off);
+    assert_eq!(count_haptics(&r.requests()), 0);
+    // 在鈕內放開照常鎖定。
+    r.at(200);
+    latch(&mut r);
+}
+
 // ---- 地圖區手勢 ----
 
 #[test]

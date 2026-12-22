@@ -176,7 +176,8 @@ impl Viewport {
         !self.is_docked() || self.canvas_dp_per_px() + EPS >= PANEL_DIRECT_MIN_SCALE
     }
 
-    /// 起點在螢幕左右邊緣 16 dp 內的觸控不進翻譯層（設計文件 4.4 節）。量的是視窗邊緣，不是可用矩形。
+    /// 起點在螢幕左右邊緣 16 dp 內（設計文件 4.4 節）。量的是視窗邊緣，不是可用矩形。
+    /// 這類觸控除非落在覆蓋層元件上，否則不進翻譯層。
     pub fn in_edge_guard(&self, px: (f64, f64)) -> bool {
         let g = self.dp_to_px(EDGE_GUARD_DP);
         px.0 < g || px.0 > self.window.0 as f64 - g
