@@ -169,7 +169,7 @@ for so in lib/arm64-v8a/libfreesynd.so lib/x86_64/libfreesynd.so; do
 done
 ok "兩個 ABI 的 libfreesynd.so 都在"
 
-awk "{print tolower(\$1)}" /src/rust/assets/ref/original_data.crc | LC_ALL=C sort -u > /work/orig-names.txt
+awk "NF && \$1 !~ /^[#;]/{print tolower(\$1)}" /src/rust/assets/ref/original_data.crc | LC_ALL=C sort -u > /work/orig-names.txt
 sed "s|.*/||" /work/entries.txt | tr "A-Z" "a-z" | LC_ALL=C sort -u > /work/apk-names.txt
 if [ "$WITH_DATA" = 1 ]; then
     # 完整版：原版資料只能出現在 assets/synd-data/，數量等於 CRC 清單，且附檢核標記
