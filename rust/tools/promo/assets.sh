@@ -151,8 +151,6 @@ card "$A/card-diff.png" "差異" "$ALERT" "C++ 版原本的顯示錯誤與 bug�
     "> 左邊是未套修正補丁 0005 到 0009 的 C++ 參考版"
 card "$A/card-rust.png" "Rust 版自有" "$ACCENT" "一支程式、三種畫面、四個平台、四種語言" \
     "> docs/rust-remake/platforms.md"
-card "$A/card-android.png" "Android 觸控" "$ACCENT" "觸控覆蓋層：點選、捲動、幹員鈕、系統選單" \
-    "> 模擬器錄影待補（占位字卡）"
 card "$A/card-end.png" "極道梟雄 Rust remake" "$ACCENT" "原版遊戲資料由玩家自備" \
     "> GPL-3.0-or-later　畫面與音樂取自實機執行" "$F/rs/g/f03200.png"
 
@@ -163,6 +161,15 @@ sub "$A/sub-sync-fli.png" "任務完成：成功動畫 ${P_SAME} 幀逐像素相
 sub "$A/sub-suicide.png" "開槍自盡（Ctrl+D）：C++ 手持武器的幹員死後畫成站姿" "Rust 先處理死亡再播倒地動畫・放大兩倍、0.5 倍速" "$AMBER"
 sub "$A/sub-music-cpp.png" "同一首戰場配樂、同一份原版音色庫 SAMPLE.OPL" "現在播放：C++ 版 libADLMIDI" "$AMBER"
 sub "$A/sub-music-rs.png" "同一首戰場配樂、同一份原版音色庫 SAMPLE.OPL" "現在播放：Rust 版 fs-opl（AIL 的聲部配置與事件順序）"
+
+# ---------- Android 觸控錄影的底圖與字幕 ----------
+cp "$A/bg.png" "$A/android-base.png"
+text "$T/ah.png" "$FONT_BODY" 30 "$ACCENT" "Android 版"
+text "$T/as.png" "$FONT_MONO" 18 "$DIM" "模擬器錄影・2400×1080・觸控覆蓋層"
+put "$A/android-base.png" "$T/ah.png" 108 24
+put "$A/android-base.png" "$T/as.png" 290 34
+sub "$A/sub-android-menu.png" "選單：畫面旁的大按鈕對應遊戲裡的小按鈕" "點選領地、看簡報、選隊伍、進戰場"
+sub "$A/sub-android-battle.png" "戰場：點地面移動、拖曳捲動、長按開火" "左側選幹員，右側暫停、武器、接續、開火"
 
 # ---------- 差異的靜止畫面 ----------
 canvas "$T/d1-c.png" "$F/cpp/p/f03800.png.ppm"
@@ -229,8 +236,9 @@ tile "$T/f1.png" "$PF/linux/run4/020-gameplay.png" 288 216 "Linux AppImage" "Xvf
 tile "$T/f2.png" "$PF/windows/run4/020-gameplay.png" 288 216 "Windows zip" "Wine 9・Vulkan"
 info_tile "$T/f3i.png" 288 216 "macOS" "universal .app" "x86_64 + arm64" "Mac 實機待驗"
 tile "$T/f3.png" "$T/f3i.png" 288 216 "macOS" "osxcross 交叉編譯・靜態檢查"
-info_tile "$T/f4i.png" 288 216 "Android" "arm64-v8a・x86_64" "觸控覆蓋層" "模擬器已走過選單與戰場"
-tile "$T/f4.png" "$T/f4i.png" 288 216 "Android APK" "minSdk 26・16 KB 分頁"
+# 錄影一格 20:9，上下補底色成 4:3
+magick "$C/android/tile.png" -resize 288x -background "$BG_DEEP" -gravity center -extent 288x216 "$T/f4i.png"
+tile "$T/f4.png" "$T/f4i.png" 288 216 "Android APK" "模擬器・arm64-v8a、x86_64"
 cp "$A/bg.png" "$A/still-platforms.png"
 text "$T/fh.png" "$FONT_TITLE" 44 "$ACCENT" "四個平台，同一份程式碼"
 put "$A/still-platforms.png" "$T/fh.png" 60 52
@@ -245,12 +253,10 @@ put "$A/still-platforms.png" "$T/sub-plat.png" 30 522
 
 # ---------- Rust 自有：介面語言 ----------
 L=$C/lang
-tile "$T/g1.png" "$L/zh/lang/030-brief.png" 288 216 "繁體中文" "language = 5"
-tile "$T/g2.png" "$L/en/lang/030-brief.png" 288 216 "English" "language = 4"
-info_tile "$T/g3i.png" 288 216 "日本語" "實作中" "畫面待補"
-tile "$T/g3.png" "$T/g3i.png" 288 216 "日本語" "占位"
-info_tile "$T/g4i.png" 288 216 "简体中文" "實作中" "畫面待補"
-tile "$T/g4.png" "$T/g4i.png" 288 216 "简体中文" "占位"
+tile "$T/g1.png" "$L/zh/lang/040-select.png" 288 216 "繁體中文" "language = 5"
+tile "$T/g2.png" "$L/en/lang/040-select.png" 288 216 "English" "language = 4"
+tile "$T/g3.png" "$L/ja/lang/040-select.png" 288 216 "日本語" "language = 6"
+tile "$T/g4.png" "$L/sc/lang/040-select.png" 288 216 "简体中文" "language = 7"
 cp "$A/bg.png" "$A/still-lang.png"
 text "$T/gh.png" "$FONT_TITLE" 44 "$ACCENT" "介面語言"
 put "$A/still-lang.png" "$T/gh.png" 60 52
@@ -258,7 +264,7 @@ put "$A/still-lang.png" "$T/g1.png" 40 170
 put "$A/still-lang.png" "$T/g2.png" 346 170
 put "$A/still-lang.png" "$T/g3.png" 652 170
 put "$A/still-lang.png" "$T/g4.png" 958 170
-sub "$T/sub-lang.png" "同一個簡報畫面，切換 user.conf 的 language" "已有英、法、德、義、繁中；日文與簡體中文實作中" "$DIM"
+sub "$T/sub-lang.png" "同一個隊伍選擇畫面，切換 user.conf 的 language" "日文與簡體中文是 Rust 版新增；另有法、德、義文" "$DIM"
 put "$A/still-lang.png" "$T/sub-lang.png" 30 522
 
 echo "素材完成：$(ls "$A" | wc -l) 個檔"

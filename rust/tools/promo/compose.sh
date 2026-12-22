@@ -100,6 +100,16 @@ EOF
         -/filter_complex "$T/mg.txt" -map "[v]" -frames:v "$n" "${ENC[@]}" "$CUR"
 }
 
+# clip <名稱> <mp4> <字幕 png> <說明>：Android 錄影整段，縮到 1064 × 478 放在底圖的 (108, 80)
+clip() {
+    local name=$1 src=$2 subp=$3 n
+    n=$(awk -v d="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$src")" -v f="$FPS" 'BEGIN { print int(d * f) }')
+    add "$name" "$n" "$4"
+    "${FF[@]}" -loop 1 -framerate "$FPS" -i "$A/android-base.png" -i "$src" -loop 1 -framerate "$FPS" -i "$subp" \
+        -filter_complex "[1:v]fps=$FPS,scale=1064:478:flags=lanczos,tpad=stop=-1:stop_mode=clone,format=rgb24[v1];[0:v][v1]overlay=108:80[a];[a][2:v]overlay=0:560,$(fades "$n"),format=yuv420p[v]" \
+        -map "[v]" -frames:v "$n" "${ENC[@]}" "$CUR"
+}
+
 # ---------- 分鏡 ----------
 MUSIC_LEN=215        # 每邊 8.6 秒
 magick "$C/sync/cpp/g/f02790.png.ppm" "$T/music-l.png"
@@ -127,8 +137,9 @@ music music-rs rs "$C/audio/rs-game.wav" "$A/sub-music-rs.png" "$MUSIC_LEN" "差
 still rust "$A/card-rust.png" $((PACE_CARD * FPS)) "字卡：Rust 版自有"
 still profiles "$A/still-profiles.png" $((PACE_STILL * FPS)) "三種顯示設定檔"
 still platforms "$A/still-platforms.png" $((PACE_STILL * FPS)) "四平台"
-still android "$A/card-android.png" 100 "Android 觸控（占位字卡）"
-still lang "$A/still-lang.png" $((PACE_STILL * FPS)) "介面語言（日文、簡中占位）"
+clip android-menu "$C/android/menu.mp4" "$A/sub-android-menu.png" "Android 觸控：選單到戰場（模擬器錄影）"
+clip android-battle "$C/android/battle.mp4" "$A/sub-android-battle.png" "Android 觸控：戰場（模擬器錄影）"
+still lang "$A/still-lang.png" $((PACE_STILL * FPS)) "介面語言：繁中、英文、日文、簡中"
 still end "$A/card-end.png" $((PACE_TITLE * FPS)) "結尾卡"
 
 # ---------- 串接 ----------
@@ -173,7 +184,7 @@ cat "$O/check.txt"
 
 # contact sheet：8 個時間點，各取分鏡中段
 mapfile -t PICK < <(awk -F'\t' -v f="$FPS" '{ s = t / f; t += $2; mid[NR] = s + $2 / f / 2; name[NR] = $1 }
-    END { split("1 3 7 10 11 13 16 19", k, " "); for (i = 1; i <= 8; i++) printf "%.2f %s\n", mid[k[i]], name[k[i]] }' "$T/board.tsv")
+    END { split("1 3 7 11 13 16 18 19", k, " "); for (i = 1; i <= 8; i++) printf "%.2f %s\n", mid[k[i]], name[k[i]] }' "$T/board.tsv")
 args=()
 for p in "${PICK[@]}"; do
     t=${p%% *}

@@ -13,7 +13,7 @@
 #   sync       rust/tests/play/06-gameplay-success.txt：選單到戰場、戰場到任務完成、成功動畫到結算、結算後的選單
 #   fail       rust/tests/play/07-gameplay-failure.txt：開槍自盡（逐幀）與結算（繁體中文）
 #   profiles   Rust classic（scripts/classic.txt）與 hd-smooth（06-gameplay-success-hd-smooth.txt）
-#   lang       Rust 英文與繁體中文（scripts/lang.txt）
+#   lang       Rust 英文、繁體中文、日文、簡體中文（scripts/lang.txt）
 #   platforms  .rs-cache/dist 的 AppImage 與 Windows zip（Wine）跑 04-accept-mission.txt
 #   audio      兩邊跑 scripts/audio-game.txt 錄第 1 關戰場音樂：C++ 用 SDL disk 驅動，Rust 用 ALSA file 外掛
 #   ae         sync 每對影格的 AE（不同像素數）寫進 cap/sync/ae.txt
@@ -202,6 +202,8 @@ step_lang() {
     rm -rf "$d"; mkdir -p "$d"
     run_rs "$HERE/scripts/lang.txt" "$d/en" hd-crisp 4
     run_rs "$HERE/scripts/lang.txt" "$d/zh" hd-crisp 5
+    run_rs "$HERE/scripts/lang.txt" "$d/ja" hd-crisp 6
+    run_rs "$HERE/scripts/lang.txt" "$d/sc" hd-crisp 7
 }
 
 # 與 rust/packaging/verify-desktop.sh 相同的執行方式，輸出改到 cap/platforms；開發版以 play.sh --tgt promo 跑，
