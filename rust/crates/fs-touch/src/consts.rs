@@ -29,7 +29,7 @@ pub const LIST_ROW_TARGET_DP: f64 = 48.0;
 pub const LIST_CANCEL_DP: f64 = 48.0;
 /// 簡報內文滑動翻頁的距離（含）。
 pub const SWIPE_PAGE_DP: f64 = 48.0;
-/// 螢幕左右邊緣不收觸控的寬度。
+/// 螢幕左右邊緣不收觸控的寬度。覆蓋層元件不受限。
 pub const EDGE_GUARD_DP: f64 = 16.0;
 /// 停靠模式所需的單側黑邊（含）。
 pub const DOCK_MIN_BAR_DP: f64 = 88.0;
@@ -49,7 +49,7 @@ pub const OVERLAY_ALPHA_IDLE: f32 = 0.60;
 pub const OVERLAY_ALPHA_PRESSED: f32 = 0.90;
 /// 地圖手勢進行中，其他浮動元件。
 pub const OVERLAY_ALPHA_FADED: f32 = 0.25;
-/// 長按成立、鎖定切換、加選的震動長度。
+/// 設計文件列的震動長度。Android 端用系統觸覺效果，長度由裝置決定，見 [`crate::HapticKind`]。
 pub const HAPTIC_TICK_MS: u32 = 10;
 /// 落點標記顯示時間。
 pub const MARKER_MS: u64 = 300;

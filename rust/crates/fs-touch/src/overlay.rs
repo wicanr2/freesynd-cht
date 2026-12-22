@@ -286,7 +286,8 @@ impl OverlayFrame {
     }
 }
 
-/// 震動的種類。長度都是 [`crate::consts::HAPTIC_TICK_MS`]。
+/// 震動的種類。Android 端以 `View.performHapticFeedback` 播放系統效果（`LONG_PRESS`、`KEYBOARD_TAP`），
+/// 長度由裝置決定，不是 [`crate::consts::HAPTIC_TICK_MS`]。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HapticKind {
     /// 長按成立：開火、右鍵、Ctrl 版本、動作表。

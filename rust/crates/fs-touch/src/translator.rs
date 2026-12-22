@@ -12,7 +12,8 @@
 //! | SystemMenu | 只有選單項目收觸控 |
 //! | TextPrompt、Suspended | 全部忽略 |
 //!
-//! 起點在螢幕左右邊緣 [`crate::consts::EDGE_GUARD_DP`] 內的觸控整段忽略。
+//! 起點在螢幕左右邊緣 [`crate::consts::EDGE_GUARD_DP`] 內的觸控整段忽略，落在覆蓋層元件上的除外
+//! （系統選單與放大面板開著時不例外）。
 //!
 //! 每根手指在按下時決定歸屬（[`Capture`]），之後的移動與放開都交給同一個處理者。
 //! 強制歸零把當時所有手指標成失效：它們之後的事件一律忽略，直到放開。
@@ -583,15 +584,22 @@ impl TouchTranslator {
     // 觸控路由
 
     fn touch_start(&mut self, id: u64, pos: (f64, f64), snap: &TouchSnapshot, out: &mut Vec<EngineInput>) -> Capture {
-        if matches!(self.mode, OverlayMode::Suspended | OverlayMode::TextPrompt) || self.vp.in_edge_guard(pos) {
+        if matches!(self.mode, OverlayMode::Suspended | OverlayMode::TextPrompt) {
             return Capture::Dead;
         }
+        let guarded = self.vp.in_edge_guard(pos);
         match self.mode {
+            OverlayMode::SystemMenu | OverlayMode::Panel if guarded => Capture::Dead,
             OverlayMode::SystemMenu => self.sys_press(pos),
             OverlayMode::Panel => self.panel_press(pos, out),
             _ => {
+                // 覆蓋層元件優先於邊緣保護：停靠欄與浮動元件離可用矩形邊緣只有 8 dp，與 16 dp 的保護帶重疊。
+                // 從邊緣滑入的手指離開元件後放開，元件不動作（開火鈕見 widget_end）。
                 if let Some((kind, rect)) = self.widget_at(pos) {
                     return self.widget_press(kind, rect, snap, out);
+                }
+                if guarded {
+                    return Capture::Dead;
                 }
                 let l = self.vp.to_logical(pos);
                 if !self.vp.in_canvas(l) {
@@ -780,7 +788,8 @@ impl TouchTranslator {
         out: &mut Vec<EngineInput>,
     ) {
         if wp.kind == WidgetKind::Fire {
-            self.fire_release(cancel, out);
+            // 在鈕外放開不算短按，不鎖定：從螢幕邊緣滑過開火鈕的系統手勢不該切換鎖定。
+            self.fire_release(cancel || !hit_widget(&wp, pos), out);
             return;
         }
         if cancel || wp.long_done || wp.repeating || !hit_widget(&wp, pos) {
