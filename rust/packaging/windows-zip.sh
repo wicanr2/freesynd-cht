@@ -123,8 +123,10 @@ def crlf(s):
 
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     z.write("/in/freesynd.exe", f"{top}/freesynd.exe")
+    # 日文與簡中的任務簡報譯文是玩家自備、只供個人使用的內容，沒給 --with-data 的包不收
+    private = {Path("/assets/lang/japanese"), Path("/assets/lang/chinese-cn")}
     for p in sorted(Path("/assets").rglob("*")):
-        if p.is_file():
+        if p.is_file() and (with_data or p.parent not in private):
             z.write(p, f"{top}/data/{p.relative_to('/assets').as_posix()}")
     if with_data:
         for p in sorted(Path("/synddata").rglob("*")):

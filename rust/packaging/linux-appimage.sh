@@ -68,6 +68,8 @@ APP=/stage/AppDir
 mkdir -p "$APP/usr/bin" "$APP/usr/share/freesynd"
 cp /in/freesynd "$APP/usr/bin/freesynd"
 cp -r /in/assets "$APP/usr/share/freesynd/data"
+# 日文與簡中的任務簡報譯文是玩家自備、只供個人使用的內容，沒給 --with-data 的包不收
+if [ -z "$WITH_DATA" ]; then rm -rf "$APP/usr/share/freesynd/data/lang/"{japanese,chinese-cn}; fi
 if [ -n "$WITH_DATA" ]; then cp -rL /synddata "$APP/synd-data"; fi
 echo "== 執行檔需要的最高 glibc：$(objdump -T "$APP/usr/bin/freesynd" | grep -oE "GLIBC_[0-9.]+" | sort -uV | tail -1)"
 

@@ -13,7 +13,7 @@
 //!   選單持有到 `handle_leave`；C++ 以 `new`／`delete` 管理同一個物件。
 //! - `updateTime` 推出的研究完成事件，C++ 在簡報畫面沒有監聽者；Rust 版取出丟棄（同地圖選單）。
 
-use fs_engine::common::{Point2D, map_y};
+use fs_engine::common::{Lang, Point2D, map_y};
 use fs_engine::gfx::font_manager::FontSize;
 use fs_engine::gfx::sprite::Sprite;
 use fs_engine::io::keys::KeyCode;
@@ -188,7 +188,8 @@ impl BriefMenu {
 
     /// 從 `brief` 讀一個字，放得下就加到 `line`。這一行完成時回傳 true。對應 `read_next_word`，規則見 [`next_word`]。
     fn read_next_word(ctx: &MenuCtx<'_, GameState>, brief: &mut String, line: &mut String) -> bool {
-        next_word(|s| ctx.res.menu_text_width(FontSize::Size2, s, true), brief, line)
+        let kinsoku = matches!(ctx.app.curr_language(), Lang::Japanese | Lang::ChineseSc);
+        next_word(|s| ctx.res.menu_text_width(FontSize::Size2, s, true), brief, line, kinsoku)
     }
 
     /// 依目前的起始行重算這頁要顯示的行，並更新翻頁按鈕。對應 `update_briefing_text`。
@@ -476,13 +477,38 @@ impl BriefMenu {
     }
 }
 
+/// 不落在行首的字：句讀、括弧收尾、長音、小假名。
+const NO_LINE_START: &str = "、。，．：；！？）」』】》〉・ー…％ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々";
+/// 不落在行尾的字：括弧開頭。
+const NO_LINE_END: &str = "（「『【《〈";
+
+/// 避頭尾：把 `line` 尾端的字移到下一行，直到下一行（`rest`）的行首與這一行的行尾都合規則。最多移三個字，
+/// 至少留一個字，避不開就維持原狀。回傳移走的位元組數。
+fn kinsoku_pull(line: &mut String, rest: &str) -> usize {
+    let Some(mut first) = rest.chars().next() else { return 0 };
+    let mut keep = line.len();
+    for (n, (i, c)) in line.char_indices().rev().enumerate() {
+        if !NO_LINE_START.contains(first) && !NO_LINE_END.contains(c) {
+            let pulled = line.len() - keep;
+            line.truncate(keep);
+            return pulled;
+        }
+        if n == 3 || i == 0 {
+            break;
+        }
+        (first, keep) = (c, i);
+    }
+    0
+}
+
 /// 從 `brief` 讀一個字（到空白、換行或文字結尾為止），放得下就加到 `line`。這一行完成時回傳 true。
 /// `width` 量一行字的寬度（畫布像素）。對應 C++ `BriefMenu::read_next_word`。
 ///
 /// 中日文沒有空白，一整段硬換行的文字就是一個「字」；行是空的而這個字仍然太寬時，
 /// 在 UTF-8 字元邊界截斷到寬度上限內，保證至少讀掉一個字元（C++ 的 CJK 修正）。所以漢字、假名、全形標點
-/// 都可以在任何字元之間換行；C++ 沒有避頭尾（禁則），這裡也沒有。
-fn next_word(width: impl Fn(&str) -> i32, brief: &mut String, line: &mut String) -> bool {
+/// 都可以在任何字元之間換行。C++ 沒有避頭尾（禁則），繁中照它；`kinsoku` 為真時（日文、簡中，Rust 自有的語言）
+/// 套用 [`kinsoku_pull`]。
+fn next_word(width: impl Fn(&str) -> i32, brief: &mut String, line: &mut String, kinsoku: bool) -> bool {
     let bytes = brief.as_bytes();
     let mut new_line = line.clone();
     let mut idx = 0usize;
@@ -529,6 +555,9 @@ fn next_word(width: impl Fn(&str) -> i32, brief: &mut String, line: &mut String)
                 // 保證前進。C++ 讀掉一個位元組；這裡的第一個字元一定是分隔字元（ASCII）
                 consumed = 1;
             }
+            if kinsoku {
+                consumed -= kinsoku_pull(&mut fitted, &brief[consumed..]);
+            }
             *line = fitted;
             brief.drain(..consumed);
             return true;
@@ -555,10 +584,14 @@ mod wrap_tests {
     }
 
     fn wrap(text: &str) -> Vec<String> {
+        wrap_with(text, false)
+    }
+
+    fn wrap_with(text: &str, kinsoku: bool) -> Vec<String> {
         let mut brief = text.to_owned();
         let (mut lines, mut line) = (Vec::new(), String::new());
         while !brief.is_empty() {
-            if next_word(width, &mut brief, &mut line) {
+            if next_word(width, &mut brief, &mut line, kinsoku) {
                 lines.push(std::mem::take(&mut line));
             }
         }
@@ -581,6 +614,22 @@ mod wrap_tests {
         // 一行剛好排滿，下一個字是「、」：標點落在第二行行首
         let text = format!("{}、あいう", "あ".repeat(per_line));
         assert_eq!(wrap(&text), vec!["あ".repeat(per_line), "、あいう".to_owned()]);
+    }
+
+    /// 日文與簡中避頭尾：句讀、括弧收尾、長音與小假名不落在行首，連同前一個字移到下一行；括弧開頭不落在行尾。
+    #[test]
+    fn kinsoku_keeps_punctuation_off_line_starts() {
+        let n = (LINE_WIDTH_LIMIT / 16) as usize;
+        for (tail, next) in [("、い", "あ、い"), ("。」い", "あ。」い"), ("ー", "あー"), ("っ", "あっ")]
+        {
+            let text = format!("{}{tail}", "あ".repeat(n));
+            assert_eq!(wrap_with(&text, true), vec!["あ".repeat(n - 1), next.to_owned()]);
+        }
+        let text = format!("{}「い」", "あ".repeat(n - 1));
+        assert_eq!(wrap_with(&text, true), vec!["あ".repeat(n - 1), "「い」".to_owned()]);
+        // 整行都是標點也要前進、不丟字
+        let text = "。".repeat(3 * n);
+        assert_eq!(wrap_with(&text, true).concat(), text);
     }
 
     /// 簡體中文同繁體：整段沒有空白時逐字換行；英文單字之間照空白換行。

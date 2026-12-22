@@ -98,6 +98,8 @@ APP="/stage/$NAME.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/data"
 mv $BIN "$APP/Contents/MacOS/freesynd"
 cp -r /src/rust/assets/. "$APP/Contents/Resources/"
+# 日文與簡中的任務簡報譯文是玩家自備、只供個人使用的內容，沒給 --with-data 的包不收
+if [ -z "$WITH_DATA" ]; then rm -rf "$APP/Contents/Resources/lang/"{japanese,chinese-cn}; fi
 if [ -n "$WITH_DATA" ]; then cp -rL /synddata/. "$APP/Contents/Resources/data/"; fi
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

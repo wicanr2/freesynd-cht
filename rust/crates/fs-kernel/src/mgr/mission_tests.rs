@@ -483,6 +483,11 @@ fn japanese_and_simplified_briefings() {
     {
         let mut ctx = crate::model::test_support::test_ctx(lang);
         ctx.paths.set_original_data_folder(&synd.display().to_string());
+        // 本機的 rust/assets 可能放了譯文（不入庫），用空的資料夾測沒有譯文的情形
+        let root = std::env::temp_dir().join(format!("fsr-brief-{dir}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("lang").join(dir)).unwrap();
+        ctx.paths.set_freesynd_data_folder(&root.display().to_string());
         let mb = mm.load_briefing(1, &d.tiles, &ctx).expect("沒有譯文時的簡報");
         assert_eq!(mb.nb_infos(), en.nb_infos(), "{lang:?}");
         for lvl in 0..=en.nb_infos() as u8 {
@@ -490,20 +495,54 @@ fn japanese_and_simplified_briefings() {
         }
 
         // 譯者放進的檔案：價格行、`|`、強化價格行、`|`、各段以 `|` 分隔
-        let root = std::env::temp_dir().join(format!("fsr-brief-{dir}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("lang").join(dir)).unwrap();
         std::fs::write(
             root.join("lang").join(dir).join("miss01.txt"),
             format!("# 測試\n\n100\n|\n200\n|\n{text}\n|\n二段目\n"),
         )
         .unwrap();
-        ctx.paths.set_freesynd_data_folder(&root.display().to_string());
         let mb = mm.load_briefing(1, &d.tiles, &ctx).expect("譯文簡報");
         std::fs::remove_dir_all(&root).unwrap();
         assert_eq!(mb.nb_infos(), 1, "{lang:?}");
         assert_eq!(mb.briefing(0).trim(), text, "{lang:?}");
         assert!(mb.briefing(1).ends_with("二段目"), "{lang:?}：{:?}", mb.briefing(1));
+    }
+}
+
+/// 本機放了日文或簡中譯文時（`rust/assets/lang/japanese`、`chinese-cn`，不入庫），50 關的情報數、情報與強化價格
+/// 都與原版英文簡報相同，每一段都有內容。沒有譯文的語言略過。
+#[test]
+fn local_briefing_translations_match_the_original_structure() {
+    use fs_engine::common::Lang;
+    let Some(d) = setup() else { return };
+    let synd = fs_utils::testdata::synd_data_dir().expect("原版資料");
+    let mut mm = MissionManager::new();
+    for lang in [Lang::Japanese, Lang::ChineseSc] {
+        let dir = fs_utils::testdata::freesynd_data_dir().join(lang.briefing_dir().unwrap());
+        if !dir.is_dir() {
+            eprintln!("略過：{lang:?} 沒有譯文");
+            continue;
+        }
+        let mut ctx = crate::model::test_support::test_ctx(lang);
+        ctx.paths.set_original_data_folder(&synd.display().to_string());
+        for n in 1..=50 {
+            assert!(dir.join(format!("miss{n:02}.txt")).is_file(), "{lang:?} 缺第 {n} 關");
+            let en = mm.load_briefing(n, &d.tiles, &d.ctx).expect("英文簡報");
+            let mb = mm.load_briefing(n, &d.tiles, &ctx).expect("譯文簡報");
+            assert_eq!((mb.nb_infos(), mb.nb_enhts()), (en.nb_infos(), en.nb_enhts()), "{lang:?} 第 {n} 關");
+            for l in 0..en.nb_infos() {
+                assert_eq!(mb.info_cost(l), en.info_cost(l), "{lang:?} 第 {n} 關情報 {l} 價格");
+            }
+            for l in 0..en.nb_enhts() {
+                assert_eq!(mb.enhance_cost(l), en.enhance_cost(l), "{lang:?} 第 {n} 關強化 {l} 價格");
+            }
+            for l in 0..=en.nb_infos() as u8 {
+                assert_eq!(
+                    mb.briefing(l).trim().is_empty(),
+                    en.briefing(l).trim().is_empty(),
+                    "{lang:?} 第 {n} 關段 {l}"
+                );
+            }
+        }
     }
 }
 

@@ -111,6 +111,8 @@ mkdir -p /work/jniLibs/arm64-v8a /work/jniLibs/x86_64
 cp /cache/target/aarch64-linux-android/release/libfreesynd.so /work/jniLibs/arm64-v8a/
 cp /cache/target/x86_64-linux-android/release/libfreesynd.so /work/jniLibs/x86_64/
 cp -r /src/rust/assets /work/assets
+# 日文與簡中的任務簡報譯文是玩家自備、只供個人使用的內容，沒給 --with-data 的包不收
+if [ "$WITH_DATA" != 1 ]; then rm -rf /work/assets/lang/{japanese,chinese-cn}; fi
 if [ "$WITH_DATA" = 1 ]; then python3 /src/rust/packaging/android-bundle-data.py /synddata /work/assets; fi
 (cd /work/assets && find . -type f ! -name "fsr-assets.*" | sed "s|^\./||" | LC_ALL=C sort > fsr-assets.list)
 (cd /work/assets && xargs -d "\n" sha256sum < fsr-assets.list | sha256sum | cut -c1-16 > fsr-assets.stamp)
