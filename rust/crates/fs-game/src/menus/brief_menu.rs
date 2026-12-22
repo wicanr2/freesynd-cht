@@ -186,73 +186,9 @@ impl BriefMenu {
         }
     }
 
-    /// 從 `brief` 讀一個字（到空白、換行或文字結尾為止），放得下就加到 `line`。這一行完成時回傳 true。
-    /// 對應 `read_next_word`。
-    ///
-    /// CJK 沒有空白，一整段硬換行的文字就是一個「字」；行是空的而這個字仍然太寬時，
-    /// 在 UTF-8 字元邊界截斷到寬度上限內，保證至少讀掉一個字元（C++ 的 CJK 修正）。
+    /// 從 `brief` 讀一個字，放得下就加到 `line`。這一行完成時回傳 true。對應 `read_next_word`，規則見 [`next_word`]。
     fn read_next_word(ctx: &MenuCtx<'_, GameState>, brief: &mut String, line: &mut String) -> bool {
-        let width = |s: &str| ctx.res.menu_text_width(FontSize::Size2, s, true);
-        let bytes = brief.as_bytes();
-        let mut new_line = line.clone();
-        let mut idx = 0usize;
-        let mut last_char;
-
-        // 讀到分隔字元為止。分隔字元都是 ASCII，所以 idx 一定落在字元邊界
-        loop {
-            last_char = bytes[idx];
-            idx += 1;
-            if !(idx < bytes.len() && last_char != b' ' && last_char != b'\n') {
-                break;
-            }
-        }
-        // C++ 逐位元組 push_back 換行以外的字元；換行只會是最後一個
-        let word = &brief[..idx];
-        new_line.push_str(word.strip_suffix('\n').unwrap_or(word));
-
-        if width(&new_line) > LINE_WIDTH_LIMIT {
-            // 結尾的空白讓量到的寬度變大；去掉再量一次
-            if last_char == b' ' {
-                new_line.pop();
-            }
-            if width(&new_line) > LINE_WIDTH_LIMIT {
-                // 還是太寬：這一行已經有字就先換行，這個字留到下一行
-                if !line.is_empty() {
-                    return true;
-                }
-                // 行是空的，這個字仍然太寬
-                let mut fitted = String::new();
-                let mut consumed = 0usize;
-                for ch in brief.chars() {
-                    if ch == ' ' || ch == '\n' {
-                        break;
-                    }
-                    let mut probe = fitted.clone();
-                    probe.push(ch);
-                    if !fitted.is_empty() && width(&probe) > LINE_WIDTH_LIMIT {
-                        break;
-                    }
-                    fitted = probe;
-                    consumed += ch.len_utf8();
-                }
-                if consumed == 0 {
-                    // 保證前進。C++ 讀掉一個位元組；這裡的第一個字元一定是分隔字元（ASCII）
-                    consumed = 1;
-                }
-                *line = fitted;
-                brief.drain(..consumed);
-                return true;
-            }
-            // 去掉結尾空白後放得下，照常加入
-        }
-
-        // 還沒到上限，把字加到這一行
-        *line = new_line;
-        // 移除讀過的部分
-        brief.drain(..idx);
-
-        // 文字結尾或換行：這一行完成
-        brief.is_empty() || last_char == b'\n'
+        next_word(|s| ctx.res.menu_text_width(FontSize::Size2, s, true), brief, line)
     }
 
     /// 依目前的起始行重算這頁要顯示的行，並更新翻頁按鈕。對應 `update_briefing_text`。
@@ -537,5 +473,124 @@ impl BriefMenu {
                 label: None,
             });
         }
+    }
+}
+
+/// 從 `brief` 讀一個字（到空白、換行或文字結尾為止），放得下就加到 `line`。這一行完成時回傳 true。
+/// `width` 量一行字的寬度（畫布像素）。對應 C++ `BriefMenu::read_next_word`。
+///
+/// 中日文沒有空白，一整段硬換行的文字就是一個「字」；行是空的而這個字仍然太寬時，
+/// 在 UTF-8 字元邊界截斷到寬度上限內，保證至少讀掉一個字元（C++ 的 CJK 修正）。所以漢字、假名、全形標點
+/// 都可以在任何字元之間換行；C++ 沒有避頭尾（禁則），這裡也沒有。
+fn next_word(width: impl Fn(&str) -> i32, brief: &mut String, line: &mut String) -> bool {
+    let bytes = brief.as_bytes();
+    let mut new_line = line.clone();
+    let mut idx = 0usize;
+    let mut last_char;
+
+    // 讀到分隔字元為止。分隔字元都是 ASCII，所以 idx 一定落在字元邊界
+    loop {
+        last_char = bytes[idx];
+        idx += 1;
+        if !(idx < bytes.len() && last_char != b' ' && last_char != b'\n') {
+            break;
+        }
+    }
+    // C++ 逐位元組 push_back 換行以外的字元；換行只會是最後一個
+    let word = &brief[..idx];
+    new_line.push_str(word.strip_suffix('\n').unwrap_or(word));
+
+    if width(&new_line) > LINE_WIDTH_LIMIT {
+        // 結尾的空白讓量到的寬度變大；去掉再量一次
+        if last_char == b' ' {
+            new_line.pop();
+        }
+        if width(&new_line) > LINE_WIDTH_LIMIT {
+            // 還是太寬：這一行已經有字就先換行，這個字留到下一行
+            if !line.is_empty() {
+                return true;
+            }
+            // 行是空的，這個字仍然太寬
+            let mut fitted = String::new();
+            let mut consumed = 0usize;
+            for ch in brief.chars() {
+                if ch == ' ' || ch == '\n' {
+                    break;
+                }
+                let mut probe = fitted.clone();
+                probe.push(ch);
+                if !fitted.is_empty() && width(&probe) > LINE_WIDTH_LIMIT {
+                    break;
+                }
+                fitted = probe;
+                consumed += ch.len_utf8();
+            }
+            if consumed == 0 {
+                // 保證前進。C++ 讀掉一個位元組；這裡的第一個字元一定是分隔字元（ASCII）
+                consumed = 1;
+            }
+            *line = fitted;
+            brief.drain(..consumed);
+            return true;
+        }
+        // 去掉結尾空白後放得下，照常加入
+    }
+
+    // 還沒到上限，把字加到這一行
+    *line = new_line;
+    // 移除讀過的部分
+    brief.drain(..idx);
+
+    // 文字結尾或換行：這一行完成
+    brief.is_empty() || last_char == b'\n'
+}
+
+#[cfg(test)]
+mod wrap_tests {
+    use super::{LINE_WIDTH_LIMIT, next_word};
+
+    /// 選單字型的寬度近似：ASCII 8 像素，其他 16 像素。
+    fn width(s: &str) -> i32 {
+        s.chars().map(|c| if c.is_ascii() { 8 } else { 16 }).sum()
+    }
+
+    fn wrap(text: &str) -> Vec<String> {
+        let mut brief = text.to_owned();
+        let (mut lines, mut line) = (Vec::new(), String::new());
+        while !brief.is_empty() {
+            if next_word(width, &mut brief, &mut line) {
+                lines.push(std::mem::take(&mut line));
+            }
+        }
+        if !line.is_empty() {
+            lines.push(line);
+        }
+        lines
+    }
+
+    /// 日文的假名、漢字與全形標點之間都可以換行，每行不超過上限；沒有避頭尾，標點可以落在行首。
+    #[test]
+    fn kana_and_full_width_punctuation_break_anywhere() {
+        let per_line = (LINE_WIDTH_LIMIT / 16) as usize;
+        let text: String = "シンジケートの本部は、ヨーロッパの都市を支配している。".repeat(3);
+        let lines = wrap(&text);
+        assert!(lines.len() > 1);
+        assert!(lines.iter().all(|l| width(l) <= LINE_WIDTH_LIMIT), "{lines:?}");
+        assert!(lines[..lines.len() - 1].iter().all(|l| l.chars().count() == per_line), "{lines:?}");
+        assert_eq!(lines.concat(), text, "沒有丟字");
+        // 一行剛好排滿，下一個字是「、」：標點落在第二行行首
+        let text = format!("{}、あいう", "あ".repeat(per_line));
+        assert_eq!(wrap(&text), vec!["あ".repeat(per_line), "、あいう".to_owned()]);
+    }
+
+    /// 簡體中文同繁體：整段沒有空白時逐字換行；英文單字之間照空白換行。
+    #[test]
+    fn chinese_and_ascii_words() {
+        let text = "辛迪加".repeat(20);
+        let lines = wrap(&text);
+        assert!(lines.iter().all(|l| width(l) <= LINE_WIDTH_LIMIT));
+        assert_eq!(lines.concat(), text);
+        let lines = wrap(&"WORD ".repeat(30));
+        assert!(lines.iter().all(|l| width(l.trim_end()) <= LINE_WIDTH_LIMIT && !l.starts_with(' ')), "{lines:?}");
     }
 }

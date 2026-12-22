@@ -601,7 +601,7 @@ fn r9_6_29_30_sound_keys() {
     }
 }
 
-/// 覆蓋層自己的文字（元件、放大面板、系統選單）依快照的遊戲語言：繁體中文版用中文，其餘語言用英文。
+/// 覆蓋層自己的文字（元件、放大面板、系統選單）依快照的遊戲語言：繁中、簡中、日文各用自己的寫法，其餘語言用英文。
 #[test]
 fn overlay_labels_follow_game_language() {
     let labels = |lang: Lang| {
@@ -623,5 +623,7 @@ fn overlay_labels_follow_game_language() {
     };
     assert_eq!(labels(Lang::ChineseTc), ["暫停", "開火", "關閉", "放棄任務", "放棄任務？"]);
     assert_eq!(labels(Lang::English), ["PAUSE", "FIRE", "CLOSE", "ABORT MISSION", "ABORT THE MISSION?"]);
+    assert_eq!(labels(Lang::ChineseSc), ["暂停", "开火", "关闭", "放弃任务", "放弃任务？"]);
+    assert_eq!(labels(Lang::Japanese), ["一時停止", "射撃", "閉じる", "任務を放棄", "任務を放棄しますか？"]);
     assert_eq!(labels(Lang::German), labels(Lang::English));
 }

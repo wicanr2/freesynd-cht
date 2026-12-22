@@ -145,23 +145,10 @@ impl AppContext {
         self.read_language(language_id, system_language)
     }
 
-    /// 依語言 id 載入語言檔。0 表示依系統語言。
+    /// 依語言 id 載入語言檔（id 對照見 [`Lang::from_conf_id`]）。0 表示依系統語言。
     fn read_language(&mut self, language_id: i32, system_language: Lang) -> Result<(), InitializationFailed> {
-        self.curr_language = match language_id {
-            1 => Lang::French,
-            2 => Lang::Italian,
-            3 => Lang::German,
-            4 => Lang::English,
-            5 => Lang::ChineseTc,
-            _ => system_language,
-        };
-        let filename = match self.curr_language {
-            Lang::French => "lang/french.lng",
-            Lang::Italian => "lang/italian.lng",
-            Lang::German => "lang/german.lng",
-            Lang::ChineseTc => "lang/chinese-tw.lng",
-            Lang::English => "lang/english.lng",
-        };
+        self.curr_language = Lang::from_conf_id(language_id).unwrap_or(system_language);
+        let filename = self.curr_language.lang_file();
         match ConfigFile::from_file(self.paths.get_freesynd_data_full_path(filename)) {
             Ok(cf) => {
                 self.language = Some(cf);
@@ -293,5 +280,83 @@ mod tests {
         assert!(!again.is_play_intro());
         assert_eq!(again.sound_volume(), 42);
         fs::remove_dir_all(&conf_dir).unwrap();
+    }
+
+    /// `user.conf` 的 language 6、7 選日文、簡體中文；0 跟隨系統語言。
+    #[test]
+    fn conf_language_selects_japanese_and_simplified_chinese() {
+        let data = fs_utils::testdata::freesynd_data_dir();
+        let load = |id: i32, system: Lang| {
+            let conf_dir = tmp(&format!("lang{id}"));
+            fs::write(conf_dir.join("user.conf"), format!("language = {id}\n")).unwrap();
+            let mut paths = FilePaths::default();
+            paths.set_freesynd_data_folder(&data.display().to_string());
+            let mut ctx = AppContext::new();
+            ctx.read_configuration_with_paths(paths, &conf_dir.display().to_string(), system).unwrap();
+            fs::remove_dir_all(&conf_dir).unwrap();
+            (ctx.curr_language(), ctx.get_message("MAIN_TITLE"))
+        };
+        assert_eq!(load(6, Lang::English), (Lang::Japanese, "メインメニュー".to_owned()));
+        assert_eq!(load(7, Lang::English), (Lang::ChineseSc, "主菜单".to_owned()));
+        assert_eq!(load(4, Lang::Japanese), (Lang::English, "MAIN MENU".to_owned()));
+        assert_eq!(load(0, Lang::Japanese).0, Lang::Japanese);
+        assert_eq!(load(0, Lang::ChineseSc).0, Lang::ChineseSc);
+    }
+
+    /// 隨附的每個語言檔鍵集合與 english.lng 相同。法、義、德文的語言檔沿用 C++ 版，缺公司設定 AI 切換鈕的兩個鍵
+    /// （C++ 版也只有英文有），`get_message` 回傳「?」。
+    #[test]
+    fn every_lang_file_has_the_english_keys() {
+        let data = fs_utils::testdata::freesynd_data_dir();
+        let keys = |l: Lang| -> std::collections::BTreeSet<String> {
+            let cf = ConfigFile::from_file(data.join(l.lang_file()))
+                .unwrap_or_else(|e| panic!("{} 讀不到：{e:?}", l.lang_file()));
+            cf.iter().map(|(k, _)| k.to_owned()).collect()
+        };
+        let en = keys(Lang::English);
+        assert!(en.len() > 200, "english.lng 只有 {} 個鍵", en.len());
+        for l in Lang::ALL.into_iter().filter(|&l| l != Lang::English) {
+            let k = keys(l);
+            let missing: Vec<_> = en.difference(&k).map(String::as_str).collect();
+            let extra: Vec<_> = k.difference(&en).collect();
+            let gap: &[&str] = if l.is_cjk() { &[] } else { &["CONF_AI_NORMAL", "CONF_AI_SMART"] };
+            assert!(missing == gap && extra.is_empty(), "{}：缺 {missing:?}，多 {extra:?}", l.lang_file());
+        }
+    }
+
+    /// 中日文語言檔的格式指定（`%s`、`%02d`）與快捷鍵字母（`&` 之後的字）與英文相同：
+    /// 格式指定的順序對應呼叫端的引數，快捷鍵對應按鍵。
+    #[test]
+    fn cjk_lang_files_keep_format_specs_and_accelerators() {
+        let data = fs_utils::testdata::freesynd_data_dir();
+        let read = |l: Lang| ConfigFile::from_file(data.join(l.lang_file())).unwrap();
+        let specs = |s: &str| -> Vec<String> {
+            let mut out = Vec::new();
+            let mut it = s.chars().peekable();
+            while let Some(c) = it.next() {
+                if c == '%' {
+                    let mut spec = String::from('%');
+                    while let Some(&n) = it.peek() {
+                        spec.push(n);
+                        it.next();
+                        if n.is_ascii_alphabetic() || n == '%' {
+                            break;
+                        }
+                    }
+                    out.push(spec);
+                }
+            }
+            out
+        };
+        let accel = |s: &str| s.split_once('&').and_then(|(_, r)| r.chars().next()).map(|c| c.to_ascii_uppercase());
+        let en = read(Lang::English);
+        for l in [Lang::ChineseTc, Lang::Japanese, Lang::ChineseSc] {
+            let cf = read(l);
+            for (k, v) in en.iter() {
+                let t: String = cf.read(k).unwrap();
+                assert_eq!(specs(&t), specs(v), "{} 的 {k}", l.lang_file());
+                assert_eq!(accel(&t), accel(v), "{} 的 {k}", l.lang_file());
+            }
+        }
     }
 }

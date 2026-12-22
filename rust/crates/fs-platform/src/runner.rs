@@ -582,7 +582,7 @@ impl PlatformSystem {
 ///
 /// 偏好來源依序為環境變數 `LC_ALL`、`LC_MESSAGES`、`LANG`（`C`、`POSIX` 與空值略過），再來是作業系統的偏好語言清單
 /// （`sys_locale::get_locales`，對應 C++ 的 `SDL_GetPreferredLocales`；Windows、macOS、Android 從 Finder 或桌面啟動時沒有環境變數）。
-/// Rust 自有：`zh` 開頭的語言對應繁體中文（C++ 不認 `zh`，回英文），見 known-differences。
+/// Rust 自有：`ja` 對應日文，`zh` 依文字與地區對應繁體或簡體中文（C++ 不認這兩種，回英文），見 known-differences。
 pub fn system_language() -> Lang {
     let env = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
@@ -591,21 +591,43 @@ pub fn system_language() -> Lang {
     language_from_locales(env.chain(sys_locale::get_locales()))
 }
 
-/// 由偏好語言標記（`zh_TW.UTF-8`、`zh-Hant-TW`、`fr-FR` 等）決定遊戲語言。
+/// 由偏好語言標記（POSIX 的 `zh_TW.UTF-8`、BCP 47 的 `zh-Hant-TW`、`fr-FR` 等）決定遊戲語言。
+///
+/// `.編碼` 與 `@修飾` 之後不看。中文依 [`chinese_variant`] 分繁簡。
 pub fn language_from_locales(locales: impl IntoIterator<Item = String>) -> Lang {
     for loc in locales {
         let tag = loc.to_ascii_lowercase();
-        let lang = tag.split(['_', '-', '.', '@']).next().unwrap_or("");
-        match lang {
+        let tag = tag.split(['.', '@']).next().unwrap_or("");
+        let mut subtags = tag.split(['_', '-']);
+        match subtags.next().unwrap_or("") {
             "en" => return Lang::English,
             "fr" => return Lang::French,
             "it" => return Lang::Italian,
             "de" => return Lang::German,
-            "zh" => return Lang::ChineseTc,
+            "ja" => return Lang::Japanese,
+            "zh" => return chinese_variant(subtags),
             _ => {}
         }
     }
     Lang::English
+}
+
+/// `zh` 之後的子標記（已轉小寫）決定繁簡：文字（script）優先，`hant` 繁體、`hans` 簡體；
+/// 其次地區，`tw`、`hk`、`mo` 繁體，`cn`、`sg`、`my` 簡體。Windows 舊式的 `chs`、`cht` 視同文字。
+/// 只有 `zh`、或地區不在上列時為繁體中文。單一字母的子標記（BCP 47 的擴充，例如 `-u-`）之後不看。
+fn chinese_variant<'a>(subtags: impl Iterator<Item = &'a str>) -> Lang {
+    let mut by_region = None;
+    for s in subtags {
+        match s {
+            _ if s.len() == 1 => break,
+            "hant" | "cht" => return Lang::ChineseTc,
+            "hans" | "chs" => return Lang::ChineseSc,
+            "tw" | "hk" | "mo" => by_region = by_region.or(Some(Lang::ChineseTc)),
+            "cn" | "sg" | "my" => by_region = by_region.or(Some(Lang::ChineseSc)),
+            _ => {}
+        }
+    }
+    by_region.unwrap_or(Lang::ChineseTc)
 }
 
 impl System for PlatformSystem {
@@ -1412,10 +1434,11 @@ fn run_inner<A: Application>(
 }
 
 /// 桌面觸控模擬的設定：`FSR_TOUCH_SIM=1` 時回傳，快照用 [`fallback_snapshot`]，字型讀 [`sim_data_dir`]。
+/// 平台層不知道遊戲語言，字型與覆蓋層文字同 [`fallback_snapshot`] 用繁體中文。
 fn sim_touch<A: Application>() -> Result<Option<TouchStart<A>>, String> {
     let Some(sim) = TouchSimConfig::from_env()? else { return Ok(None) };
     let source = Box::new(|_: &A, ctx: &SnapshotCtx| fallback_snapshot(ctx));
-    let setup = TouchSetup::new(source, Box::new(LogHost), &sim_data_dir());
+    let setup = TouchSetup::new(source, Box::new(LogHost), &sim_data_dir(), Lang::ChineseTc);
     log::info!(target: "Runner", "觸控模擬：{sim:?}");
     Ok(Some(TouchStart { setup, sim: Some(sim) }))
 }
@@ -1424,14 +1447,15 @@ fn sim_touch<A: Application>() -> Result<Option<TouchStart<A>>, String> {
 ///
 /// 模擬參數照 `FSR_TOUCH_SIM_SIZE`、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS` 讀取；沒有設 `FSR_TOUCH_SIM`
 /// 也一律模擬，參數取 [`TouchSimConfig::default`]。平台服務只寫日誌（[`LogHost`]），輸入對話框用腳本的
-/// `prompt` 指令回答。
+/// `prompt` 指令回答。`lang` 是遊戲語言，決定覆蓋層的字型包（[`TouchSetup::new`]）。
 pub fn run_touch_sim<A: Application>(
     app: A,
     cfg: RunConfig,
     source: Box<dyn TouchSnapshotSource<A>>,
+    lang: Lang,
 ) -> Result<(), String> {
     let sim = TouchSimConfig::from_env()?.unwrap_or_default();
-    let setup = TouchSetup::new(source, Box::new(LogHost), &sim_data_dir());
+    let setup = TouchSetup::new(source, Box::new(LogHost), &sim_data_dir(), lang);
     log::info!(target: "Runner", "觸控模擬（呼叫端快照）：{sim:?}");
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     run_inner(event_loop, app, cfg, Some(TouchStart { setup, sim: Some(sim) }))
@@ -1579,10 +1603,39 @@ mod language_tests {
     fn first_known_language_wins() {
         assert_eq!(langs(&["zh_TW.UTF-8"]), Lang::ChineseTc);
         assert_eq!(langs(&["zh-Hant-TW", "en-US"]), Lang::ChineseTc);
-        assert_eq!(langs(&["ja-JP", "fr-FR", "en"]), Lang::French);
+        assert_eq!(langs(&["ko-KR", "fr-FR", "en"]), Lang::French);
         assert_eq!(langs(&["de_DE@euro"]), Lang::German);
         assert_eq!(langs(&["IT"]), Lang::Italian);
-        assert_eq!(langs(&["ja-JP", "ko-KR"]), Lang::English);
+        assert_eq!(langs(&["ko-KR", "pt-BR"]), Lang::English);
         assert_eq!(langs(&[]), Lang::English);
+    }
+
+    #[test]
+    fn japanese() {
+        assert_eq!(langs(&["ja-JP", "fr-FR", "en"]), Lang::Japanese);
+        assert_eq!(langs(&["ja_JP.UTF-8"]), Lang::Japanese);
+        assert_eq!(langs(&["ja"]), Lang::Japanese);
+        assert_eq!(langs(&["ko-KR", "ja-JP"]), Lang::Japanese);
+    }
+
+    /// `zh`：文字（script）優先，其次地區；只有 `zh` 或地區不認得時為繁體。
+    #[test]
+    fn chinese_script_and_region() {
+        for t in ["zh-TW", "zh_HK.UTF-8", "zh-MO", "zh-Hant", "zh-Hant-TW", "zh-Hant-HK", "zh-Hant-CN", "zh_TW.Big5"] {
+            assert_eq!(langs(&[t]), Lang::ChineseTc, "{t}");
+        }
+        for t in ["zh-CN", "zh_CN.UTF-8", "zh_CN.GB2312", "zh-SG", "zh-MY", "zh-Hans", "zh-Hans-CN", "zh-Hans-HK"] {
+            assert_eq!(langs(&[t]), Lang::ChineseSc, "{t}");
+        }
+        for t in ["zh", "ZH", "zh-US", "zh.UTF-8", "zh-TW-u-nu-latn"] {
+            assert_eq!(langs(&[t]), Lang::ChineseTc, "{t}");
+        }
+        assert_eq!(langs(&["zh-CN-u-ca-chinese"]), Lang::ChineseSc);
+        // Windows 舊式代碼
+        assert_eq!(langs(&["zh-CHS"]), Lang::ChineseSc);
+        assert_eq!(langs(&["zh-CHT"]), Lang::ChineseTc);
+        // Android 的 LocaleList.toLanguageTags：第一個認得的勝出
+        assert_eq!(langs(&["zh-Hans-CN", "en-US"]), Lang::ChineseSc);
+        assert_eq!(langs(&["en-US", "zh-Hans-CN"]), Lang::English);
     }
 }

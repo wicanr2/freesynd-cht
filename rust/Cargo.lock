@@ -680,6 +680,7 @@ dependencies = [
  "cpal",
  "fs-engine",
  "fs-touch",
+ "fs-utils",
  "log",
  "png",
  "pollster",

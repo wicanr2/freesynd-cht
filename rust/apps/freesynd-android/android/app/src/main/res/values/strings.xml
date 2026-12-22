@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 預設（英文）字串。中文在 values-zh/：App 語言是中文時遊戲也選繁體中文，其餘語言遊戲的覆蓋層用英文，
-     這裡跟著用英文（rust/crates/fs-touch 的 overlay_text）。app_name 是作品名稱，不翻譯。 -->
+<!-- 預設（英文）字串。繁中、簡中、日文各有一組，資料夾的選法見 values-b+zh+Hans/strings.xml 開頭；其餘語言遊戲的覆蓋層
+     用英文（rust/crates/fs-touch 的 text 模組），這裡跟著用英文。app_name 是作品名稱，不翻譯。 -->
 <resources>
     <string name="app_name" translatable="false">極道梟雄</string>
     <string name="import_title">Import game data</string>

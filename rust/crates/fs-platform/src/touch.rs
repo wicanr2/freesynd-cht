@@ -30,7 +30,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use fs_engine::common::{DisplayProfile, SCREEN_WIDTH};
+use fs_engine::common::{DisplayProfile, Lang, SCREEN_WIDTH};
 use fs_engine::system::Event;
 use fs_touch::{
     BattleSnapshot, EngineEventConverter, EngineInput, Insets, PlatformRequest, ScreenId, TextCapture, TouchEvent,
@@ -89,11 +89,8 @@ pub fn minimal_snapshot(screen: ScreenId, ctx: &SnapshotCtx) -> TouchSnapshot {
         s.battle = Some(BattleSnapshot { alive: 0x0F, ..Default::default() });
     }
     if ctx.text_input {
-        let title = if screen == ScreenId::LoadSave {
-            fs_touch::overlay_text(s.lang, "存檔名稱", "SAVE NAME")
-        } else {
-            fs_touch::overlay_text(s.lang, "名稱", "NAME")
-        };
+        let title = if screen == ScreenId::LoadSave { fs_touch::text::SAVE_NAME } else { fs_touch::text::NAME };
+        let title = title.get(s.lang);
         s.text_capture = Some(TextCapture { text: String::new(), max_chars: text_limit(screen), title: title.into() });
     }
     s
@@ -150,17 +147,23 @@ pub struct TouchSetup<A> {
     pub source: Box<dyn TouchSnapshotSource<A>>,
     pub host: Box<dyn TouchHost>,
     pub settings: TouchSettings,
-    /// `fonts/chinese-16.fnt` 的內容，覆蓋層標籤與字集過濾用。
+    /// 16 像素字型包的內容（繁中為 `fonts/chinese-16.fnt`），覆蓋層標籤與字集過濾用。
     pub font16: Option<Vec<u8>>,
-    /// `fonts/chinese-12.fnt` 的內容，標籤放不下時用。
+    /// 12 像素字型包的內容，標籤放不下時用。
     pub font12: Option<Vec<u8>>,
 }
 
 impl<A> TouchSetup<A> {
-    /// 以 FreeSynd 自有資料夾讀字型。
-    pub fn new(source: Box<dyn TouchSnapshotSource<A>>, host: Box<dyn TouchHost>, data_dir: &Path) -> TouchSetup<A> {
+    /// 以 FreeSynd 自有資料夾讀遊戲語言的字型包（[`Lang::cjk_font_files`]）：中日文各用自己的字型包，
+    /// 覆蓋層的字與遊戲文字字形一致、字集過濾也照該語言；西文語言用繁中字型包的 ASCII 字形。
+    pub fn new(
+        source: Box<dyn TouchSnapshotSource<A>>,
+        host: Box<dyn TouchHost>,
+        data_dir: &Path,
+        lang: Lang,
+    ) -> TouchSetup<A> {
         let read = |name: &str| {
-            let p = data_dir.join("fonts").join(name);
+            let p = data_dir.join(name);
             match std::fs::read(&p) {
                 Ok(b) => Some(b),
                 Err(e) => {
@@ -169,13 +172,8 @@ impl<A> TouchSetup<A> {
                 }
             }
         };
-        TouchSetup {
-            source,
-            host,
-            settings: TouchSettings::default(),
-            font16: read("chinese-16.fnt"),
-            font12: read("chinese-12.fnt"),
-        }
+        let (f16, f12) = lang.cjk_font_files();
+        TouchSetup { source, host, settings: TouchSettings::default(), font16: read(f16), font12: read(f12) }
     }
 }
 

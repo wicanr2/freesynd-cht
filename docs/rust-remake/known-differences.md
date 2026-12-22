@@ -39,6 +39,8 @@
 | 主迴圈 | winit 由事件迴圈回呼驅動，`BaseApp::run` 的迴圈本體拆成「處理事件」與「每幀更新與繪製」兩個進入點，順序不變 |
 | 繪圖 | SDL render target 改為記憶體畫布；縮放取樣採 SDL scale quality "0" 的像素中心最近鄰 |
 | 音樂合成 | libADLMIDI 改為 `fs-opl`，音色讀玩家的 `SAMPLE.AD`／`SAMPLE.OPL` |
+| 日文、簡體中文 | C++ 只有英、法、義、德文與繁體中文（極道梟雄版）。Rust 版新增 `user.conf` 的 `language = 6` 日文、`7` 簡體中文（0 到 5 不變），語言檔 `lang/japanese.lng`、`lang/chinese-cn.lng`，16 與 12 像素字型包取自 Noto Sans CJK JP、SC（`fonts/japanese-*.fnt`、`fonts/chinese-cn-*.fnt`，`rust/tools/fonts/build-packs.sh` 產生）。選單與簡報的排版、換行規則與繁體中文相同。任務簡報讀 `lang/japanese/missNN.txt`、`lang/chinese-cn/missNN.txt`，repo 不收譯文，沒有時顯示原版英文 `missNN.dat`。對照與譯文格式見 [platforms.md](platforms.md)「遊戲語言」 |
+| 觸控覆蓋層文字 | C++ 沒有觸控層。覆蓋層自己的文字寫在 `fs_touch::text`，每則都有繁中、簡中、日文、英文四種寫法，少一種就編譯不過；法、義、德文用英文 |
 
 ## 照搬的 C++ 行為
 
@@ -196,7 +198,7 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 命令列解析 | CLI11 | 自寫，支援同樣的寫法 |
 | 讀設定的時機 | `initialize` 內 | 主程式開視窗前先讀，因為顯示設定檔要在開視窗前決定 |
 | `addImageOption` 的 sprite 不存在 | 空指標取值 | 寬高記為 0 |
-| 系統語言 | `SDL_GetPreferredLocales`，只認 en、fr、it、de | 先讀 `LC_ALL`、`LC_MESSAGES`、`LANG`，再讀作業系統偏好清單（`sys-locale`）；另認 `zh` 對應繁體中文，讓中文系統第一次啟動就進中文。設定檔 `language` 非 0 時不受影響 |
+| 系統語言 | `SDL_GetPreferredLocales`，只認 en、fr、it、de | 先讀 `LC_ALL`、`LC_MESSAGES`、`LANG`，再讀作業系統偏好清單（`sys-locale`）；另認 `ja` 對應日文，`zh` 依文字與地區對應繁體或簡體中文（文字 Hant 繁體、Hans 簡體優先，其次地區 TW、HK、MO 繁體，CN、SG、MY 簡體；只有 `zh` 或地區不認得時為繁體），讓中日文系統第一次啟動就進對應語言。設定檔 `language` 非 0 時不受影響 |
 
 ## kernel 任務模擬
 
@@ -235,6 +237,7 @@ C++ 版以 libADLMIDI（bank 19，即 `SAMPLE.OPL` 的轉存）加 Nuked OPL3 �
 | 項目 | 極道梟雄 C++ 版 | Rust remake |
 |---|---|---|
 | 繁體中文簡報來源 | 讀 FreeSynd 資料夾的 `lang/chinese-tw/missNN.txt`，由玩家先跑 `tools/apply_public.py` 產生 | 有 txt 就照讀；沒有時由原版 `MISSnn.DAT` 加編譯時內嵌的 `translations_public/missNN.json` 在記憶體中產生，內容與 `apply_public.py` 逐位元組相同（50 關已對拍） |
+| 日文、簡體中文簡報來源 | 沒有這兩種語言 | 讀 `lang/japanese/missNN.txt`、`lang/chinese-cn/missNN.txt`（格式同繁中），沒有時讀原版英文 `missNN.dat`。沒有內嵌譯文 |
 
 ## 遊戲層（fs-game 第一段）
 

@@ -4,20 +4,10 @@
 //! 矩形都是視窗實體像素。覆蓋層只描述「畫在哪、什麼狀態」，畫法由平台層決定。
 //! 放大面板與清單放大鏡給出畫布來源矩形，平台層取畫布該區的即時影像放大顯示（設計文件 6.2 節）。
 
-use fs_engine::common::Lang;
 use fs_engine::io::keys::KeyCode;
 
 use crate::geometry::PxRect;
 use crate::snapshot::{Rect, ZoneFlags};
-
-/// 覆蓋層自己的文字（元件、放大面板、系統選單、輸入對話框標題等，選單文字以外的部分）依遊戲語言選擇：
-/// 繁體中文版用中文，其餘語言用英文。覆蓋層沒有法、義、德文的譯文。
-///
-/// 英文一律寫大寫：覆蓋層字型（`fonts/chinese-16.fnt`）的 ASCII 字形各自貼齊格子上緣，沒有共同基線，小寫的 p、g、y
-/// 看起來像大寫。原版的英文介面本來就全用大寫。
-pub fn overlay_text(lang: Lang, zh: &'static str, en: &'static str) -> &'static str {
-    if lang == Lang::ChineseTc { zh } else { en }
-}
 
 /// 覆蓋層模式（設計文件 9.8 節第三張表）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

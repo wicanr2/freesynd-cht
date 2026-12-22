@@ -11,6 +11,57 @@
 | macOS universal（x86_64 + arm64） | `rust/packaging/macos-app.sh` | `freesynd-rs-macos`（`rust/docker/Dockerfile.macos`：Ubuntu 24.04、osxcross SDK 15.5、Rust 1.100.1）交叉編譯 | `<名稱>-mac-universal.tar.gz`（`.app` 加 `啟用.command`） |
 | Android（arm64-v8a、x86_64） | `rust/packaging/android-apk.sh` | `freesynd-rs-android`（`rust/docker/Dockerfile.android`：`freesynd-rs-build` 加 JDK 17、SDK 36、NDK 29.0.14206865、Gradle 9.9.3） | `<名稱>-android.apk`（debug 簽章） |
 
+## 遊戲語言
+
+`user.conf` 的 `language` 決定遊戲語言。日文與簡體中文是 Rust 版自有的語言，見 [known-differences.md](known-differences.md)「Rust 自有」。
+
+| `language` | 語言 | 語言檔 | 字型包 | 任務簡報 |
+|---|---|---|---|---|
+| 0 | 跟隨系統，見下方 | | | |
+| 1、2、3 | 法、義、德文 | `lang/french.lng`、`italian.lng`、`german.lng` | 不用 | 原版 `miss1NN.dat`、`miss2NN.dat`、`miss3NN.dat` |
+| 4 | 英文 | `lang/english.lng` | 不用 | 原版 `missNN.dat` |
+| 5 | 繁體中文 | `lang/chinese-tw.lng` | `fonts/chinese-16.fnt`、`chinese-12.fnt` | `lang/chinese-tw/missNN.txt`；沒有時由原版資料加內嵌譯文產生 |
+| 6 | 日文 | `lang/japanese.lng` | `fonts/japanese-16.fnt`、`japanese-12.fnt` | `lang/japanese/missNN.txt`；沒有時用原版英文 |
+| 7 | 簡體中文 | `lang/chinese-cn.lng` | `fonts/chinese-cn-16.fnt`、`chinese-cn-12.fnt` | `lang/chinese-cn/missNN.txt`；沒有時用原版英文 |
+
+- 檔案都在 FreeSynd 自有資料夾（`rust/assets`，各平台包內的 `data/`）。法、義、德文的語言檔沿用 C++ 版，缺公司設定 AI 切換鈕的 `CONF_AI_NORMAL`、`CONF_AI_SMART` 兩個鍵（C++ 版也只有英文有），該鈕顯示「?」。
+- 西文語言的選單用原版字型。觸控覆蓋層的英文標籤用繁中字型包的 ASCII 字形。
+- `language = 0` 依序看環境變數 `LC_ALL`、`LC_MESSAGES`、`LANG`，再看作業系統的偏好語言清單（Android 看 App 語言），第一個認得的勝出，都不認得用英文。`ja` 為日文；`zh` 先看文字，`Hant` 繁體、`Hans` 簡體，再看地區，TW、HK、MO 繁體，CN、SG、MY 簡體，只有 `zh` 或地區不在上列時為繁體中文（`fs_platform::language_from_locales`）。
+- 各平台的預設：Linux AppImage 與 Windows zip 建立的 `user.conf` 寫 `language = 5`，改成 4 為英文、6 日文、7 簡體中文、0 跟隨系統（Windows zip 的 `README-CHT.txt` 有同樣說明）。macOS 與 Android 沒有預設的 `user.conf`，第一次啟動寫入 `language = 0`，跟隨系統或 App 語言。開發用的 `rust/docker/play.sh --language N` 寫同一個值。
+- 字型包只收該語言畫面上用到的字：日文與簡中為 ASCII、語言檔、觸控覆蓋層文字（`fs_touch::text`）、簡報譯文，加上 CJK 標點與全形字，日文另收全部平假名與片假名。語言檔、覆蓋層文字或簡報譯文新增了字，以 `rust/tools/fonts/build-packs.sh` 重新產生（Docker，Noto Sans CJK JP／SC），fs-game 的測試 `every_language_has_glyphs_for_its_text` 檢查缺字。
+
+### 簡報譯文
+
+任務簡報是原作的敘事文字，repo 與公開發行包不收日文與簡體中文譯文，沒有譯文時顯示原版英文。譯者自備的譯文放在自己的 FreeSynd 自有資料夾（開發環境為 `rust/assets`），只供個人使用：
+
+| 語言 | 位置 |
+|---|---|
+| 日文 | `lang/japanese/miss01.txt` 到 `miss50.txt` |
+| 簡體中文 | `lang/chinese-cn/miss01.txt` 到 `miss50.txt` |
+
+格式與繁體中文的 `lang/chinese-tw/missNN.txt` 相同（`MissionBriefing::load_briefing_utf8`）：
+
+```
+# 第 1 關（檔頭可有以 # 起頭的註解行）
+100
+200
+|
+500
+|
+主簡報
+|
+第 1 則情報
+|
+第 2 則情報
+```
+
+- UTF-8，檔尾要有換行（最後一個位元組當成結尾，不會顯示）。
+- 第一個 `|` 之前是情報價格，一行一個；第二個 `|` 之前是強化價格。價格照原版 DAT，不翻譯，可從 `tools/apply_public.py` 產生的繁中 `lang/chinese-tw/missNN.txt` 抄。
+- 之後是簡報各段，以單獨一行的 `|` 分隔，段數是情報數加 1：主簡報，再依序是各則情報。
+- 段內單一換行變成一個空白，連續兩個換行是分段。中日文句子寫在同一行，不要在句中換行，否則會多出空白。
+- 畫面換行照遊戲規則：遇空白換行，一段沒有空白時在任何字之間換行，沒有避頭尾。
+- 放入譯文後重跑 `rust/tools/fonts/build-packs.sh`，譯文的字才會收進字型包。打包腳本把 `rust/assets` 整個放進包內，含譯文的包不得散布。
+
 ## Linux AppImage
 
 - 執行檔需要的最高 glibc 是 `GLIBC_2.34`，動態連結只有 `libasound.so.2`。Vulkan、EGL、X11、Wayland 都在執行時以 `dlopen` 載入，用主機的驅動，不打包。
@@ -46,10 +97,10 @@
 ## Android
 
 - 映像：`docker build -t freesynd-rs-android:latest -f rust/docker/Dockerfile.android rust/docker`。以 `freesynd-rs-build` 為基底，加 JDK 17、SDK platform 36、build-tools 36.0.0、NDK 29.0.14206865、Gradle 9.9.3。cmdline-tools 比對 SHA-1，Gradle 比對 SHA-256。建置時以 `sdkmanager --licenses` 接受 Android SDK 授權，這是必要步驟；映像只供本機建置。
-- 第一次打包加 `--net`，Gradle 相依（AGP 9.5.3、appcompat 1.7.1、games-activity 4.4.0）快取在 `.rs-cache/gradle`；之後不開網路，以 Gradle `--offline` 建置。cargo 的 target 目錄可用 `FSR_ANDROID_TARGET` 改到別處（例如 `/dev/shm`）。
+- 第一次打包加 `--net`，Gradle 相依（AGP 9.5.3、appcompat 1.7.1、games-activity 4.4.0）快取在 `.rs-cache/gradle`；之後不開網路，以 Gradle `--offline` 建置。cargo 的 target 目錄可用 `FSR_ANDROID_TARGET` 改到別處（例如 `/dev/shm`），建置目錄與輸出目錄可用 `FSR_ANDROID_WORK`、`FSR_DIST_DIR` 改到別處，試建置時不覆蓋 `.rs-cache/dist/` 的交付檔。
 - `libfreesynd.so` 以 NDK 的 `<triple>26-clang` 連結（minSdk 26），連結旗標 `-z max-page-size=16384`。Gradle 專案在 `rust/apps/freesynd-android/android/`，`.so` 與資料由腳本放在 `.rs-cache/android-build/`，經 `-PfsJniLibs`、`-PfsAssets` 交給 Gradle，原始碼目錄不留 `build/`。
 - APK 只含 `rust/assets`（字型、翻譯等），不含原版資料。首次啟動由 `ImportActivity` 從資料夾或 zip 匯入，依 `ref/original_data.crc` 逐檔核對 CRC32，全部相符才換上新的 `synd-data/`。路徑配置見 `FilePaths::for_android`（設計文件 8.2 節）。
-- 打包腳本內建靜態驗收，失敗就中止：apksigner、aapt2 badging（套件、minSdk 26、targetSdk 36、啟動 Activity）、兩個 ABI 的 `.so`、APK 內沒有原版資料檔名、NEEDED 只有系統程式庫、LOAD 區段與 zipalign 16 KB 對齊、JNI 進入點有匯出。
+- 打包腳本內建靜態驗收，失敗就中止：apksigner、aapt2 badging（套件、minSdk 26、targetSdk 36、啟動 Activity）、Java 字串的四組語系與鍵、兩個 ABI 的 `.so`、APK 內沒有原版資料檔名、NEEDED 只有系統程式庫、LOAD 區段與 zipalign 16 KB 對齊、JNI 進入點有匯出。
 - 觸控快照由 `fs_game::touch::touch_snapshot_for` 產生（各選單的可點區、熱鍵、文字焦點、戰場面板與目標），Android 與桌面觸控模擬共用。
 - 桌面觸控模擬：`FSR_TOUCH_SIM=1`，參數 `FSR_TOUCH_SIM_SIZE`（預設 `2400x1080`）、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS`（左,右，實體像素），滑鼠左鍵當單指，Esc 當返回。`rust/docker/play.sh` 會轉送這些變數，範例腳本 `rust/tests/play/08-touch-sim.txt`。
 - 自動存檔（設計文件 8.3 節）：Android 與桌面觸控模擬打開 `GameState::set_auto_save`，切到背景（不在任務中）、進入任務檢討與世界地圖時寫 `save/auto.fsg`。啟動時 `auto.fsg` 比十個存檔格都新，觸控覆蓋層在主選單詢問是否接續，確定後讀入並進世界地圖。覆蓋層以 `Event::App`（C++ 沒有的應用程式指令）通知主選單。桌面一般模式不寫也不問，行為同 C++。兩段式觸控模擬腳本 `rust/tests/play/09-touch-resume-1.txt`、`09-touch-resume-2.txt` 走完整流程；腳本的 `stap 名稱` 點系統選單項目。
@@ -109,19 +160,19 @@
 | 16 KB 分頁，x86_64 | `google_apis_ps16k`（Android 15），`getconf PAGE_SIZE` 為 16384 | 匯入、開場、主選單，進戰場後點地面移動幹員 |
 | 16 KB 分頁，arm64-v8a | 同上，`--abi arm64-v8a`，ARM 轉譯 | 主選單接續 x86_64 版寫下的 `auto.fsg` 進世界地圖，進戰場後點地面移動幹員 |
 
-系統語言是英文時，遊戲畫面與選單快捷鈕跟著遊戲文字顯示英文。覆蓋層自己的文字（「返回」「暫停」「武器」「開火」「上一個領地」等）也依遊戲語言切換：
+遊戲畫面與選單快捷鈕跟著遊戲文字（語言檔）。覆蓋層自己的文字（「返回」「暫停」「武器」「開火」「上一個領地」等）與 Java 端的字串也依語言切換：
 
-| 部分 | 中文版 | 其他語言 | 實作 |
-|---|---|---|---|
-| 覆蓋層的元件、放大面板、系統選單與確認框 | 中文 | 英文 | `fs_touch::overlay_text`，語言取 `TouchSnapshot::lang` |
-| 遊戲層加的快捷鈕（上一個與下一個領地、上一頁與下一頁、全員套用） | 中文 | 英文 | `fs_game::touch::extra_label` |
-| Java 端（匯入畫面、輸入對話框的確定與取消、Toast） | `res/values-zh/` 與 `res/values-b+zh+Hant/`（內容相同） | `res/values/`（英文） | Android 依 App 語言挑資源 |
+| 部分 | 繁中 | 簡中 | 日文 | 其他語言 | 實作 |
+|---|---|---|---|---|---|
+| 覆蓋層的元件、放大面板、系統選單與確認框 | 繁中 | 簡中 | 日文 | 英文 | `fs_touch::text`，語言取 `TouchSnapshot::lang` |
+| 遊戲層加的快捷鈕（上一個與下一個領地、上一頁與下一頁、全員套用） | 繁中 | 簡中 | 日文 | 英文 | `fs_game::touch::extra_label`，文字同樣在 `fs_touch::text` |
+| Java 端（匯入畫面、輸入對話框的確定與取消、Toast） | `res/values-b+zh+Hant/` | `res/values-b+zh+Hans/` | `res/values-ja/` | `res/values/`（英文） | Android 依 App 語言挑資源 |
 
-英文標籤一律大寫，中間有空白的長標籤可在鈕上折成兩行，見 [android/ui-design.md](android/ui-design.md) 4.3 節。
+英文標籤一律大寫，中間有空白的長標籤可在鈕上折成兩行，見 [android/ui-design.md](android/ui-design.md) 4.3 節。中日文標籤沒有空白，放不下時縮小字級；2400×1080、2.625 dp/px 的手機上四種語言都放得進元件（fs-platform 的測試 `overlay_labels_fit_their_boxes`）。
 
-Java 端的中文放兩處。Android 7 起比對資源時會替語言補上文字（script），沒標文字的 `values-zh` 被當成簡體，zh-TW、zh-HK 取不到它，會顯示英文。`values-b+zh+Hant` 給繁體地區，`values-zh` 給簡體與未標文字的 zh，與遊戲把任何 zh 都對應到繁體中文一致。兩檔內容相同，`android-apk.sh` 建置前比對，建置後以 `aapt2 dump resources` 確認三組語系都在。
+Java 端的中文一律標文字。Android 7 起依語言加文字（script）比對資源，文字沒寫出來時由地區推定，文字不同的資料夾不取用；沒標文字的 `values-zh` 會被推定為簡體，zh-TW、zh-HK 取不到而顯示英文（Android 文件 Multilingual support 的 Multi-script languages 一節）。所以繁中放 `values-b+zh+Hant`，簡中放 `values-b+zh+Hans`。遊戲的 `language_from_locales` 規則相同，只有沒標地區的 `zh` 不同：Android 推定為簡體，遊戲選繁體中文。`android-apk.sh` 建置前檢查語系資料夾只有這三組、每組的鍵與 `values/` 相同，建置後以 `aapt2 dump resources` 確認四組語系都在。
 
-2026-12-10 以 0c7ae6e 的 APK 在 x86_64 模擬器（Android 16）上驗證語言切換（en 的匯入步驟用 bceac69 的 APK，英文字串與 0c7ae6e 相同）：
+以下是加入日文與簡體中文之前的驗證紀錄。2026-12-10 以 0c7ae6e 的 APK 在 x86_64 模擬器（Android 16）上驗證語言切換（en 的匯入步驟用 bceac69 的 APK，英文字串與 0c7ae6e 相同）：
 
 | App 語言 | 結果 |
 |---|---|

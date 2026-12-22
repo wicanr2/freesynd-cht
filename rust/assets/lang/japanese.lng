@@ -1,0 +1,331 @@
+INTRO_0=都市名：ニューヘッセン ヨーロッパ
+INTRO_1=日付：1/85 NV（新暦）
+INTRO_2=時刻：18:20
+INTRO_3=新たな被験者の募集が必要
+INTRO_4=被験者候補を発見
+INTRO_5=被験者データ：男性
+INTRO_6=被験者データ：身長 1.85M
+INTRO_7=被験者データ：体重 70KG
+INTRO_8=被験者を承認
+INTRO_9=被験者を確保
+INTRO_10=本部へ帰還
+INTRO_11=被験者の生体工学処置を準備
+INTRO_12=レオナルド装置 起動
+INTRO_13=代替肢体を生成中
+INTRO_14=手術完了
+INTRO_15=多形ラバー被膜を適用
+INTRO_16=システムチェック
+INTRO_17=任務の準備
+INTRO_18=任務開始
+
+MENU_MAIN_BUT = メニュー(&M)
+MENU_ACC_BUT=受諾(&A)
+MENU_CANCEL_BUT=キャンセル
+MENU_LB_EMPTY=空き
+MENU_MODS_BUT=強化
+MENU_EQUIP_BUT=装備
+
+MAIN_TITLE = メインメニュー
+MAIN_CONF = 会社設定
+MAIN_BEGIN = 任務開始
+MAIN_LOAD_SAVE = ロードとセーブ
+MAIN_RESET = 最初から
+MAIN_QUIT = ゲーム終了
+
+CONF_MAIN_MSG=変更する項目を選択
+CONF_COL_LOGO_BUT=色とロゴ
+CONF_COL_LOGO_MSG=色とロゴを変更
+CONF_COL_TITLE=色
+CONF_LOGO_TITLE=ロゴ
+CONF_COM_NAME_BUT=会社名
+CONF_COM_NAME_MSG=会社名を変更
+CONF_YOUR_NAME_BUT=プレイヤー名
+CONF_YOUR_NAME_MSG=プレイヤー名を入力
+CONF_OK_BUT=OK
+CONF_AI_NORMAL=AI：標準
+CONF_AI_SMART=AI：賢い
+
+MAP_BRIEF_BUT =説明(&B)
+MAP_POP = 人口
+MAP_TAX = 税
+MAP_TAX_UNKWN = 不明
+MAP_OWN = 所有
+MAP_STAT = 状態
+MAP_STAT_VHAPPY = 大満足
+MAP_STAT_HAPPY = 満足
+MAP_STAT_CTNT = 普通
+MAP_STAT_UNHAPPY = 不満
+MAP_STAT_DISCTNT = 不穏
+MAP_STAT_REBEL = 反乱
+
+CNTRY_01=西ヨーロッパ
+CNTRY_02=極東
+CNTRY_03=モンゴル
+CNTRY_04=イラン
+CNTRY_05=カリフォルニア
+CNTRY_06=イラク
+CNTRY_07=インド
+CNTRY_08=北東準州
+CNTRY_09=カザフスタン
+CNTRY_10=東ヨーロッパ
+CNTRY_11=西オーストラリア
+CNTRY_12=カムチャツカ
+CNTRY_13=モザンビーク
+CNTRY_14=ペルー
+CNTRY_15=中央ヨーロッパ
+CNTRY_16=グリーンランド
+CNTRY_17=アラスカ
+CNTRY_18=ウラル
+CNTRY_19=北部準州
+CNTRY_20=スカンジナビア
+CNTRY_21=ユーコン
+CNTRY_22=シベリア
+CNTRY_23=ロッキー山脈
+CNTRY_24=南部諸州
+CNTRY_25=インドネシア
+CNTRY_26=メキシコ
+CNTRY_27=ザイール
+CNTRY_28=アルジェリア
+CNTRY_29=ニューイングランド
+CNTRY_30=アルゼンチン
+CNTRY_31=南アフリカ
+CNTRY_32=コロラド
+CNTRY_33=スーダン
+CNTRY_34=中西部
+CNTRY_35=リビア
+CNTRY_36=ベネズエラ
+CNTRY_37=大西洋加速器
+CNTRY_38=アラビア
+CNTRY_39=北西準州
+CNTRY_40=ケニア
+CNTRY_41=モーリタニア
+CNTRY_42=ニューファンドランド
+CNTRY_43=ニューサウスウェールズ
+CNTRY_44=コロンビア
+CNTRY_45=ナイジェリア
+CNTRY_46=ブラジル
+CNTRY_47=ウルグアイ
+CNTRY_48=環太平洋
+CNTRY_49=パラグアイ
+CNTRY_50=中国
+
+LDGAME_TITLE=ゲームをロード中
+
+BRIEF_TITLE=作戦説明
+BRIEF_INFO=情報
+BRIEF_ENH=強化
+BRIEF_MAP=地図
+
+SELECT_TITLE=チーム選択
+SELECT_CRYO_TITLE=冷凍保存室
+SELECT_SUBTITLE=特務エージェント %s
+SELECT_RES_BUT=研究
+SELECT_TEAM_BUT=チーム
+SELECT_RELOAD_BUT=再装填
+SELECT_BUY_BUT=購入
+SELECT_SELL_BUT=売却
+SELECT_WPN_COST=価格
+SELECT_WPN_AMMO=弾薬
+SELECT_WPN_RANGE=射程
+SELECT_WPN_SHOT=射撃
+SELECT_WPN_RELOAD=装填
+
+RES_TITLE=研究
+RES_RES_BUT=研究
+RES_MIN_FUND_LBL=最低資金
+RES_MAX_FUND_LBL=最高資金
+RES_INC_FUND_BUT=資金+
+RES_DEC_FUND_BUT=資金-
+RES_GRAP_TITLE=研究中：%s
+
+DEBRIEF_TITLE=任務報告
+DEBRIEF_SUBTITLE=任務統計
+DEBRIEF_STATUS=任務状況：
+DEBRIEF_AGENTS=投入エージェント：
+DEBRIEF_NEW_AGENT=獲得エージェント：
+DEBRIEF_TIME=任務時間：
+DEBRIEF_TIME_FORMAT=%02d 時間 %d 日
+DEBRIEF_AGT_KILLED=敵エージェント殺害：
+DEBRIEF_CRIM_KILLED=犯罪者殺害：
+DEBRIEF_CIV_KILLED=民間人殺害：
+DEBRIEF_POL_KILLED=警官殺害：
+DEBRIEF_GUARD_KILLED=警備員殺害：
+DEBRIEF_PERSUADED=説得した人数：
+DEBRIEF_HIT=命中率：
+DEBRIEF_NO_BULLET=発砲なし
+DEBRIEF_MIS_FAILED=失敗
+DEBRIEF_MIS_COMP=完了
+DEBRIEF_MIS_ABORT=任務から撤退
+DEBRIEF_SEARCH=%s の研究が完了
+DEBRIEF_WEAP_FOUND1=新しい武器を
+DEBRIEF_WEAP_FOUND2=研究部門に提出した
+
+LS_TITLE=ロード/セーブ
+LS_LOAD_BUT=ロード
+LS_SAVE_BUT=セーブ
+
+LGOUT_TITLE=ログアウト中
+
+MOD_LEGS_V1 = 脚部 V1
+MOD_LEGS_V1_DESC = 金属製の
+		代替脚部。
+		サーボ補助の
+		油圧系により
+		素早く移動
+		できる。
+MOD_LEGS_V2 = 脚部 V2
+MOD_LEGS_V2_DESC = プラスチール製
+		の脚部。
+		金属脚より軽く
+		頑丈。
+		強化油圧系と
+		バランス制御。
+MOD_LEGS_V3 = 脚部 V3
+MOD_LEGS_V3_DESC = サイバーメッシュ
+		脚部。
+		プラスチールの
+		芯に人工筋繊維。
+		優れた反応と
+		バランスに
+		高速移動を両立。
+MOD_ARMS_V1 = 腕部 V1
+MOD_ARMS_V1_DESC = 金属製の
+		代替腕部。
+		サーボ補助の
+		油圧系により
+		重い物を
+		運べる。
+MOD_ARMS_V2 = 腕部 V2
+MOD_ARMS_V2_DESC = プラスチール製
+		の腕部。
+		金属腕より軽く
+		頑丈。
+		強化油圧系と
+		圧力制御。
+MOD_ARMS_V3 = 腕部 V3
+MOD_ARMS_V3_DESC = サイバーメッシュ
+		腕部。
+		プラスチールの
+		芯に人工筋繊維。
+		優れた触覚制御
+		と積載能力。
+MOD_CHEST_V1 = 胸部 V1
+MOD_CHEST_V1_DESC = 金属製の
+		胸部ケージ。
+		全内臓を
+		重金属の
+		外殻で保護。
+MOD_CHEST_V2 = 胸部 V2
+MOD_CHEST_V2_DESC = プラスチール製
+		胸部ケージ。
+		金属製より軽く
+		頑丈で
+		動きやすい。
+MOD_CHEST_V3 = 胸部 V3
+MOD_CHEST_V3_DESC = サイバーメッシュ
+		胸部ケージ。
+		動力シールド付き。
+		全内臓を
+		低出力の
+		力場発生器で
+		保護する。
+MOD_HEART_V1 = 心臓 V1
+MOD_HEART_V1_DESC = 心臓刺激装置。
+		個体の心拍数を
+		監視・維持する。
+MOD_HEART_V2 = 心臓 V2
+MOD_HEART_V2_DESC = 心臓加速器と
+		モニター。
+		心拍数をほぼ
+		倍増させ
+		ホルモンの
+		分泌を速める。
+MOD_HEART_V3 = 心臓 V3
+MOD_HEART_V3_DESC = サイバネティック
+		心臓。強力な
+		ポンプに
+		システム解析と
+		上書き機能を
+		内蔵。標準的な
+		人間の心臓の
+		3倍の出力。
+MOD_EYES_V1 = 眼部 V1
+MOD_EYES_V1_DESC = ズーム機能付き
+		視覚増強装置。
+		夜間でも
+		ほぼ完璧な
+		視力を得る。
+MOD_EYES_V2 = 眼部 V2
+MOD_EYES_V2_DESC = V1 の強化型。
+		照準捕捉機能と
+		測距儀を搭載。
+MOD_EYES_V3 = 眼部 V3
+MOD_EYES_V3_DESC = 最新の神経
+		サイバネ
+		インプラント。
+		照準器、測距儀、
+		脅威識別器で
+		完璧な暗視
+		能力を得る。
+MOD_BRAIN_V1 = 脳 V1
+MOD_BRAIN_V1_DESC = 脳幹の反応
+		時間を速める
+		神経増強装置。
+MOD_BRAIN_V2 = 脳 V2
+MOD_BRAIN_V2_DESC = 神経中枢装置。
+		低次の機能を
+		肩代わりし、
+		脳を高次の
+		判断に専念
+		させる。
+MOD_BRAIN_V3 = 脳 V3
+MOD_BRAIN_V3_DESC = 大脳増幅器。
+		コンピュネット
+		に接続し大量の
+		戦術情報を
+		利用できる。
+		軍用版を転用。
+
+RESEARCH_AUTOMATIC = 自動火器
+RESEARCH_HEAVY = 重火器
+RESEARCH_ASSAULT = 突撃
+RESEARCH_MISC = その他
+
+WEAPON_PERSUADERTRON = パースエイダー
+WEAPON_PISTOL = ピストル
+WEAPON_MINI_GUN = ミニガン
+WEAPON_FLAMER = 火炎放射器
+WEAPON_LONG_RANGE = 長距離銃
+WEAPON_ENERGY_SHIELD = エネルギー盾
+WEAPON_UZI = ウージー
+WEAPON_LASER = レーザー
+WEAPON_GAUSS_GUN = ガウスガン
+WEAPON_SHOTGUN = ショットガン
+WEAPON_MEDIKIT = 救急キット
+WEAPON_SCANNER = スキャナー
+WEAPON_ACCESS_CARD = アクセスカード
+WEAPON_TIME_BOMB = 時限爆弾
+
+GOAL_PERSUADE = 説得
+GOAL_ASSASSINATE = 暗殺
+GOAL_PROTECT = 護衛
+GOAL_TAKE_WEAPON = 武器を奪取
+GOAL_ELIMINATE_POLICE = 警察を排除
+GOAL_ELIMINATE_AGENTS = 敵エージェント排除
+GOAL_DESTROY_VEHICLE = 車両を破壊
+GOAL_USE_VEHICLE = 車両を使用
+GOAL_EVACUATE = 撤収
+
+HINT_GOING = 移動中
+HINT_OBSERVING = 観察中
+HINT_PICKUP_WEAPON = 武器を拾う
+HINT_HIT_BY_BULLET = 被弾
+HINT_MISSION_FAILED = 任務失敗
+HINT_MISSION_COMPLETE = 任務完了
+HINT_PRESS_SPACE = スペースを押す
+HINT_FOLLOW = 追従
+HINT_HIT_BY_CAR = 車にひかれた
+HINT_ON_FIRE = 炎上中
+HINT_DROP_WEAPON = 武器を捨てる
+
+GAME_PAUSED = 一時停止中

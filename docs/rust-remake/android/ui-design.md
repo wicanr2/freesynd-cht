@@ -133,7 +133,7 @@ winit 0.30.12 在 Android 的行為：
 
 ### 3.3 字型與長度的連帶限制
 
-- 引擎的文字欄位只接受字型裡有的字（`TextField::handleKey` 呼叫 `isPrintable`）。本專案的中文點陣字型只收錄 `tools/charset.txt` 列出的字，也就是 UI 與任務簡報用到的字。玩家輸入字集以外的字會被丟棄。
+- 引擎的文字欄位只接受字型裡有的字（`TextField::handleKey` 呼叫 `isPrintable`）。點陣字型只收錄該語言畫面上用到的字：繁中為 `tools/charset.txt` 列出的字（UI 與任務簡報），日文與簡中為語言檔、覆蓋層文字與 ASCII，日文另收全部平假名與片假名（`rust/tools/fonts/build_pack.py`）。玩家輸入字集以外的字會被丟棄。
 - 文字欄位以字元數計長，公司與玩家名稱上限 16、存檔名稱上限 31。但 C++ 存檔以固定位元組數寫入（`gamesession.cpp` 的 `write_string(company_name_, kNameMaxSize)`），一個中文字佔 3 個位元組，超過 5 個中文字的名稱會在存檔時被截斷。
 
 這兩點都屬於引擎，Rust 版要一併處理，列在未決問題。
@@ -187,8 +187,8 @@ winit 0.30.12 在 Android 的行為：
 - 可點元件最小 48×48 dp，元件間距至少 4 dp，距螢幕邊緣至少 8 dp。
 - 主手側預設是右側。設定中開啟「左右手對調」後，兩側欄位互換，浮動元件水平鏡射，畫布位置不變。
 - 文字欄位有焦點時，字母熱鍵的快捷鈕全部隱藏，避免按鍵被當成文字。
-- 標籤用 APK 內的點陣字型（`fonts/chinese-16.fnt`、`chinese-12.fnt`）置中繪製，取放得下的最大字級與整數倍率。中間有空白的標籤，折成兩行能用更大的字，或一行放不下時，在使較寬那行最窄的空白處折成兩行（`touch_overlay.rs` 的 `layout`）。
-- 英文標籤一律大寫。這兩個字型的 ASCII 字形各自貼齊格子上緣，沒有共同基線，小寫的 p、g、y 看起來和大寫等高。
+- 標籤用 APK 內遊戲語言的點陣字型（繁中與西文語言 `fonts/chinese-16.fnt`、`chinese-12.fnt`，日文 `japanese-*.fnt`，簡中 `chinese-cn-*.fnt`）置中繪製，取放得下的最大字級與整數倍率。中間有空白的標籤，折成兩行能用更大的字，或一行放不下時，在使較寬那行最窄的空白處折成兩行（`touch_overlay.rs` 的 `layout`）。中日文標籤沒有空白，只會縮小。2400×1080、2.625 dp/px 的手機上四種語言的標籤都放得進元件，由 `touch_overlay.rs` 的測試 `overlay_labels_fit_their_boxes` 檢查。
+- 英文標籤一律大寫。字型包的 ASCII 字形各自貼齊格子上緣，沒有共同基線，小寫的 p、g、y 看起來和大寫等高。
 
 ### 4.4 安全區
 
@@ -450,7 +450,7 @@ impl TouchTranslator {
 
 `TouchEvent` 來自 winit 的 `WindowEvent::Touch`，帶指標代號、階段、實體像素座標。`dp_scale` 取 `Window::scale_factor()`，第 1 期以實機數值核對它等於 density / 160。
 
-型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）、`ZoneFlags::OFF_HAND`（快捷鈕放在副手側）、`TouchSnapshot::resume_offer`（主選單有可接續的自動存檔，8.3 節）與 `TouchSnapshot::lang`（遊戲語言。覆蓋層自己的文字，即元件、放大面板、系統選單與遊戲層加的快捷鈕標籤，在繁體中文版用中文，其餘語言用英文，見 `fs_touch::overlay_text`）。`EngineInput` 另有 `App { cmd }`，換成引擎的 `Event::App`，確認接續時送 `app_cmd::RESUME_AUTO_SAVE` 給主選單。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
+型別的實作在 `rust/crates/fs-touch/src/snapshot.rs`，比上面多了 `ZoneKind::PageText`（簡報內文的左右滑動翻頁）、`ZoneFlags::OFF_HAND`（快捷鈕放在副手側）、`TouchSnapshot::resume_offer`（主選單有可接續的自動存檔，8.3 節）與 `TouchSnapshot::lang`（遊戲語言。覆蓋層自己的文字，即元件、放大面板、系統選單與遊戲層加的快捷鈕標籤，繁中、簡中、日文各用自己的寫法，其餘語言用英文，見 `fs_touch::text`）。`EngineInput` 另有 `App { cmd }`，換成引擎的 `Event::App`，確認接續時送 `app_cmd::RESUME_AUTO_SAVE` 給主選單。快照由 `fs_game::touch::touch_snapshot(&BaseApp<GameState>)` 產生，每幀在事件處理前呼叫一次：
 
 | 來源 | 內容 |
 |---|---|
@@ -667,7 +667,7 @@ dp       = px / dp_scale
 | Java 呼叫 Rust | `native void nativeOnBackPressed()` | Android 返回 |
 | Java 呼叫 Rust | `native void nativeOnDestroy()` | Activity 銷毀，見 8.3 節 |
 
-Java 端的字串（匯入畫面、輸入對話框的確定與取消、Toast）放在 `res/values/`（英文，預設）、`res/values-zh/` 與 `res/values-b+zh+Hant/`（中文，兩檔相同）。Android 7 起比對資源會替語言補上文字（script），沒標文字的 `values-zh` 只給簡體與未標文字的 zh，繁體地區（zh-TW、zh-HK）要靠 `values-b+zh+Hant`。Android 依 App 語言挑資源，遊戲在 `user.conf` 的 `language = 0` 時也依 App 語言選語言，兩者在中文時都用中文，其餘語言都用英文（遊戲本身另有法、義、德文）。
+Java 端的字串（匯入畫面、輸入對話框的確定與取消、Toast）放在 `res/values/`（英文，預設）、`res/values-b+zh+Hans/`（簡中）、`res/values-b+zh+Hant/`（繁中）與 `res/values-ja/`（日文）。Android 7 起依語言加文字（script）比對資源，文字沒寫出來時由地區推定，文字不同的資料夾不取用；沒標文字的 `values-zh` 會被推定為簡體，繁體地區（zh-TW、zh-HK）取不到，所以中文一律標文字（Android 文件 Multilingual support 的 Multi-script languages 一節）。Android 依 App 語言挑資源，遊戲在 `user.conf` 的 `language = 0` 時也依 App 語言選語言（`language_from_locales`：`ja` 日文；`zh` 先看文字，Hant 繁體、Hans 簡體，再看地區，TW、HK、MO 繁體，CN、SG、MY 簡體）。兩邊只在沒標地區的 `zh` 不同：Android 推定為簡體，遊戲選繁體中文。App 語言是法、義、德文時，遊戲選用該語言，Java 端沒有這三種字串而顯示英文。其餘語言兩邊都用英文。
 
 匯入流程在獨立的 `ImportActivity` 內完成，不經過 Rust。`DataImporter` 依 APK 內的 `ref/original_data.crc` 把檔案複製到 `import_tmp/`，檔名轉小寫，同時算 CRC32，全部相符才搬進 `synd-data/` 並寫入完成標記。
 
@@ -692,7 +692,7 @@ Java 呼叫 Rust 的回呼在主執行緒，Rust 端只把結果放進佇列，�
 |---|---|---|---|
 | 1 | 地圖長按開火預設開啟或關閉 | 單手可玩性與誤開火的取捨。誤開火會引來警察 | 預設開啟，設定可關。第 5 期依誤判紀錄再定 |
 | 2 | 戰場是否維持固定畫布 | C++ 版戰場會把視野擴張到整個視窗（`system_sdl.cpp` `calculateGameViewport`）。本設計依前提採固定畫布，手機兩側黑邊用來放控制列。若改擴張視野，停靠模式不成立，全部改浮動 | 維持固定畫布 |
-| 3 | 玩家命名可用的字 | 字集外的字會被丟棄 | 字集擴到常用國字，或名稱改用執行時向量字型繪製。需評估字型檔大小 |
+| 3 | 玩家命名可用的字 | 字集外的字會被丟棄。日文與簡中的字型包只收畫面用字（日文另收全部假名），漢字名稱多半會被丟棄 | 字集擴到常用國字（日文 JIS X 0208 第一水準、簡中 GB2312 一級字），或名稱改用執行時向量字型繪製。需評估字型檔大小 |
 | 4 | 名稱欄位長度以位元組計 | 超過 5 個中文字的公司名稱在存檔時被截斷 | Rust 版存檔的名稱欄位改為變長，或上限改成以位元組計並在輸入時就限制 |
 | 5 | 接受 Gradle 與 Java 膠合層 | GameActivity、檔案選擇、輸入對話框都需要 | 接受。另需決定 minSdk |
 | 6 | 任務中途的進度保護 | 背景被回收時任務遺失 | 本期不做。引擎沒有任務快照，屬於引擎功能 |

@@ -31,6 +31,8 @@ mod tests {
     fn patterns() {
         assert_eq!(mission_file(Lang::English, 3), "miss03.dat");
         assert_eq!(mission_file(Lang::ChineseTc, 3), "miss03.dat");
+        assert_eq!(mission_file(Lang::Japanese, 3), "miss03.dat");
+        assert_eq!(mission_file(Lang::ChineseSc, 3), "miss03.dat");
         assert_eq!(mission_file(Lang::German, 12), "miss312.dat");
         assert_eq!(game_file(7), "game07.dat");
     }

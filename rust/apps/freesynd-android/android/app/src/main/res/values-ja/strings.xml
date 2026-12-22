@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日文字串（ja、ja-JP）。資料夾的選法見 values-b+zh+Hans/strings.xml 開頭。
+     鍵與 values/ 相同（app_name 除外），rust/packaging/android-apk.sh 會比對。 -->
+<resources>
+    <string name="import_title">ゲームデータの取り込み</string>
+    <string name="import_help">このアプリには、お手持ちの Syndicate（PC 版）のデータファイルが必要です。\n\nHBLK01.DAT を含むフォルダ、またはそれを含む ZIP ファイルを端末のストレージのサブフォルダに置き（Android 11 以降はストレージのルートや Download フォルダそのものは選べません）、下のボタンで選んでください。\n\n元のデータファイルをすべて CRC32 で照合し、すべて一致したときだけアプリ専用の領域にコピーします。</string>
+    <string name="import_pick_dir">フォルダを選択</string>
+    <string name="import_pick_zip">ZIP ファイルを選択</string>
+    <string name="import_working">確認してコピーしています…</string>
+    <string name="import_ok">取り込みが完了しました。ゲームを開始します。</string>
+    <string name="import_not_found">選んだ場所から 3 階層下までに HBLK01.DAT が見つかりません。</string>
+    <string name="import_missing">%1$d 個のファイルがありません：</string>
+    <string name="import_mismatch">%1$d 個のファイルが一致しません：</string>
+    <string name="import_error">取り込みに失敗しました：%1$s</string>
+    <string name="prompt_ok">OK</string>
+    <string name="prompt_cancel">キャンセル</string>
+    <string name="toast_dropped">表示できない文字 %1$d 個を省きました</string>
+</resources>

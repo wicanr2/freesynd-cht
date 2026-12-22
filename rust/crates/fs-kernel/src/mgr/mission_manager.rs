@@ -120,26 +120,31 @@ impl MissionManager {
     }
 
     /// 對應 `loadBriefing(n)`：讀目前語言的簡報，並以任務的地圖建立小地圖。
+    ///
+    /// 中日文讀 [`Lang::briefing_dir`] 下的 `missNN.txt`（UTF-8）。沒有這個檔時：
+    ///
+    /// - 繁體中文：由原版 DAT 加內嵌的公開譯文表產生（Rust 自有，見 `briefing_public`）。
+    /// - 日文、簡體中文（Rust 自有語言）：沒有內嵌譯文，顯示原版英文簡報 `missNN.dat`。
     pub fn load_briefing(&mut self, n: i32, tile_manager: &TileManager, ctx: &AppContext) -> Option<MissionBriefing> {
         let paths = &ctx.paths;
-        let (filename, use_utf8_path) = match ctx.curr_language() {
-            Lang::English => (format!("miss{n:02}.dat"), false),
-            Lang::French => (format!("miss1{n:02}.dat"), false),
-            Lang::Italian => (format!("miss2{n:02}.dat"), false),
-            Lang::German => (format!("miss3{n:02}.dat"), false),
-            Lang::ChineseTc => (format!("lang/chinese-tw/miss{n:02}.txt"), true),
-        };
-        let data = if use_utf8_path {
-            match std::fs::read(paths.get_freesynd_data_full_path(&filename)) {
-                Ok(d) if !d.is_empty() => d,
-                // Rust 自有：沒有 txt 時由原版 DAT 加內嵌的公開譯文表產生（見 `briefing_public`）
-                _ => {
-                    let raw = paths.load_original_file(&format!("miss{n:02}.dat")).ok()?;
-                    crate::model::briefing_public::build_zh_briefing(u32::try_from(n).ok()?, &raw)?.into_bytes()
-                }
+        let lang = ctx.curr_language();
+        let english = format!("miss{n:02}.dat");
+        let localized = lang
+            .briefing_dir()
+            .and_then(|dir| std::fs::read(paths.get_freesynd_data_full_path(&format!("{dir}/miss{n:02}.txt"))).ok())
+            .filter(|d| !d.is_empty());
+        let (data, use_utf8_path) = match (lang, localized) {
+            (_, Some(d)) => (d, true),
+            (Lang::ChineseTc, None) => {
+                let raw = paths.load_original_file(&english).ok()?;
+                (crate::model::briefing_public::build_zh_briefing(u32::try_from(n).ok()?, &raw)?.into_bytes(), true)
             }
-        } else {
-            paths.load_original_file(&filename).ok()?
+            (Lang::Japanese | Lang::ChineseSc | Lang::English, None) => {
+                (paths.load_original_file(&english).ok()?, false)
+            }
+            (Lang::French, None) => (paths.load_original_file(&format!("miss1{n:02}.dat")).ok()?, false),
+            (Lang::Italian, None) => (paths.load_original_file(&format!("miss2{n:02}.dat")).ok()?, false),
+            (Lang::German, None) => (paths.load_original_file(&format!("miss3{n:02}.dat")).ok()?, false),
         };
         let mut mb = MissionBriefing::new();
         let ok = if use_utf8_path { mb.load_briefing_utf8(data) } else { mb.load_briefing(data) };

@@ -31,9 +31,10 @@ use crate::layout::{BattleRects, LayoutCtx, hit, panel_view, place_widgets, syst
 use crate::menu::MenuGesture;
 use crate::overlay::{
     FireState, HapticKind, Marker, OverlayFrame, OverlayMode, PanelItemKind, PanelKind, PlatformRequest, Shortcut,
-    ShortcutAction, SysAction, SysPage, Widget, WidgetKind, overlay_text,
+    ShortcutAction, SysAction, SysPage, Widget, WidgetKind,
 };
 use crate::snapshot::{BattleSnapshot, Rect, ScreenId, TextCapture, TouchSnapshot, ZoneFlags, ZoneKind};
+use crate::text;
 
 /// 觸控階段，對應 winit `TouchPhase`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1257,34 +1258,33 @@ impl TouchTranslator {
             FireMode::Latched => FireState::Latched,
         };
         let lang = self.lang;
-        let tr = |zh, en| overlay_text(lang, zh, en);
+        let tr = |t: text::OverlayText| t.get(lang);
         let widgets = specs
             .into_iter()
             .map(|s| {
                 let is_pressed = pressed.contains(&s.kind);
                 let (label, lit, enabled) = match s.kind {
-                    WidgetKind::System => ("☰".to_string(), false, true),
-                    WidgetKind::Back => (tr("返回", "BACK").into(), false, true),
-                    WidgetKind::Input => ("✎".into(), false, true),
+                    WidgetKind::System => (text::SYSTEM_SYMBOL.to_string(), false, true),
+                    WidgetKind::Back => (tr(text::BACK).into(), false, true),
+                    WidgetKind::Input => (text::INPUT_SYMBOL.into(), false, true),
                     WidgetKind::Shortcut(i) => {
                         (self.cache.shortcuts.get(i as usize).map(|s| s.label.clone()).unwrap_or_default(), false, true)
                     }
                     WidgetKind::Agent(n) => (format!("{}", n + 1), b.selected & (1 << n) != 0, b.alive & (1 << n) != 0),
-                    WidgetKind::SelectAll => (tr("全選", "ALL").into(), false, true),
+                    WidgetKind::SelectAll => (tr(text::SELECT_ALL).into(), false, true),
                     WidgetKind::Ipa => ("IPA".into(), self.panel == Some(PanelKind::Ipa), true),
-                    WidgetKind::Pause => (tr("暫停", "PAUSE").into(), b.paused, true),
+                    WidgetKind::Pause => (tr(text::PAUSE).into(), b.paused, true),
                     WidgetKind::Weapons => (
-                        tr("武器", "WEAPONS").into(),
+                        tr(text::WEAPONS).into(),
                         matches!(self.panel, Some(PanelKind::Weapons | PanelKind::WeaponActions(_))),
                         true,
                     ),
-                    WidgetKind::Queue => (tr("接續", "QUEUE").into(), self.queue_on, true),
+                    WidgetKind::Queue => (tr(text::QUEUE).into(), self.queue_on, true),
                     WidgetKind::Fire => {
-                        let label =
-                            if fire_state == FireState::Latched { tr("鎖定", "LOCK") } else { tr("開火", "FIRE") };
+                        let label = if fire_state == FireState::Latched { tr(text::LOCK) } else { tr(text::FIRE) };
                         (label.into(), fire_state != FireState::Off || aiming, true)
                     }
-                    WidgetKind::Continue => (tr("繼續", "CONTINUE").into(), false, true),
+                    WidgetKind::Continue => (tr(text::CONTINUE).into(), false, true),
                 };
                 let alpha = if docked {
                     1.0

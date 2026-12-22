@@ -105,7 +105,14 @@ cd ~/syndicates/freesynd-cht/rust
 
 ## CJK 字型
 
-`rust/assets/fonts/chinese-{16,12}.fnt` 由 C++ 版的 `fonts/` 複製而來，另外附加了觸控覆蓋層用到的字。測試 `every_overlay_label_has_glyphs`（`fs-game/src/touch.rs`）會掃描 fs-touch 與 `touch.rs` 非測試段的字串常值，有字不在 atlas 裡就失敗。補字的步驟：
+每個中日文語言一組字型包（16 與 12 像素），對照見 [platforms.md](platforms.md)「遊戲語言」。fs-game 的兩個測試（`fs-game/src/touch.rs`）把關：
+
+- `every_language_has_glyphs_for_its_text`：每種語言的語言檔、觸控覆蓋層文字（`fs_touch::text`）與 ASCII 都在該語言的字型包裡。
+- `overlay_literals_come_from_the_text_module`：fs-touch、`touch.rs` 與平台層覆蓋層的非測試段字串常值，非 ASCII 字只能出現在 `fs_touch::text`（與語言無關的符號 ☰ ✎ 除外），新增的覆蓋層文字才會有四種語言的寫法。
+
+日文與簡中的 `rust/assets/fonts/japanese-{16,12}.fnt`、`chinese-cn-{16,12}.fnt` 由 `rust/tools/fonts/build-packs.sh` 整包產生（Noto Sans CJK JP、SC，字集見 `build_pack.py`），語言檔或覆蓋層文字新增了字就重跑。
+
+繁中的 `rust/assets/fonts/chinese-{16,12}.fnt` 由 C++ 版的 `fonts/` 複製而來，另外附加了觸控覆蓋層用到的字。補字的步驟：
 
 1. 把碼位與字型代號加進 `rust/tools/fonts/extra-glyphs.txt`。CJK 字用 `noto`（與既有字模同源），Noto Sans CJK TC 沒有的符號用 `dejavu`。
 2. 執行 `rust/tools/fonts/add-glyphs.sh`。它在容器內就地更新兩個 atlas：既有字模原樣保留，新字以 `tools/ttf2fnt.py` 的 `render_glyph` 點陣化。

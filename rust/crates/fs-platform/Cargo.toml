@@ -18,5 +18,8 @@ bytemuck.workspace = true
 png.workspace = true
 sys-locale.workspace = true
 
+[dev-dependencies]
+fs-utils.workspace = true
+
 [lints]
 workspace = true
