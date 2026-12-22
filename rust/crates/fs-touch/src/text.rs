@@ -9,7 +9,7 @@
 //! 小寫的 p、g、y 看起來像大寫。原版的英文介面本來就全用大寫。
 //!
 //! 標籤太寬時由平台層的排版（`fs_platform::touch_overlay` 的 `layout`）降倍率、改用 12 像素字型，或在空白處折成兩行。
-//! 中日文標籤沒有空白，只會縮小；fs-platform 的測試 `overlay_labels_fit_their_boxes` 檢查每種語言的標籤都放得進元件。
+//! 中日文標籤沒有空白，只會縮小，或在全形斜線之後折行；fs-platform 的測試 `overlay_labels_fit_their_boxes` 檢查每種語言的標籤都放得進元件。
 
 use fs_engine::common::Lang;
 

@@ -267,16 +267,16 @@ impl OverlayFont {
         }
     }
 
-    /// 排一行或在一個空白處折成兩行，取字比較大的排法（字高為字形大小乘倍率，同高取一行）。
-    /// 兩行時挑較長那行最短的空白。回傳各行、字形包與倍率。
+    /// 排一行或在一個空白處或全形斜線之後折成兩行，取字比較大的排法（字高為字形大小乘倍率，同高取一行）。
+    /// 兩行時挑較長那行最短的折點。中日文標籤沒有空白，太長時在語言檔用全形斜線留折點。回傳各行、字形包與倍率。
     fn layout<'t>(&self, text: &'t str, max_w: f64, max_h: f64, max_scale: i32) -> (Vec<&'t str>, usize, i32) {
         let (pi, s) = self.fit(text, max_w, max_h, max_scale);
         let one_h = self.packs[pi].size * s;
         let one_fits = (self.packs[pi].measure(text, s) as f64) <= max_w;
         let p0 = &self.packs[0];
         let split = text
-            .match_indices(' ')
-            .map(|(i, _)| (&text[..i], &text[i + 1..]))
+            .match_indices([' ', '／'])
+            .map(|(i, m)| (if m == " " { &text[..i] } else { &text[..i + m.len()] }, &text[i + m.len()..]))
             .min_by_key(|(a, b)| p0.measure(a, 1).max(p0.measure(b, 1)));
         if let Some((a, b)) = split {
             for (pj, p) in self.packs.iter().enumerate() {
@@ -610,6 +610,13 @@ mod tests {
         // 沒有空白、或一行已夠大，不折
         assert_eq!(f.layout("BACK", 206.0, 100.0, 3).0, ["BACK"]);
         assert_eq!(f.layout("IPA 全開", 206.0, 100.0, 3).0, ["IPA 全開"]);
+        // 全形斜線之後也能折，斜線留在第一行
+        let ja = fs_engine::common::Lang::Japanese.cjk_font_files();
+        let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let read = |n: &str| std::fs::read(assets.join(n)).unwrap();
+        let f = OverlayFont::from_bytes(Some(&read(ja.0)), Some(&read(ja.1))).unwrap();
+        let (lines, pi, s) = f.layout("ロード／セーブ", 206.0, 100.0, 3);
+        assert_eq!((lines, f.packs[pi].size, s), (vec!["ロード／", "セーブ"], 16, 3));
     }
 
     #[test]

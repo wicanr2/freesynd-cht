@@ -28,7 +28,7 @@ MENU_EQUIP_BUT=装備
 MAIN_TITLE = メインメニュー
 MAIN_CONF = 会社設定
 MAIN_BEGIN = 任務開始
-MAIN_LOAD_SAVE = ロードとセーブ
+MAIN_LOAD_SAVE = ロード／セーブ
 MAIN_RESET = 最初から
 MAIN_QUIT = ゲーム終了
 
@@ -160,7 +160,7 @@ DEBRIEF_SEARCH=%s の研究が完了
 DEBRIEF_WEAP_FOUND1=新しい武器を
 DEBRIEF_WEAP_FOUND2=研究部門に提出した
 
-LS_TITLE=ロード/セーブ
+LS_TITLE=ロード／セーブ
 LS_LOAD_BUT=ロード
 LS_SAVE_BUT=セーブ
 
