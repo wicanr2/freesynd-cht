@@ -179,6 +179,8 @@ pub(crate) struct Cache {
     pub battle: BattleSnapshot,
     pub text: Option<TextCapture>,
     pub shortcuts: Vec<Shortcut>,
+    /// 遊戲自己的可點區，浮動元件不蓋住它們。世界地圖整塊的可點區（`NO_SNAP`）除外。
+    pub game_zones: Vec<Rect>,
     pub rects: BattleRects,
     pub map_view: Option<Rect>,
 }
@@ -202,6 +204,7 @@ impl Cache {
             battle: snap.battle.clone().unwrap_or_default(),
             text: snap.text_capture.clone(),
             shortcuts: build_shortcuts(snap),
+            game_zones: snap.zones.iter().filter(|z| !z.flags.contains(ZoneFlags::NO_SNAP)).map(|z| z.rect).collect(),
             rects,
             map_view,
         }
@@ -220,7 +223,8 @@ fn build_shortcuts(snap: &TouchSnapshot) -> Vec<Shortcut> {
         if text && hk.key.letter_index().is_some() {
             continue;
         }
-        v.push(Shortcut { action: ShortcutAction::Key(hk.key), label: hk.label.clone(), flags: hk.flags });
+        let zone = hk.zone.and_then(|id| snap.zones.iter().find(|z| z.id == id)).map(|z| z.rect);
+        v.push(Shortcut { action: ShortcutAction::Key(hk.key), label: hk.label.clone(), flags: hk.flags, zone });
     }
     for z in &snap.zones {
         if !z.flags.contains(ZoneFlags::PROMOTE) || snap.hotkeys.iter().any(|h| h.zone == Some(z.id)) {
@@ -231,6 +235,7 @@ fn build_shortcuts(snap: &TouchSnapshot) -> Vec<Shortcut> {
             action: ShortcutAction::Click { x, y },
             label: z.label.clone().unwrap_or_default(),
             flags: ZoneFlags(z.flags.0 & !ZoneFlags::PROMOTE.0),
+            zone: Some(z.rect),
         });
     }
     v
@@ -1251,6 +1256,7 @@ impl TouchTranslator {
             ended: self.cache.battle.ended,
             text_input: self.cache.text.is_some(),
             shortcuts: &self.cache.shortcuts,
+            game_zones: &self.cache.game_zones,
             map_area,
         };
         let specs = place_widgets(&ctx);

@@ -2,8 +2,5 @@
   "schema": "freesynd-rust-worklist/1",
   "note": "verify 為真代表仍未完成。module 層由 C++ 檔案清單產生：Rust 產品碼出現「移植自 FreeSynd `<路徑>`」即視為已移植。",
   "layers": {"module":"C++ 模組尚未有對應的 Rust 移植","feature":"玩家會撞到的功能缺口","verification":"做了但還沒對 C++ 參考版驗過","platform":"平台建置與打包"},
-  "items": [
-    {"id":"ver-android-device","layer":"verification","group":"android","title":"真機執行 APK：原生 ARM 處理器上的 arm64-v8a、震動、手感與系統手勢（設計文件第 10 節第 5 期）。arm64-v8a 經 ARM 轉譯、16 KB 分頁、注音組字與 Toast 已在模擬器驗過，見 platforms.md 的「Android 執行期驗證」","verify":{"kind":"manual","note":"需要使用者的 Android 手機"}},
-    {"id":"ver-android-lang-ja-sc","layer":"verification","group":"android","title":"模擬器以加入日文與簡體中文後的 APK 驗 App 語言：ja 的匯入畫面、覆蓋層與遊戲文字為日文，zh-CN（zh-Hans-CN）為簡體中文，zh-TW、zh-HK 仍為繁體中文，en 為英文。桌面觸控模擬與 aapt2 檢查已過，見 platforms.md「遊戲語言」與「Android 執行期驗證」","verify":{"kind":"manual","note":"需要 android-emu.sh 的模擬器"}}
-  ]
+  "items": []
 }

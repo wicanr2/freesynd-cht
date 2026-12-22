@@ -316,3 +316,54 @@ fn unnamed_company_can_be_named_after_reload() {
     assert_eq!(other.game.ctrl.session().user_name(), "");
     assert_eq!(rename_company(&mut other, "極A"), "極A");
 }
+
+/// 浮動模式（4:3 平板，兩側沒有黑邊）的覆蓋層元件不蓋住遊戲自己的按鈕、清單與輸入欄：蓋住時，點遊戲按鈕露出的
+/// 半邊與點被蓋住的半邊會觸發不同的動作（例如簡報的「情報」右半邊變成「選單」）。
+#[test]
+fn floating_overlay_does_not_cover_game_widgets() {
+    let Some(mut h) = Harness::with_original_data("floating") else { return };
+    let mut factory = GameMenuFactory::new();
+    let (mut covered, mut kept) = (Vec::new(), Vec::new());
+    for id in [
+        MENU_ID_MAIN,
+        MENU_ID_CONF,
+        MENU_ID_MAP,
+        MENU_ID_BRIEF,
+        MENU_ID_SELECT,
+        MENU_ID_RESEARCH,
+        MENU_ID_LD_SAVE,
+        MENU_ID_DEBRIEF,
+    ] {
+        let mut ctx = h.ctx();
+        let mut menu = factory.create_custom_menu(&mut ctx, id).unwrap();
+        menu.handle_before_show(&mut ctx);
+        let snap = crate::touch::snapshot_of_menu(menu.as_ref(), &h.game, Lang::ChineseTc);
+        let mut t = fs_touch::TouchTranslator::new(fs_touch::TouchSettings::default());
+        t.set_viewport((2048, 1536), fs_touch::Insets::default(), 2.0, snap.canvas);
+        t.on_tick(0, &snap, &mut Vec::new());
+        assert!(!t.viewport().is_docked());
+        for w in &t.overlay().widgets {
+            if let fs_touch::WidgetKind::Shortcut(i) = w.kind {
+                kept.push(t.overlay().shortcuts[i as usize].label.clone());
+            }
+            let (x0, y0) = t.viewport().to_logical((w.rect.x, w.rect.y));
+            let (x1, y1) = t.viewport().to_logical((w.rect.right(), w.rect.bottom()));
+            // 世界地圖整塊是一個可點區，浮動鈕必定壓到一角；被壓到的領地可用「上一個／下一個領地」選
+            for z in snap.zones.iter().filter(|z| !z.flags.contains(fs_touch::ZoneFlags::NO_SNAP)) {
+                let r = z.rect;
+                if x0 < r.x + r.w && x1 > r.x && y0 < r.y + r.h && y1 > r.y {
+                    covered.push(format!(
+                        "{:?}：{:?} 蓋住 {:?}",
+                        snap.screen,
+                        w.kind,
+                        z.label.as_ref().map_or("（無標籤）", |s| s)
+                    ));
+                }
+            }
+        }
+    }
+    assert!(covered.is_empty(), "{covered:#?}");
+    // 留下畫面上沒有對應按鈕的，以及原鈕太小的（「情報」「增強」高 19 dp）
+    let labels: Vec<_> = kept.iter().map(String::as_str).collect();
+    assert_eq!(labels, ["上一個領地", "下一個領地", "情報", "增強", "全員套用"]);
+}

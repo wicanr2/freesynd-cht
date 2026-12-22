@@ -105,7 +105,7 @@
 - 觸控快照由 `fs_game::touch::touch_snapshot_for` 產生（各選單的可點區、熱鍵、文字焦點、戰場面板與目標），Android 與桌面觸控模擬共用。
 - 桌面觸控模擬：`FSR_TOUCH_SIM=1`，參數 `FSR_TOUCH_SIM_SIZE`（預設 `2400x1080`）、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS`（左,右，實體像素），滑鼠左鍵當單指，Esc 當返回。`rust/docker/play.sh` 會轉送這些變數，範例腳本 `rust/tests/play/08-touch-sim.txt`。
 - 自動存檔（設計文件 8.3 節）：Android 與桌面觸控模擬打開 `GameState::set_auto_save`，切到背景（不在任務中）、進入任務檢討與世界地圖時寫 `save/auto.fsg`。啟動時 `auto.fsg` 比十個存檔格都新，觸控覆蓋層在主選單詢問是否接續，確定後讀入並進世界地圖。覆蓋層以 `Event::App`（C++ 沒有的應用程式指令）通知主選單。桌面一般模式不寫也不問，行為同 C++。兩段式觸控模擬腳本 `rust/tests/play/09-touch-resume-1.txt`、`09-touch-resume-2.txt` 走完整流程；腳本的 `stap 名稱` 點系統選單項目。
-- 模擬器上的執行期驗證見下方「Android 執行期驗證」。真機尚未測試。
+- 模擬器上的執行期驗證見下方「Android 執行期驗證」。驗收範圍定為模擬器（使用者 2026-12-10 決定），沒有在真機上執行過，剩下的限制列在該節最後。
 
 ## 驗證
 
@@ -114,7 +114,7 @@
 | Linux | `rust/packaging/verify-desktop.sh`：Xvfb 加 mesa lavapipe 在容器內啟動 AppImage（`APPIMAGE_EXTRACT_AND_RUN=1`），以 `tests/play/04-accept-mission.txt` 走主選單到戰場再到結算，畫布與開發版逐像素相同 |
 | Windows | 同一支腳本：Wine 9 加 lavapipe，經 zip 附的 `play-wine.sh` 啟動，畫布與開發版逐像素相同。`play-wine.sh` 設 `WGPU_BACKEND=vulkan`，因為 Wine 9 的 d3d12 沒有實作 `D3DCompile`，wgpu 的 DX12 後端建裝置會失敗 |
 | macOS | 只做靜態檢查：雙架構、arm64 有 `LC_CODE_SIGNATURE`、最低系統版本 11.0、只連系統框架；另以 `grep -a` 確認兩個架構都含當次新增的字串（例如覆蓋層英文標籤）。沒有在 Mac 上執行過 |
-| Android | 模擬器：`rust/packaging/android-emu.sh`，見下節。真機：見 [android/ui-design.md](android/ui-design.md) 第 10 節 |
+| Android | 模擬器：`rust/packaging/android-emu.sh`，見下節。真機沒有測試 |
 
 
 ### Android 執行期驗證
@@ -173,6 +173,20 @@
 
 Java 端的中文一律標文字。Android 7 起依語言加文字（script）比對資源，文字沒寫出來時由地區推定，文字不同的資料夾不取用；沒標文字的 `values-zh` 會被推定為簡體，zh-TW、zh-HK 取不到而顯示英文（Android 文件 Multilingual support 的 Multi-script languages 一節）。所以繁中放 `values-b+zh+Hant`，簡中放 `values-b+zh+Hans`。遊戲的 `language_from_locales` 規則相同，只有沒標地區的 `zh` 不同：Android 推定為簡體，遊戲選繁體中文。`android-apk.sh` 建置前檢查語系資料夾只有這三組、每組的鍵與 `values/` 相同，建置後以 `aapt2 dump resources` 確認四組語系都在。
 
+2026-12-22 以 cfcca93（完整版與一般版 APK）在 x86_64 模擬器（Android 16，2400×1080）上驗證四種語言：
+
+| App 語言 | 一般版的匯入畫面 | 主選單、地圖、簡報、隊伍選擇、戰場、系統選單 |
+|---|---|---|
+| ja | 日文 | 日文，簡報內文為原版英文 |
+| zh-CN | 簡體中文 | 簡體中文，簡報內文為原版英文 |
+| zh-TW | 繁體中文 | 繁體中文 |
+| zh-HK | 繁體中文 | 沒有走 |
+| en-US | 英文 | 英文 |
+
+完整版第一次啟動不經匯入畫面，382 個檔安裝到私有空間後直接進遊戲。
+
+名稱欄位（c8f6ad5）：Gboard 注音逐字選 7 個字，編輯框停在 5 個字（15 位元組），按 DONE 後遊戲欄位顯示同樣 5 個字；英文停在 16 個字。模擬器開網路後要以 `cmd wifi connect-network AndroidWifi open` 連上虛擬 Wi-Fi，Gboard 才會下載注音字典。
+
 以下是加入日文與簡體中文之前的驗證紀錄。2026-12-10 以 0c7ae6e 的 APK 在 x86_64 模擬器（Android 16）上驗證語言切換（en 的匯入步驟用 bceac69 的 APK，英文字串與 0c7ae6e 相同）：
 
 | App 語言 | 結果 |
@@ -184,8 +198,37 @@ Java 端的中文一律標文字。Android 7 起依語言加文字（script）�
 
 英文的 Toast 沒有觸發：要送出字型沒有的字，`adb shell input text` 只能送 ASCII。桌面觸控模擬（`FSR_TOUCH_SIM_DP=2.625 rust/docker/play.sh --language 4 rust/tests/play/08-touch-sim.txt`）的主選單、離開確認、隊伍選擇與戰場畫面，標籤與模擬器相同。
 
+#### 第 5 期：手勢與版面
+
+設計文件第 10 節第 5 期以模擬器驗收，輸入由 `adb shell input` 送出，每項 20 次。手機為 2400×1080、420 dpi（`FSR_EMU_DEVICE=phone`），平板為 2560×1600、320 dpi（`tablet`），系統導覽設為手勢。
+
+| 裝置 | 項目 | 次數 | 誤判 | 判定方式 |
+|---|---|---|---|---|
+| 手機 | 單指拖曳捲動 150 ms、600 ms | 各 20 | 0 | 相位相關量地圖位移，每次都是 (370, 184) px；手指移動 (400, 200) px 扣掉 12 dp 門檻為 (372, 186) |
+| 手機 | 放開後不續動（沒有捲動慣性，同 C++） | 40 | 0 | 放開後 1 秒的兩張截圖位移為 0 |
+| 手機 | 點地面移動 | 20 | 0 | 錄影中綠色落點圈 20 次 |
+| 手機 | 長按地圖開火，附震動 | 20 | 0 | 錄影中準星 20 次，`dumpsys vibrator_manager` 有 20 筆 |
+| 手機 | 長按幹員鈕加選，附震動 | 20 | 0 | 按鈕顏色交替，震動 20 筆 |
+| 手機 | 暫停鈕：中央側 x=2345、邊緣保護帶內 x=2372 | 各 20 | 0 | 按鈕顏色交替 |
+| 手機 | 幹員鈕，保護帶內 x=28 | 20 | 0 | 選取顏色交替 |
+| 手機 | 從右緣滑過開火鈕 | 20 | 0 | 開火鈕沒有鎖定 |
+| 手機 | 左緣、右緣滑入一次 | 各 20 | 0 | 只出現暫時的系統列，遊戲沒有收到返回 |
+| 手機 | 左緣、右緣連續滑入兩次 | 各 20 | 0 | 返回，系統選單開啟 |
+| 手機 | 下緣上滑一次 | 20 | 0 | 只出現系統列，沒有離開遊戲 |
+| 手機 | 目標吸附 | 79 點 | 0 | 沿車輛的水平與垂直線每 8 px 點一次：命中框外 52 px（20 dp）內吸到框中心，框內保留落點，再遠不吸附 |
+| 平板 | 拖曳捲動、暫停鈕、保護帶內暫停鈕、開火鈕鎖定 | 各 20 | 0 | 同手機 |
+| 平板 4:3（`wm size 2048x1536`） | 浮動模式的系統鈕開與關 | 20 | 0 | 畫面壓暗與恢復 |
+
+| 版面 | 結果 |
+|---|---|
+| 瀏海（`cutout.emulation.tall`、`corner`、`double`） | 戰場與選單的元件都在安全區內 |
+| 左右手對調（`touch.toml` 的 `swap_hands = true`） | 兩側欄位互換，畫布不動 |
+| 平板 16:10 | 選單與戰場都是停靠模式 |
+| 平板 4:3 | 選單是浮動模式；戰場擴張視野後兩側仍有黑邊，是停靠模式。浮動模式的元件不蓋住遊戲按鈕（fs-game 的測試 `floating_overlay_does_not_cover_game_widgets`） |
+
 模擬器測不到的部分：
 
-- 震動：模擬器沒有震動器，`dumpsys vibrator_manager` 沒有紀錄。
+- 震動的觸感：模擬器只有震動紀錄（長按為 `HEAVY_CLICK`，切換為 `CLICK`），強弱要在真機上感覺。
 - 原生 ARM 處理器：arm64-v8a 的 `.so` 在模擬器上經 ARM 轉譯執行，記憶體順序與效能要在真機確認。
-- 手感、系統手勢衝突與平板版面：見 [android/ui-design.md](android/ui-design.md) 第 10 節第 5 期。
+- 手感：手指遮住瞄準點、清單滑動選行是否順手、長按門檻是否合適，要真人試玩。
+- `adb shell input` 送的是單指、直線、沒有抖動的觸控，真人手指的誤觸率會比表中高。

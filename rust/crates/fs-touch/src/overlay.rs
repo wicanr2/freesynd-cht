@@ -99,6 +99,8 @@ pub struct Shortcut {
     pub label: String,
     /// 只看 `CTRL_VARIANT`、`REPEAT`、`OFF_HAND`。
     pub flags: ZoneFlags,
+    /// 遊戲畫面上同一個項目的可點區（畫布座標）。畫面上沒有對應項目時為 `None`。
+    pub zone: Option<Rect>,
 }
 
 /// 落點標記的顏色（設計文件 6.1 節）。

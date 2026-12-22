@@ -6,6 +6,8 @@
 //!   黑邊不夠時再往畫布側退，元件不壓到畫布。
 //! - 直欄由上往下排，底部元件（開火鈕、IPA 鈕）由下往上排；放不下的元件不顯示。
 //! - 選單畫面的快捷鈕依序排在主手側；帶 `OFF_HAND` 的、以及主手側放不下的，接到副手側。
+//! - 浮動模式的選單畫面，遊戲自己的項目短邊有 24 dp 以上時直接點，不給重複的快捷鈕；其餘快捷鈕往下找不蓋住
+//!   遊戲項目的位置，兩側都找不到就不顯示。蓋住時，同一個遊戲按鈕露出與被蓋住的部分會觸發不同動作。
 //! - 浮動元件的鏡射以地圖區（戰場）或畫布（選單）的垂直中線為軸，不蓋住原版左側面板。
 //! - 放大面板置中於畫布；系統選單置中於可用矩形，兩欄排列。
 //! - 面板與系統選單的文字依遊戲語言選擇（[`crate::text`]）。
@@ -13,8 +15,8 @@
 use fs_engine::common::Lang;
 
 use crate::consts::{
-    DOCK_WIDGET_W_DP, EDGE_MARGIN_DP, FLOAT_GAP_DP, MENU_ITEM_W_DP, PANEL_PAD_DP, PANEL_ROW_DP, SHORTCUT_GAP_DP,
-    WIDGET_GAP_DP,
+    DIRECT_TAP_MIN_DP, DOCK_WIDGET_W_DP, EDGE_MARGIN_DP, FLOAT_GAP_DP, MENU_ITEM_W_DP, PANEL_PAD_DP, PANEL_ROW_DP,
+    SHORTCUT_GAP_DP, WIDGET_GAP_DP,
 };
 use crate::geometry::{PxRect, Viewport};
 use crate::overlay::{
@@ -42,6 +44,8 @@ pub(crate) struct LayoutCtx<'a> {
     pub ended: bool,
     pub text_input: bool,
     pub shortcuts: &'a [Shortcut],
+    /// 選單畫面上遊戲自己的可點區（畫布座標）。
+    pub game_zones: &'a [Rect],
     /// 戰場的地圖區（實體像素）；選單畫面為整個畫布。
     pub map_area: PxRect,
 }
@@ -84,6 +88,20 @@ impl Col {
         self.top = y + h;
         self.used_top = true;
         Some(PxRect::new(self.x, y, self.w, h))
+    }
+
+    /// [`Self::take_top`]，但往下跳過與 `avoid` 重疊的位置。
+    fn take_top_clear(&mut self, h: f64, gap: f64, avoid: &[PxRect]) -> Option<PxRect> {
+        loop {
+            let (top, used) = (self.top, self.used_top);
+            let r = self.take_top(h, gap)?;
+            let hit = avoid.iter().filter(|z| {
+                r.x < z.right() - EPS && r.right() > z.x + EPS && r.y < z.bottom() - EPS && r.bottom() > z.y + EPS
+            });
+            let Some(below) = hit.map(PxRect::bottom).reduce(f64::max) else { return Some(r) };
+            // 從擋住的項目下緣再試；下緣一定低於這次的上緣，所以會結束
+            (self.top, self.used_top) = (below.max(top), used);
+        }
     }
 
     fn take_bottom(&mut self, h: f64, gap: f64) -> PxRect {
@@ -191,13 +209,27 @@ pub(crate) fn place_widgets(c: &LayoutCtx) -> Vec<WidgetSpec> {
     if c.text_input {
         push(&mut out, WidgetKind::Input, mc.take_top(d(56.0), d(SHORTCUT_GAP_DP)), Shape::Rect);
     }
+    // 要避開的遊戲項目。元件排好後才鏡射，所以這裡先換到鏡射前的位置
+    let avoid: Vec<PxRect> = match mirror {
+        Some(a) => c
+            .game_zones
+            .iter()
+            .map(|&z| c.vp.logical_rect_to_px(z))
+            .map(|z| if c.swap_hands { z.mirrored_in(&a) } else { z })
+            .collect(),
+        None => Vec::new(),
+    };
     for (i, s) in c.shortcuts.iter().enumerate() {
+        let direct = |z: Rect| c.vp.logical_to_dp(f64::from(z.w.min(z.h))) >= DIRECT_TAP_MIN_DP;
+        if mirror.is_some() && s.zone.is_some_and(direct) {
+            continue;
+        }
         let h = d(48.0);
         let gap = d(SHORTCUT_GAP_DP);
         let r = if s.flags.contains(ZoneFlags::OFF_HAND) {
-            oc.take_top(h, gap)
+            oc.take_top_clear(h, gap, &avoid)
         } else {
-            mc.take_top(h, gap).or_else(|| oc.take_top(h, gap))
+            mc.take_top_clear(h, gap, &avoid).or_else(|| oc.take_top_clear(h, gap, &avoid))
         };
         push(&mut out, WidgetKind::Shortcut(i as u16), r, Shape::Rect);
     }

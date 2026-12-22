@@ -67,6 +67,8 @@ pub const DOCK_WIDGET_W_DP: f64 = 88.0;
 pub const SHORTCUT_GAP_DP: f64 = 6.0;
 /// 其他停靠元件之間的間距（設計文件 4.3 節共通規則的下限）。
 pub const WIDGET_GAP_DP: f64 = 4.0;
+/// 浮動模式下，遊戲自己的項目短邊達到這個大小就直接點，不再給重複的快捷鈕。
+pub const DIRECT_TAP_MIN_DP: f64 = 24.0;
 /// 浮動元件之間的間距。
 pub const FLOAT_GAP_DP: f64 = 8.0;
 /// 放大面板的列高：IPA 滑桿列與武器格（設計文件 6.2 節）。
