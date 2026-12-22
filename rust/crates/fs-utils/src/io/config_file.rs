@@ -974,6 +974,7 @@ mod tests {
     }
 
     /// 對 `rust/assets/ref/*.dat` 與 `rust/assets/lang/*.lng` 解析並傾印，與 C++ `ConfigFile` 的傾印雜湊比對。
+    /// 法、義、德文補的 AI 切換鈕兩個鍵是 Rust 自有，C++ 的檔案沒有，比對前拿掉。
     #[test]
     fn assets_match_cpp_oracle() {
         let list = include_str!("../../tests/fixtures/config_oracle_sha256.txt");
@@ -981,7 +982,14 @@ mod tests {
         let mut n = 0;
         for line in list.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
             let (rel, sha) = line.split_once(' ').unwrap();
-            let cf = ConfigFile::from_file(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
+            let path = root.join(rel);
+            let cf = if ["lang/french.lng", "lang/italian.lng", "lang/german.lng"].contains(&rel) {
+                let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{rel}: {e}"));
+                let cpp: String = text.split_inclusive('\n').filter(|l| !l.starts_with("CONF_AI_")).collect();
+                ConfigFile::from_text(&cpp)
+            } else {
+                ConfigFile::from_file(&path).unwrap_or_else(|e| panic!("{rel}: {e}"))
+            };
             let got = testdata::sha256::sha256_hex(dump(&cf).as_bytes());
             assert_eq!(got, sha, "{rel} 的傾印雜湊與 C++ 不同");
             n += 1;

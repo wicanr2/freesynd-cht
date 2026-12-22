@@ -303,8 +303,7 @@ mod tests {
         assert_eq!(load(0, Lang::ChineseSc).0, Lang::ChineseSc);
     }
 
-    /// 隨附的每個語言檔鍵集合與 english.lng 相同。法、義、德文的語言檔沿用 C++ 版，缺公司設定 AI 切換鈕的兩個鍵
-    /// （C++ 版也只有英文有），`get_message` 回傳「?」。
+    /// 隨附的每個語言檔鍵集合與 english.lng 相同。
     #[test]
     fn every_lang_file_has_the_english_keys() {
         let data = fs_utils::testdata::freesynd_data_dir();
@@ -319,8 +318,7 @@ mod tests {
             let k = keys(l);
             let missing: Vec<_> = en.difference(&k).map(String::as_str).collect();
             let extra: Vec<_> = k.difference(&en).collect();
-            let gap: &[&str] = if l.is_cjk() { &[] } else { &["CONF_AI_NORMAL", "CONF_AI_SMART"] };
-            assert!(missing == gap && extra.is_empty(), "{}：缺 {missing:?}，多 {extra:?}", l.lang_file());
+            assert!(missing.is_empty() && extra.is_empty(), "{}：缺 {missing:?}，多 {extra:?}", l.lang_file());
         }
     }
 

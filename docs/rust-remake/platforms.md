@@ -24,7 +24,7 @@
 | 6 | 日文 | `lang/japanese.lng` | `fonts/japanese-16.fnt`、`japanese-12.fnt` | `lang/japanese/missNN.txt`；沒有時用原版英文 |
 | 7 | 簡體中文 | `lang/chinese-cn.lng` | `fonts/chinese-cn-16.fnt`、`chinese-cn-12.fnt` | `lang/chinese-cn/missNN.txt`；沒有時用原版英文 |
 
-- 檔案都在 FreeSynd 自有資料夾（`rust/assets`，各平台包內的 `data/`）。法、義、德文的語言檔沿用 C++ 版，缺公司設定 AI 切換鈕的 `CONF_AI_NORMAL`、`CONF_AI_SMART` 兩個鍵（C++ 版也只有英文有），該鈕顯示「?」。
+- 檔案都在 FreeSynd 自有資料夾（`rust/assets`，各平台包內的 `data/`）。法、義、德文的語言檔沿用 C++ 版，另補公司設定 AI 切換鈕的 `CONF_AI_NORMAL`、`CONF_AI_SMART`（C++ 版這三種語言沒有，該鈕顯示「?」）。
 - 西文語言的選單用原版字型。觸控覆蓋層的英文標籤用繁中字型包的 ASCII 字形。
 - `language = 0` 依序看環境變數 `LC_ALL`、`LC_MESSAGES`、`LANG`，再看作業系統的偏好語言清單（Android 看 App 語言），第一個認得的勝出，都不認得用英文。`ja` 為日文；`zh` 先看文字，`Hant` 繁體、`Hans` 簡體，再看地區，TW、HK、MO 繁體，CN、SG、MY 簡體，只有 `zh` 或地區不在上列時為繁體中文（`fs_platform::language_from_locales`）。
 - 各平台的預設：Linux AppImage 與 Windows zip 建立的 `user.conf` 寫 `language = 5`，改成 4 為英文、6 日文、7 簡體中文、0 跟隨系統（Windows zip 的 `README-CHT.txt` 有同樣說明）。macOS 與 Android 沒有預設的 `user.conf`，第一次啟動寫入 `language = 0`，跟隨系統或 App 語言。開發用的 `rust/docker/play.sh --language N` 寫同一個值。
