@@ -586,8 +586,14 @@ impl MapMenu {
         for id in [self.decr_tax_but_id, self.incr_tax_but_id] {
             crate::touch::flag_zone(snap, id, ZoneFlags::REPEAT);
         }
-        for key in [KeyCode::Up, KeyCode::Down] {
+        for (key, label) in
+            [(KeyCode::Up, crate::touch::ExtraLabel::TaxUp), (KeyCode::Down, crate::touch::ExtraLabel::TaxDown)]
+        {
             crate::touch::flag_hot_key(snap, key, ZoneFlags::CTRL_VARIANT | ZoneFlags::REPEAT);
+            // 稅率鈕是圖片，沒有可沿用的文字
+            for h in snap.hotkeys.iter_mut().filter(|h| h.key == key) {
+                h.label = crate::touch::extra_label(snap.lang, label);
+            }
         }
         snap.hotkeys.insert(
             0,

@@ -65,6 +65,7 @@ enum Side {
 }
 
 /// 一條直欄，從上下兩端往中間填。
+#[derive(Clone)]
 struct Col {
     x: f64,
     w: f64,
@@ -102,6 +103,11 @@ impl Col {
             // 從擋住的項目下緣再試；下緣一定低於這次的上緣，所以會結束
             (self.top, self.used_top) = (below.max(top), used);
         }
+    }
+
+    /// [`Self::take_top_clear`] 找得到位置，不佔用。
+    fn peek_clear(&self, h: f64, gap: f64, avoid: &[PxRect]) -> bool {
+        self.clone().take_top_clear(h, gap, avoid).is_some()
     }
 
     fn take_bottom(&mut self, h: f64, gap: f64) -> PxRect {
@@ -206,9 +212,6 @@ pub(crate) fn place_widgets(c: &LayoutCtx) -> Vec<WidgetSpec> {
         let oc = Col::new(a.x + m, w, a.y + m, a.bottom() - m);
         (mc, oc, Some(a))
     };
-    if c.text_input {
-        push(&mut out, WidgetKind::Input, mc.take_top(d(56.0), d(SHORTCUT_GAP_DP)), Shape::Rect);
-    }
     // 要避開的遊戲項目。元件排好後才鏡射，所以這裡先換到鏡射前的位置
     let avoid: Vec<PxRect> = match mirror {
         Some(a) => c
@@ -219,9 +222,18 @@ pub(crate) fn place_widgets(c: &LayoutCtx) -> Vec<WidgetSpec> {
             .collect(),
         None => Vec::new(),
     };
+    if c.text_input {
+        // 兩側都避不開時仍要顯示：沒有它就叫不出輸入對話框
+        let (h, gap) = (d(56.0), d(SHORTCUT_GAP_DP));
+        let r = mc.peek_clear(h, gap, &avoid).then(|| mc.take_top_clear(h, gap, &avoid)).flatten();
+        let r = r.or_else(|| oc.peek_clear(h, gap, &avoid).then(|| oc.take_top_clear(h, gap, &avoid)).flatten());
+        push(&mut out, WidgetKind::Input, r.or_else(|| mc.take_top(h, gap)), Shape::Rect);
+    }
     for (i, s) in c.shortcuts.iter().enumerate() {
         let direct = |z: Rect| c.vp.logical_to_dp(f64::from(z.w.min(z.h))) >= DIRECT_TAP_MIN_DP;
-        if mirror.is_some() && s.zone.is_some_and(direct) {
+        // 長按的 Ctrl 版本只有快捷鈕做得到，一律保留
+        let only_here = s.flags.contains(ZoneFlags::CTRL_VARIANT);
+        if mirror.is_some() && !only_here && s.zone.is_some_and(direct) {
             continue;
         }
         let h = d(48.0);

@@ -847,9 +847,17 @@ mod tests {
                     .map(|k| lng.read::<String>(k).unwrap_or_else(|_| panic!("{lang:?} 沒有 {k}")).replacen('&', "", 1))
                     .collect();
                 shortcuts.extend(
-                    [text::PREV_REGION, text::NEXT_REGION, text::PREV_PAGE, text::NEXT_PAGE, text::APPLY_ALL]
-                        .iter()
-                        .map(|t| t.get(lang).to_owned()),
+                    [
+                        text::PREV_REGION,
+                        text::NEXT_REGION,
+                        text::PREV_PAGE,
+                        text::NEXT_PAGE,
+                        text::APPLY_ALL,
+                        text::TAX_DOWN,
+                        text::TAX_UP,
+                    ]
+                    .iter()
+                    .map(|t| t.get(lang).to_owned()),
                 );
                 for label in &shortcuts {
                     let mut s = TouchSnapshot::new(ScreenId::Map, menu_canvas);

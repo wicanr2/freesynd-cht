@@ -212,6 +212,8 @@ pub(crate) enum ExtraLabel {
     PrevPage,
     NextPage,
     ApplyAll,
+    TaxDown,
+    TaxUp,
 }
 
 /// 快捷鈕標籤依遊戲語言選擇（[`fs_touch::text`]）。翻譯層用該語言的 CJK 字型畫，字要在 `rust/assets/fonts` 的
@@ -223,6 +225,8 @@ pub(crate) fn extra_label(lang: Lang, label: ExtraLabel) -> String {
         ExtraLabel::PrevPage => text::PREV_PAGE,
         ExtraLabel::NextPage => text::NEXT_PAGE,
         ExtraLabel::ApplyAll => text::APPLY_ALL,
+        ExtraLabel::TaxDown => text::TAX_DOWN,
+        ExtraLabel::TaxUp => text::TAX_UP,
     };
     t.get(lang).to_owned()
 }

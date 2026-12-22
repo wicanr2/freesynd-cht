@@ -367,3 +367,64 @@ fn floating_overlay_does_not_cover_game_widgets() {
     let labels: Vec<_> = kept.iter().map(String::as_str).collect();
     assert_eq!(labels, ["上一個領地", "下一個領地", "情報", "增強", "全員套用"]);
 }
+
+fn floating_frame(snap: &fs_touch::TouchSnapshot, window: (u32, u32), dp: f32) -> fs_touch::TouchTranslator {
+    let mut t = fs_touch::TouchTranslator::new(fs_touch::TouchSettings::default());
+    t.set_viewport(window, fs_touch::Insets::default(), dp, snap.canvas);
+    t.on_tick(0, snap, &mut Vec::new());
+    assert!(!t.viewport().is_docked());
+    t
+}
+
+/// 世界地圖選到己方領地時出現稅率快捷鈕。遊戲的稅率鈕是圖片沒有文字，快捷鈕要自己有標籤，不能是空白鈕。
+/// 長按一次 10% 只有快捷鈕做得到，所以畫面再大、遊戲按鈕再好點也要留著。
+#[test]
+fn tax_shortcuts_are_labelled_and_kept_on_large_screens() {
+    use crate::core::game_session::StatusBlk;
+    for (lang, expected) in [
+        (Lang::ChineseTc, ["稅 -", "稅 +"]),
+        (Lang::ChineseSc, ["税 -", "税 +"]),
+        (Lang::Japanese, ["税 -", "税 +"]),
+        (Lang::English, ["TAX -", "TAX +"]),
+    ] {
+        let Some(mut h) = Harness::with_original_data_in(&format!("tax-{lang:?}"), lang) else { return };
+        h.game.ctrl.session_mut().selected_block_mut().status = StatusBlk::Finished;
+        let mut factory = GameMenuFactory::new();
+        let mut ctx = h.ctx();
+        let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_MAP).unwrap();
+        assert!(menu.handle_before_show(&mut ctx));
+        let snap = crate::touch::snapshot_of_menu(menu.as_ref(), &h.game, lang);
+        assert!(snap.hotkeys.iter().all(|k| !k.label.is_empty()), "{lang:?}：{:?}", snap.hotkeys);
+        // 1 dp/px 的 4096×3072：稅率鈕在畫面上已超過 24 dp
+        let t = floating_frame(&snap, (4096, 3072), 1.0);
+        let shown: Vec<_> = t.overlay().shortcuts.iter().map(|s| s.label.as_str()).collect();
+        for e in expected {
+            let i = shown.iter().position(|s| *s == e).unwrap_or_else(|| panic!("{lang:?} 沒有「{e}」：{shown:?}"));
+            assert!(t.overlay().widget(fs_touch::WidgetKind::Shortcut(i as u16)).is_some(), "「{e}」沒有顯示");
+        }
+    }
+}
+
+/// 16:9、360 dp 高的手機（1920×1080、3 dp/px）黑邊不足，走浮動模式。改名面板開著時，輸入鈕 ✎ 不蓋住「確定」「取消」。
+#[test]
+fn input_button_does_not_cover_the_naming_panel() {
+    use fs_engine::common::{Point2D, map_y};
+    use fs_engine::menus::menu::{MOUSE_LEFT_BUTTON, mouse_down_event, mouse_up_event};
+    let Some(mut h) = Harness::with_original_data("input-button") else { return };
+    let mut factory = GameMenuFactory::new();
+    let mut ctx = h.ctx();
+    let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_CONF).unwrap();
+    assert!(menu.handle_before_show(&mut ctx));
+    let p = Point2D::new(400, map_y(100));
+    mouse_down_event(menu.as_mut(), &mut ctx, p, MOUSE_LEFT_BUTTON);
+    mouse_up_event(menu.as_mut(), &mut ctx, p, MOUSE_LEFT_BUTTON);
+    let snap = crate::touch::snapshot_of_menu(menu.as_ref(), &h.game, Lang::ChineseTc);
+    assert!(snap.text_capture.is_some());
+    let t = floating_frame(&snap, (1920, 1080), 3.0);
+    let ink = t.overlay().widget(fs_touch::WidgetKind::Input).expect("輸入鈕").rect;
+    for z in &snap.zones {
+        let r = t.viewport().logical_rect_to_px(z.rect);
+        let apart = ink.right() <= r.x || r.right() <= ink.x || ink.bottom() <= r.y || r.bottom() <= ink.y;
+        assert!(apart, "✎ 蓋住 {:?}", z.label);
+    }
+}
