@@ -12,7 +12,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -23,7 +25,9 @@ import java.util.Map;
  * <ul>
  *   <li>{@code fonts/}、{@code lang/}、{@code ref/}、{@code cursors/}：APK 內的 FreeSynd 資料，
  *       版本戳記不同時由 {@link #installAssets} 重新複製。</li>
- *   <li>{@code synd-data/}：匯入的原版資料，檔名小寫。含 {@link #MARKER} 才算匯入完成。</li>
+ *   <li>{@code synd-data/}：匯入的原版資料，檔名小寫。含 {@link #MARKER} 才算匯入完成。完整版 APK
+ *       （android-apk.sh --with-data）的 assets 內已有檢核過的 {@code synd-data/}，由 {@link #installAssets}
+ *       複製，標記檔最後寫。</li>
  *   <li>{@code import_tmp/}：匯入中的暫存目錄，完成後整個改名為 {@code synd-data/}。</li>
  *   <li>{@code save/}、{@code user.conf}、{@code touch.toml}、{@code game.log}：由 Rust 端讀寫。</li>
  * </ul>
@@ -50,6 +54,18 @@ final class GameFiles {
 
     static boolean isImported(Context c) {
         return new File(dataDir(c), MARKER).isFile();
+    }
+
+    /** APK 內附原版資料時的標記檔路徑（assets 內）。 */
+    static final String BUNDLED_MARKER = DATA_DIR + "/" + MARKER;
+
+    /** APK 是否內附已檢核的原版資料（完整版）。 */
+    static boolean hasBundledData(Context c) {
+        try (InputStream in = c.getAssets().open(BUNDLED_MARKER)) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /** 清除匯入完成標記，下次啟動回到匯入畫面。 */
@@ -124,11 +140,24 @@ final class GameFiles {
                 }
             }
         }
+        List<String> rels = new ArrayList<>();
+        boolean bundledMarker = false;
         for (String rel : readAssetText(am, ASSET_LIST).split("\n")) {
             rel = rel.trim();
             if (rel.isEmpty() || rel.contains("..")) {
                 continue;
             }
+            // 內附原版資料的標記檔放最後，中途中斷時 isImported 不會在資料不全時成立
+            if (rel.equals(BUNDLED_MARKER)) {
+                bundledMarker = true;
+            } else {
+                rels.add(rel);
+            }
+        }
+        if (bundledMarker) {
+            rels.add(BUNDLED_MARKER);
+        }
+        for (String rel : rels) {
             File dst = new File(root, rel);
             File parent = dst.getParentFile();
             if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {

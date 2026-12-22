@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
 
 /**
  * 啟動畫面。已匯入原版資料就直接轉到 {@link MainActivity}，否則顯示匯入畫面（設計文件 8.1 節）。
+ * 完整版 APK 內附原版資料時，第一次啟動在這裡安裝後直接進遊戲。
  * 在獨立的 {@code :import} 行程執行，不載入 Rust 程式庫。
  *
  * <p>遊戲執行中從桌面圖示再開：啟動器的 intent 對不上 task 的根（已換成 {@link MainActivity}），系統會把本畫面疊在
@@ -65,6 +66,32 @@ public class ImportActivity extends AppCompatActivity {
             }
         });
         setContentView(buildUi());
+        if (GameFiles.hasBundledData(this)) {
+            installBundled();
+        }
+    }
+
+    /** 完整版 APK：資料在建置時已檢核，直接複製 assets 後進遊戲。失敗時留在匯入畫面，可改用手動匯入。 */
+    private void installBundled() {
+        status.setText(R.string.import_working);
+        status.append("\n");
+        setBusy(true);
+        worker.execute(() -> {
+            try {
+                GameFiles.installAssets(this);
+            } catch (Exception e) {
+                Log.e(TAG, "安裝內附資料失敗", e);
+                post(getString(R.string.import_error, String.valueOf(e.getMessage())));
+                runOnUiThread(() -> setBusy(false));
+                return;
+            }
+            runOnUiThread(() -> {
+                setBusy(false);
+                if (GameFiles.isImported(this)) {
+                    startGame();
+                }
+            });
+        });
     }
 
     private boolean isLauncherIntent() {

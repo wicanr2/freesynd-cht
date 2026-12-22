@@ -2,10 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # 極道梟雄 Rust remake 的 Android APK（arm64-v8a、x86_64，debug 簽章）。
 #
-# 用法：rust/packaging/android-apk.sh [--net] [--name <名稱>]
+# 用法：rust/packaging/android-apk.sh [--net] [--with-data <原版資料目錄>] [--name <名稱>]
 #
-#   --net   開網路。第一次執行要下載 Gradle 相依（AGP、AndroidX、GameActivity），快取在 .rs-cache/gradle；
-#           之後不加，以 --network none 加 Gradle --offline 建置。
+#   --net        開網路。第一次執行要下載 Gradle 相依（AGP、AndroidX、GameActivity），快取在 .rs-cache/gradle；
+#                之後不加，以 --network none 加 Gradle --offline 建置。
+#   --with-data  把玩家自有的原版資料放進 APK 的 assets/synd-data/，只供個人使用，不得散布。建置時依
+#                ref/original_data.crc 檢核（android-bundle-data.py），第一次啟動由 ImportActivity 直接安裝，
+#                不經匯入畫面。沒給時 APK 不含原版資料，玩家在匯入畫面選資料夾或 zip。
 #
 # 前置：映像 freesynd-rs-android:latest（rust/docker/Dockerfile.android）。
 #
@@ -16,7 +19,8 @@
 #      fsr-assets.list、fsr-assets.stamp），把 Gradle 專案複製到同一處建置，不在原始碼目錄留下 build/。
 #   3. gradle :app:assembleDebug，-PfsJniLibs、-PfsAssets 指向第 2 步的目錄。
 #   4. 靜態檢查，任何一項不過就失敗：apksigner 簽章、aapt2 badging（套件、minSdk、targetSdk、啟動 Activity）、
-#      Java 字串的英文、zh、b+zh+Hant 三組語系、兩個 ABI 的 .so 都在、APK 內沒有原版資料檔名、
+#      Java 字串的英文、zh、b+zh+Hant 三組語系、兩個 ABI 的 .so 都在、原版資料檔名（沒給 --with-data 時一個都不能有，
+#      給了時只能在 assets/synd-data/ 且數量等於 CRC 清單）、
 #      .so 的 NEEDED 只有系統程式庫、LOAD 區段 16 KB 對齊、
 #      zipalign 16 KB 頁面對齊、JNI 進入點有匯出。
 #
@@ -35,10 +39,12 @@ MAIN=$(dirname "$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)")
 CACHE=${FSR_CACHE:-$(cd "$MAIN/.." && pwd)/.rs-cache}
 NAME="極道梟雄-rust"
 NET=none
+WITH_DATA=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --net) NET=bridge; shift ;;
+        --with-data) WITH_DATA=$(cd "$2" && pwd); shift 2 ;;
         --name) NAME=$2; shift 2 ;;
         *) echo "未知參數：$1" >&2; exit 2 ;;
     esac
@@ -51,6 +57,11 @@ for d in "$ROOT" "$CACHE/cargo" "$CACHE/home" "$CACHE/gradle" "$CACHE/android-us
     "$CACHE/dist" "$TARGET_DIR"; do
     test -d "$d" || { echo "掛載來源不是目錄：$d" >&2; exit 2; }
 done
+DATA_MOUNT=()
+if [[ -n "$WITH_DATA" ]]; then
+    test -d "$WITH_DATA" || { echo "原版資料目錄不存在：$WITH_DATA" >&2; exit 2; }
+    DATA_MOUNT=(-v "$WITH_DATA":/synddata:ro)
+fi
 
 # versionCode 用 commit 數，versionName 用 workspace 版本加短 SHA
 VERSION_CODE=$(git -C "$ROOT" rev-list --count HEAD)
@@ -64,6 +75,7 @@ exec timeout -s KILL "${FSR_TIMEOUT:-3600}" docker run --rm \
     -e HOME=/cache/home -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR=/cache/target \
     -e GRADLE_USER_HOME=/cache/gradle -e ANDROID_USER_HOME=/cache/android-user \
     -e NAME="$NAME" -e NET="$NET" -e VERSION_CODE="$VERSION_CODE" -e VERSION_NAME="$VERSION_NAME" \
+    -e WITH_DATA="${WITH_DATA:+1}" "${DATA_MOUNT[@]}" \
     -v "$ROOT":/src:ro \
     -v "$CACHE/cargo":/cache/cargo \
     -v "$TARGET_DIR":/cache/target \
@@ -96,6 +108,7 @@ mkdir -p /work/jniLibs/arm64-v8a /work/jniLibs/x86_64
 cp /cache/target/aarch64-linux-android/release/libfreesynd.so /work/jniLibs/arm64-v8a/
 cp /cache/target/x86_64-linux-android/release/libfreesynd.so /work/jniLibs/x86_64/
 cp -r /src/rust/assets /work/assets
+if [ "$WITH_DATA" = 1 ]; then python3 /src/rust/packaging/android-bundle-data.py /synddata /work/assets; fi
 (cd /work/assets && find . -type f ! -name "fsr-assets.*" | sed "s|^\./||" | LC_ALL=C sort > fsr-assets.list)
 (cd /work/assets && xargs -d "\n" sha256sum < fsr-assets.list | sha256sum | cut -c1-16 > fsr-assets.stamp)
 echo "APK 資料 $(wc -l < /work/assets/fsr-assets.list) 個檔，戳記 $(cat /work/assets/fsr-assets.stamp)"
@@ -145,9 +158,21 @@ ok "兩個 ABI 的 libfreesynd.so 都在"
 
 awk "{print tolower(\$1)}" /src/rust/assets/ref/original_data.crc | LC_ALL=C sort -u > /work/orig-names.txt
 sed "s|.*/||" /work/entries.txt | tr "A-Z" "a-z" | LC_ALL=C sort -u > /work/apk-names.txt
-LEAK=$(LC_ALL=C comm -12 /work/orig-names.txt /work/apk-names.txt)
-[ -z "$LEAK" ] || fail "APK 內有原版資料檔名：$LEAK"
-ok "APK 內沒有原版資料檔名（比對 $(wc -l < /work/orig-names.txt) 個名稱，APK $(wc -l < /work/entries.txt) 個項目）"
+if [ "$WITH_DATA" = 1 ]; then
+    # 完整版：原版資料只能出現在 assets/synd-data/，數量等於 CRC 清單，且附檢核標記
+    OUTSIDE=$(grep -v "^assets/synd-data/" /work/entries.txt | sed "s|.*/||" | tr "A-Z" "a-z" | LC_ALL=C sort -u \
+        | LC_ALL=C comm -12 /work/orig-names.txt - || true)
+    [ -z "$OUTSIDE" ] || fail "assets/synd-data/ 以外有原版資料檔名：$OUTSIDE"
+    N_DATA=$(grep -c "^assets/synd-data/" /work/entries.txt || true)
+    N_CRC=$(wc -l < /work/orig-names.txt)
+    grep -qx "assets/synd-data/fsr-verified" /work/entries.txt || fail "缺少 assets/synd-data/fsr-verified"
+    [ "$N_DATA" -eq $((N_CRC + 1)) ] || fail "assets/synd-data/ 有 $N_DATA 個項目，應為 CRC 清單 $N_CRC 個加標記檔"
+    ok "完整版：內附原版資料 $N_CRC 個檔與檢核標記，只在 assets/synd-data/（個人使用，不得散布）"
+else
+    LEAK=$(LC_ALL=C comm -12 /work/orig-names.txt /work/apk-names.txt)
+    [ -z "$LEAK" ] || fail "APK 內有原版資料檔名：$LEAK"
+    ok "APK 內沒有原版資料檔名（比對 $(wc -l < /work/orig-names.txt) 個名稱，APK $(wc -l < /work/entries.txt) 個項目）"
+fi
 
 ALLOWED="libandroid.so liblog.so libc.so libm.so libdl.so libaaudio.so libEGL.so libGLESv2.so libGLESv3.so libvulkan.so libnativewindow.so libOpenSLES.so libmediandk.so"
 for abi in arm64-v8a x86_64; do
