@@ -100,6 +100,7 @@
 - 第一次打包加 `--net`，Gradle 相依（AGP 9.5.3、appcompat 1.7.1、games-activity 4.4.0）快取在 `.rs-cache/gradle`；之後不開網路，以 Gradle `--offline` 建置。cargo 的 target 目錄可用 `FSR_ANDROID_TARGET` 改到別處（例如 `/dev/shm`），建置目錄與輸出目錄可用 `FSR_ANDROID_WORK`、`FSR_DIST_DIR` 改到別處，試建置時不覆蓋 `.rs-cache/dist/` 的交付檔。
 - `libfreesynd.so` 以 NDK 的 `<triple>26-clang` 連結（minSdk 26），連結旗標 `-z max-page-size=16384`。Gradle 專案在 `rust/apps/freesynd-android/android/`，`.so` 與資料由腳本放在 `.rs-cache/android-build/`，經 `-PfsJniLibs`、`-PfsAssets` 交給 Gradle，原始碼目錄不留 `build/`。
 - APK 只含 `rust/assets`（字型、翻譯等），不含原版資料。首次啟動由 `ImportActivity` 從資料夾或 zip 匯入，依 `ref/original_data.crc` 逐檔核對 CRC32，全部相符才換上新的 `synd-data/`。路徑配置見 `FilePaths::for_android`（設計文件 8.2 節）。
+- 完整版（`--with-data <原版資料目錄>`，只供個人使用）：`rust/packaging/android-bundle-data.py` 在建置時用同一份 CRC 清單核對，全部相符才把小寫檔名的資料與檢核標記 `fsr-verified` 放進 `assets/synd-data/`，有一個缺檔或不符就中止。`GameFiles.installAssets` 把它當一般 APK 資料複製到私有空間，標記檔最後寫；`ImportActivity` 發現 APK 內附資料就在背景安裝後直接進遊戲，不顯示選檔按鈕。靜態驗收改成檢查原版資料只出現在 `assets/synd-data/`、數量等於 CRC 清單加標記檔。
 - 打包腳本內建靜態驗收，失敗就中止：apksigner、aapt2 badging（套件、minSdk 26、targetSdk 36、啟動 Activity）、Java 字串的四組語系與鍵、兩個 ABI 的 `.so`、APK 內沒有原版資料檔名、NEEDED 只有系統程式庫、LOAD 區段與 zipalign 16 KB 對齊、JNI 進入點有匯出。
 - 觸控快照由 `fs_game::touch::touch_snapshot_for` 產生（各選單的可點區、熱鍵、文字焦點、戰場面板與目標），Android 與桌面觸控模擬共用。
 - 桌面觸控模擬：`FSR_TOUCH_SIM=1`，參數 `FSR_TOUCH_SIM_SIZE`（預設 `2400x1080`）、`FSR_TOUCH_SIM_DP`、`FSR_TOUCH_SIM_INSETS`（左,右，實體像素），滑鼠左鍵當單指，Esc 當返回。`rust/docker/play.sh` 會轉送這些變數，範例腳本 `rust/tests/play/08-touch-sim.txt`。
