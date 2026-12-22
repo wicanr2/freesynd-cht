@@ -430,7 +430,7 @@ impl TouchTranslator {
     /// 輸入對話框的結果。`None` 是取消（設計文件 7 節）。
     ///
     /// 送出 `Key(End)`、`Key(Backspace)` 重複舊字數次、每個字一個 `Text`。
-    /// 控制字元略過；字集外的字略過並要求 Toast；超過 `max_chars` 的部分截掉（0 表示不限）。
+    /// 控制字元略過；字集外的字略過並要求 Toast；從超過 `max_bytes`（UTF-8 位元組）的那個字起截掉（0 表示不限）。
     /// `Some("")` 視為清空欄位。快照已沒有文字焦點時不送。
     pub fn on_text_result(&mut self, text: Option<String>, snap: &TouchSnapshot, out: &mut Vec<EngineInput>) {
         let now = self.now;
@@ -449,8 +449,14 @@ impl TouchTranslator {
                     chars.push(c);
                 }
             }
-            if tc.max_chars > 0 {
-                chars.truncate(tc.max_chars as usize);
+            if tc.max_bytes > 0 {
+                let mut used = 0usize;
+                let fit = chars.iter().take_while(|c| {
+                    used += c.len_utf8();
+                    used <= tc.max_bytes as usize
+                });
+                let n = fit.count();
+                chars.truncate(n);
             }
             self.key(KeyCode::End, out);
             for _ in 0..old {
@@ -1107,7 +1113,7 @@ impl TouchTranslator {
             request_id: self.next_request,
             title: tc.title,
             initial: tc.text,
-            max_chars: tc.max_chars,
+            max_bytes: tc.max_bytes,
         });
     }
 

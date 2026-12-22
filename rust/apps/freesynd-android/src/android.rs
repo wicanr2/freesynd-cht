@@ -167,7 +167,7 @@ struct AndroidHost {
 impl TouchHost for AndroidHost {
     fn request(&mut self, req: &PlatformRequest) {
         let r = match req {
-            PlatformRequest::PromptText { request_id, title, initial, max_chars } => {
+            PlatformRequest::PromptText { request_id, title, initial, max_bytes } => {
                 call_activity(&self.app, |env, act| {
                     let t = JString::new(env, title)?;
                     let i = JString::new(env, initial)?;
@@ -179,7 +179,7 @@ impl TouchHost for AndroidHost {
                             JValue::Int(*request_id as jint),
                             JValue::Object(&t),
                             JValue::Object(&i),
-                            JValue::Int(*max_chars as jint),
+                            JValue::Int(*max_bytes as jint),
                         ],
                     )?;
                     Ok(())

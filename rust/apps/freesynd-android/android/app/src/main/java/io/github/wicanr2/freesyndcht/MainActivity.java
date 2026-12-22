@@ -4,8 +4,9 @@ package io.github.wicanr2.freesyndcht;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.InputFilter;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.HapticFeedbackConstants;
@@ -13,6 +14,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.Toast;
@@ -26,6 +28,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.androidgamesdk.GameActivity;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 遊戲畫面。GameActivity 依 manifest 的 {@code android.app.lib_name} 載入 libfreesynd.so，Rust 的
@@ -142,8 +145,43 @@ public class MainActivity extends GameActivity {
 
     // ---- Rust 呼叫（遊戲迴圈執行緒） ----
 
-    /** 輸入對話框。確定送回文字，取消或按返回送回 null。每個對話框只回一次。 */
-    public void promptText(int requestId, String title, String initial, int maxChars) {
+    /**
+     * 內容超過 {@code maxBytes} 個 UTF-8 位元組就從尾端刪字。組字中不動：注音符號一個 3 位元組，
+     * 這時刪會打斷組字，等輸入法送出選好的字再檢查。
+     */
+    private static final class ByteLimit implements TextWatcher {
+        private final int maxBytes;
+
+        ByteLimit(int maxBytes) {
+            this.maxBytes = maxBytes;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            if (BaseInputConnection.getComposingSpanStart(s) >= 0) {
+                return;
+            }
+            int end = s.length();
+            while (end > 0 && s.toString().substring(0, end).getBytes(StandardCharsets.UTF_8).length > maxBytes) {
+                end = s.toString().offsetByCodePoints(end, -1);
+            }
+            if (end < s.length()) {
+                s.delete(end, s.length());
+            }
+        }
+    }
+
+    /**
+     * 輸入對話框。確定送回文字，取消或按返回送回 null。每個對話框只回一次。
+     * {@code maxBytes} 是存檔欄位的位元組數，0 表示不限。
+     */
+    public void promptText(int requestId, String title, String initial, int maxBytes) {
         runOnUiThread(() -> {
             EditText edit = new EditText(this);
             edit.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -152,8 +190,8 @@ public class MainActivity extends GameActivity {
             // 讓輸入法改用全螢幕編輯框（提示文字即標題）
             edit.setImeOptions(EditorInfo.IME_ACTION_DONE);
             edit.setHint(title);
-            if (maxChars > 0) {
-                edit.setFilters(new InputFilter[] {new InputFilter.LengthFilter(maxChars)});
+            if (maxBytes > 0) {
+                edit.addTextChangedListener(new ByteLimit(maxBytes));
             }
             edit.setText(initial);
             edit.setSelection(edit.getText().length());

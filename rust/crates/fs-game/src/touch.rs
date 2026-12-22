@@ -182,7 +182,7 @@ fn text_capture(base: &MenuBase) -> Option<TextCapture> {
     let tf = base.text_field(id)?;
     Some(TextCapture {
         text: tf.text().to_owned(),
-        max_chars: tf.max_size().min(u16::MAX as usize) as u16,
+        max_bytes: tf.max_size().min(u16::MAX as usize) as u16,
         title: String::new(),
     })
 }
@@ -345,6 +345,27 @@ mod tests {
                 let have: BTreeSet<u32> = pack.codepoints.iter().copied().collect();
                 let missing: String = needed.iter().filter(|c| !have.contains(&(**c as u32))).collect();
                 assert!(missing.is_empty(), "{lang:?} 的 {name} 缺字：{missing}");
+            }
+        }
+    }
+
+    /// 玩家用自己的語言取公司、玩家與存檔名稱：各語言的常用字都在字型包裡，輸入時不會被丟掉
+    /// （設計文件第 11 節第 3 題）。例字是常見的姓氏、公司行號與地名，與產生字型包的字表無關。
+    #[test]
+    fn players_can_type_common_names_in_their_language() {
+        use fs_engine::common::Lang;
+        let data = freesynd_data_dir();
+        for (lang, names) in [
+            (Lang::ChineseTc, "陳氏股份有限公司林黃張李王吳劉蔡楊許鄭謝郭洪邱曾廖賴徐周葉蘇莊呂台灣高雄龍虎鳳凰"),
+            (Lang::Japanese, "田中商事佐藤鈴木高橋伊藤渡辺山本中村小林加藤株式会社東京大阪京都龍竜虎桜さくらサクラ"),
+            (Lang::ChineseSc, "张伟李娜王芳刘洋陈静杨赵黄周吴徐孙马朱胡郭何林罗郑梁谢宋唐许韩冯邓曹北京上海龙凤有限公司"),
+        ] {
+            let (f16, f12) = lang.cjk_font_files();
+            for name in [f16, f12] {
+                let pack = CjkPack::parse(&std::fs::read(data.join(name)).unwrap()).expect(name);
+                let missing: String =
+                    names.chars().filter(|&c| pack.codepoints.binary_search(&(c as u32)).is_err()).collect();
+                assert!(missing.is_empty(), "{lang:?} 的 {name} 打不出：{missing}");
             }
         }
     }

@@ -2,18 +2,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """產生日文、簡體中文的 FSCJK16／FSCJK12 字型包。
 
-字集是該語言實際顯示的字：
+字集是該語言實際顯示的字，加上玩家取名用的漢字：
   - ASCII 0x20-0x7E（覆蓋層用字型包的 ASCII 畫數字與英文）
   - 語言檔（lang/<語言>.lng）的全部非 ASCII 字
   - 觸控覆蓋層文字（crates/fs-touch/src/text.rs 的 ja: 或 sc: 欄位）
   - 簡報譯文（lang/<語言>/missNN.txt，有才掃）
+  - 該語言通行編碼的全部漢字（charsets.py：日文 JIS X 0208、簡中 GB2312），公司、玩家與存檔名稱用
   - 標點：CJK 符號與標點 U+3000-303F、全形與半形 U+FF00-FFEF（與繁中字型包相同）
   - 日文另收平假名 U+3041-309F、片假名 U+30A0-30FF，讓玩家輸入的假名名稱都畫得出來
   - 與語言無關的符號 ☰ ✎（Noto Sans CJK 沒有，取自 DejaVu Sans）
 
 字形一律以 tools/ttf2fnt.py 的 render_glyph 點陣化，對齊規則與繁中字型包相同。字型在 .ttc 內以家族名稱
 找（Noto Sans CJK JP、Noto Sans CJK SC），不寫死索引。ASCII、語言檔、覆蓋層文字、簡報譯文缺字時失敗，
-標點與假名區段只收字型有的碼位。只在容器內執行，見 build-packs.sh。
+標點、假名與取名用的漢字只收字型有的碼位。只在容器內執行，見 build-packs.sh。
 
 用法：build_pack.py <ja|sc> <rust 目錄> <輸出目錄>
 """
@@ -23,6 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, "/tools")
+import charsets  # noqa: E402
 import freetype  # noqa: E402
 from ttf2fnt import render_glyph  # noqa: E402
 
@@ -68,7 +70,7 @@ def main(code, rust, out_dir):
     briefs = sorted((lang_dir / brief_dir).glob("*.txt")) if (lang_dir / brief_dir).is_dir() else []
     for p in briefs:
         required |= non_ascii(p.read_text(encoding="utf-8"))
-    optional = set(range(0x3000, 0x3040)) | set(range(0xFF00, 0xFFF0))
+    optional = set(range(0x3000, 0x3040)) | set(range(0xFF00, 0xFFF0)) | charsets.han(code)
     if code == "ja":
         optional |= set(range(0x3041, 0x30A0)) | set(range(0x30A0, 0x3100))
     symbols = {ord(c) for c in SYMBOLS}

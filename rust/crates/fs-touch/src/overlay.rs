@@ -291,9 +291,9 @@ pub enum HapticKind {
 pub enum PlatformRequest {
     /// 經 JNI 呼叫 Java `haptic(kind)`。
     Haptic(HapticKind),
-    /// 經 JNI 呼叫 Java `promptText(requestId, title, initial, maxChars)`。
+    /// 經 JNI 呼叫 Java `promptText(requestId, title, initial, maxBytes)`。
     /// 結果以 [`crate::TouchTranslator::on_text_result`] 交回；`request_id` 不是最新一筆的結果應丟棄。
-    PromptText { request_id: u32, title: String, initial: String, max_chars: u16 },
+    PromptText { request_id: u32, title: String, initial: String, max_bytes: u16 },
     /// Android Toast「有 N 個字無法顯示，已略過」。
     Toast { dropped: usize },
 }

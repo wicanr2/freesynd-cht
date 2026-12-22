@@ -229,3 +229,53 @@ fn loading_gameplay_debrief_with_original_data() {
     assert!(shown && painted > 0);
     assert!(h.game.ctrl.mission().is_none(), "結算離開時要刪除任務");
 }
+
+/// 在公司設定改公司名稱：點「公司名稱」、清掉舊名、逐字輸入 `typed`、Return、按「接受」。回傳欄位最後顯示的名稱。
+fn rename_company(h: &mut Harness, typed: &str) -> String {
+    use fs_engine::common::{Point2D, map_y};
+    use fs_engine::io::keys::{Key, KeyCode};
+    use fs_engine::menus::menu::{MOUSE_LEFT_BUTTON, Menu, key_event, mouse_down_event, mouse_up_event};
+    fn click(menu: &mut dyn Menu<GameState>, ctx: &mut MenuCtx<'_, GameState>, x: i32, y: i32) {
+        mouse_down_event(menu, ctx, Point2D::new(x, map_y(y)), MOUSE_LEFT_BUTTON);
+        mouse_up_event(menu, ctx, Point2D::new(x, map_y(y)), MOUSE_LEFT_BUTTON);
+    }
+    let mut factory = GameMenuFactory::new();
+    let mut ctx = h.ctx();
+    let mut menu = factory.create_custom_menu(&mut ctx, MENU_ID_CONF).unwrap();
+    assert!(menu.handle_before_show(&mut ctx));
+    click(menu.as_mut(), &mut ctx, 400, 100);
+    for _ in 0..40 {
+        key_event(menu.as_mut(), &mut ctx, Key::code(KeyCode::Backspace));
+    }
+    for c in typed.chars() {
+        key_event(menu.as_mut(), &mut ctx, Key { key_code: KeyCode::Text, code_point: c as u32 });
+    }
+    let id = menu.base().captured_input().expect("公司名稱欄位取得焦點");
+    let shown = menu.base().text_field(id).unwrap().text().to_owned();
+    key_event(menu.as_mut(), &mut ctx, Key::code(KeyCode::Return));
+    click(menu.as_mut(), &mut ctx, 60, 358);
+    shown
+}
+
+/// 欄位裡看得到的公司名稱，存檔再讀檔後一字不差（設計文件第 11 節第 4 題）。存檔欄位是 16 位元組，
+/// 中文一字 3 位元組：放不下的字在輸入時就不收，不能等到存檔才截斷。英文仍可輸入 16 個字。
+#[test]
+fn company_name_shown_is_the_name_after_reload() {
+    let Some(mut h) = Harness::with_original_data("rename") else { return };
+    for (typed, expected) in [
+        ("極道梟雄公司", "極道梟雄公"),
+        ("極道梟雄", "極道梟雄"),
+        ("A極道梟雄公", "A極道梟雄公"),
+        ("ABCDEFGHIJKLMNOPQ", "ABCDEFGHIJKLMNOP"),
+    ] {
+        let shown = rename_company(&mut h, typed);
+        assert_eq!(h.game.ctrl.session().company_name(), shown, "「接受」寫回的名稱");
+        let path = std::env::temp_dir().join(format!("fsr-rename-{}.fsg", std::process::id()));
+        assert!(h.game.ctrl.save_game_to_path(&path, "TEST"));
+        let mut other = Harness::with_original_data("rename-load").unwrap();
+        assert!(other.game.ctrl.load_game_from_path(&other.app, &other.res.logos, &path));
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(other.game.ctrl.session().company_name(), shown, "輸入 {typed}：讀回的名稱與畫面不同");
+        assert_eq!(shown, expected, "輸入 {typed}");
+    }
+}

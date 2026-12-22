@@ -28,7 +28,7 @@
 - 西文語言的選單用原版字型。觸控覆蓋層的英文標籤用繁中字型包的 ASCII 字形。
 - `language = 0` 依序看環境變數 `LC_ALL`、`LC_MESSAGES`、`LANG`，再看作業系統的偏好語言清單（Android 看 App 語言），第一個認得的勝出，都不認得用英文。`ja` 為日文；`zh` 先看文字，`Hant` 繁體、`Hans` 簡體，再看地區，TW、HK、MO 繁體，CN、SG、MY 簡體，只有 `zh` 或地區不在上列時為繁體中文（`fs_platform::language_from_locales`）。
 - 各平台的預設：Linux AppImage 與 Windows zip 建立的 `user.conf` 寫 `language = 5`，改成 4 為英文、6 日文、7 簡體中文、0 跟隨系統（Windows zip 的 `README-CHT.txt` 有同樣說明）。macOS 與 Android 沒有預設的 `user.conf`，第一次啟動寫入 `language = 0`，跟隨系統或 App 語言。開發用的 `rust/docker/play.sh --language N` 寫同一個值。
-- 字型包只收該語言畫面上用到的字：日文與簡中為 ASCII、語言檔、觸控覆蓋層文字（`fs_touch::text`）、簡報譯文，加上 CJK 標點與全形字，日文另收全部平假名與片假名。語言檔、覆蓋層文字或簡報譯文新增了字，以 `rust/tools/fonts/build-packs.sh` 重新產生（Docker，Noto Sans CJK JP／SC），fs-game 的測試 `every_language_has_glyphs_for_its_text` 檢查缺字。
+- 字型包收該語言畫面上用到的字（ASCII、語言檔、觸控覆蓋層文字 `fs_touch::text`、簡報譯文、CJK 標點與全形字，日文另收全部假名），加上該語言通行編碼的全部漢字，供玩家取名：繁中 Big5、日文 JIS X 0208、簡中 GB2312。六個檔共約 1.7 MB。語言檔、覆蓋層文字或簡報譯文新增了字，以 `rust/tools/fonts/build-packs.sh` 重新產生（Docker，Noto Sans CJK JP／SC），fs-game 的測試 `every_language_has_glyphs_for_its_text` 檢查缺字。
 
 ### 簡報譯文
 

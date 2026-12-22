@@ -567,7 +567,7 @@ fn mode_system_menu_enter_exit_and_routing() {
 fn mode_text_prompt_enter_exit_and_routing() {
     let mut s = menu_snap(ScreenId::LoadSave);
     s.text_capture =
-        Some(crate::snapshot::TextCapture { text: "A".into(), max_chars: 31, title: "存檔名稱".into() });
+        Some(crate::snapshot::TextCapture { text: "A".into(), max_bytes: 31, title: "存檔名稱".into() });
     s.zones = vec![zone(1, Rect::new(200, 100, 200, 20), ZoneKind::List { pitch: 20, rows: 1 }, ZoneFlags::NONE)];
     let mut r = Rig::phone(s);
     // 按住畫布時開對話框：強制歸零，那根手指不再點擊。

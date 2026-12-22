@@ -1,0 +1,20 @@
+# 名稱欄位，第 1 段：公司設定取名（公司 6 個字，欄位 16 位元組放得下 5 個）→ 接受 → 儲存（名稱 11 個字，31 位元組放得下 10 個）→ 結束。
+# 第 2 段（10-names-2.txt）用同一個輸出目錄另開程式讀檔，名稱要與這裡看到的相同。
+10 key Space
+110 key F1
+210 click 400 118
+230 text 陳氏股份公司
+245 dump /out/names/010-company-typed.png
+250 key Return
+260 click 400 150
+270 text 陳大明
+275 dump /out/names/020-player-typed.png
+280 key Return
+290 dump /out/names/030-conf-done.png
+300 click 80 430
+410 key F3
+520 click 300 140
+540 text 陳大明的第一個存檔進度
+550 dump /out/names/040-save-typed.png
+560 click 220 430
+670 exit

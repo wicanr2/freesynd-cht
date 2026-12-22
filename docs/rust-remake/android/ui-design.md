@@ -133,10 +133,8 @@ winit 0.30.12 在 Android 的行為：
 
 ### 3.3 字型與長度的連帶限制
 
-- 引擎的文字欄位只接受字型裡有的字（`TextField::handleKey` 呼叫 `isPrintable`）。點陣字型只收錄該語言畫面上用到的字：繁中為 `tools/charset.txt` 列出的字（UI 與任務簡報），日文與簡中為語言檔、覆蓋層文字與 ASCII，日文另收全部平假名與片假名（`rust/tools/fonts/build_pack.py`）。玩家輸入字集以外的字會被丟棄。
-- 文字欄位以字元數計長，公司與玩家名稱上限 16、存檔名稱上限 31。但 C++ 存檔以固定位元組數寫入（`gamesession.cpp` 的 `write_string(company_name_, kNameMaxSize)`），一個中文字佔 3 個位元組，超過 5 個中文字的名稱會在存檔時被截斷。
-
-這兩點都屬於引擎，Rust 版要一併處理，列在未決問題。
+- 引擎的文字欄位只接受字型裡有的字（`TextField::handleKey` 呼叫 `isPrintable`）。字型包除了畫面用字，另收該語言通行編碼的全部漢字，供玩家取名：繁中 Big5、日文 JIS X 0208、簡中 GB2312（`rust/tools/fonts/charsets.py`）。日文另收全部假名。字集以外的字會被丟棄。
+- 文字欄位的上限以 UTF-8 位元組計，與存檔的固定欄位相同：公司與玩家名稱 16、存檔名稱 31。一個漢字佔 3 個位元組，公司名稱最多 5 個漢字或 16 個英文字。放不下的字在輸入時就不收，畫面上看到的名稱就是存檔裡的名稱。C++ 以字元數計長，超過 5 個中文字的名稱會在存檔時被切斷。
 
 ## 4. 版面與覆蓋層元件
 
@@ -305,7 +303,7 @@ IPA 面板與武器面板的畫面內容，取自畫布對應區域的即時影�
 
 1. 引擎的文字欄位取得焦點。快照的 `text_capture` 帶出目前文字與長度上限。
 2. 覆蓋層顯示輸入鈕。公司設定的命名子面板進入時自動執行下一步，載入與儲存畫面要玩家按「命名」才執行。
-3. Rust 經 JNI 呼叫 Java 的 `promptText`。Java 端顯示 `AlertDialog`，內含單行 `EditText`，帶入目前文字，以長度過濾器限制字元數。對話框標題取自快照的 `text_capture.title`，由各選單的 `touch_extras` 填入：公司設定用命名子面板的標題（「變更公司名稱」「輸入玩家名稱」），載入與儲存用儲存鈕的文字。標題同時當 `EditText` 的提示文字。手機橫向放不下對話框加鍵盤，所以不設 `IME_FLAG_NO_EXTRACT_UI`，讓輸入法改用全螢幕編輯框，提示文字讓玩家在編輯框裡仍看得到正在輸入什麼。
+3. Rust 經 JNI 呼叫 Java 的 `promptText`。Java 端顯示 `AlertDialog`，內含單行 `EditText`，帶入目前文字，內容超過欄位的位元組數就從尾端刪字（組字中不刪，等輸入法送出選好的字）。對話框標題取自快照的 `text_capture.title`，由各選單的 `touch_extras` 填入：公司設定用命名子面板的標題（「變更公司名稱」「輸入玩家名稱」），載入與儲存用儲存鈕的文字。標題同時當 `EditText` 的提示文字。手機橫向放不下對話框加鍵盤，所以不設 `IME_FLAG_NO_EXTRACT_UI`，讓輸入法改用全螢幕編輯框，提示文字讓玩家在編輯框裡仍看得到正在輸入什麼。
 4. 玩家用系統輸入法輸入並按確定。Java 端經 `nativeOnTextPromptResult` 回傳字串，取消則回傳空值。
 5. 覆蓋層過濾掉字型沒有的字。有字被過濾時，以 Android Toast 顯示「有 N 個字無法顯示，已略過」。
 6. 覆蓋層送出：End、Backspace 重複舊字數次、每個字一個文字事件。
@@ -427,7 +425,7 @@ bitflags! { pub struct ZoneFlags: u8 {
 } }
 
 pub struct HotKey { pub key: KeyCode, pub zone: Option<u32>, pub label: String, pub flags: ZoneFlags }
-pub struct TextCapture { pub text: String, pub max_chars: u16, pub title: String }
+pub struct TextCapture { pub text: String, pub max_bytes: u16, pub title: String }
 
 pub struct BattleSnapshot {
     pub selected: u8,                    // 位元 0 到 3
@@ -659,7 +657,7 @@ dp       = px / dp_scale
 
 | 方向 | 簽名 | 用途 |
 |---|---|---|
-| Rust 呼叫 Java | `void promptText(int requestId, String title, String initial, int maxChars)` | 開輸入對話框 |
+| Rust 呼叫 Java | `void promptText(int requestId, String title, String initial, int maxBytes)` | 開輸入對話框 |
 | Rust 呼叫 Java | `void haptic(int kind)` | 震動，用 `View.performHapticFeedback`，不需權限 |
 | Rust 呼叫 Java | `void toast(int dropped)` | 輸入結果有字被字集濾掉時，提示濾掉幾個字 |
 | Rust 呼叫 Java | `void reimportData()` | 回到匯入畫面 |
@@ -694,8 +692,8 @@ Java 呼叫 Rust 的回呼在主執行緒，Rust 端只把結果放進佇列，�
 |---|---|---|---|
 | 1 | 地圖長按開火預設開啟或關閉 | 單手可玩性與誤開火的取捨。誤開火會引來警察 | 預設開啟，設定可關。第 5 期依誤判紀錄再定 |
 | 2 | 戰場是否維持固定畫布 | C++ 版戰場會把視野擴張到整個視窗（`system_sdl.cpp` `calculateGameViewport`）。本設計依前提採固定畫布，手機兩側黑邊用來放控制列。若改擴張視野，停靠模式不成立，全部改浮動 | 維持固定畫布 |
-| 3 | 玩家命名可用的字 | 字集外的字會被丟棄。日文與簡中的字型包只收畫面用字（日文另收全部假名），漢字名稱多半會被丟棄 | 字集擴到常用國字（日文 JIS X 0208 第一水準、簡中 GB2312 一級字），或名稱改用執行時向量字型繪製。需評估字型檔大小 |
-| 4 | 名稱欄位長度以位元組計 | 超過 5 個中文字的公司名稱在存檔時被截斷 | Rust 版存檔的名稱欄位改為變長，或上限改成以位元組計並在輸入時就限制 |
+| 3 | 玩家命名可用的字 | 字集外的字會被丟棄 | 已處理：三種中日文字型包都收該語言通行編碼的全部漢字，見 3.3 節 |
+| 4 | 名稱欄位長度以位元組計 | 超過 5 個中文字的公司名稱在存檔時被截斷 | 已處理：不改存檔格式，欄位上限改以位元組計，輸入時就限制，見 3.3 節 |
 | 5 | 接受 Gradle 與 Java 膠合層 | GameActivity、檔案選擇、輸入對話框都需要 | 接受。另需決定 minSdk |
 | 6 | 任務中途的進度保護 | 背景被回收時任務遺失 | 本期不做。引擎沒有任務快照，屬於引擎功能 |
 | 7 | 清單精選是否夠用 | 行距 13 dp 的清單靠滑動選行，實際手感未知 | 第 4 期真機測。不夠用時改成覆蓋層自繪大清單，快照需加清單文字 |

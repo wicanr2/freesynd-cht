@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# 把 extra-glyphs.txt 的字附加進 rust/assets/fonts/chinese-{16,12}.fnt（就地更新）。
+# 把 extra-glyphs.txt 的字與 Big5 的全部漢字（charsets.py，玩家取名用）附加進 rust/assets/fonts/chinese-{16,12}.fnt（就地更新）。
 # 在容器內執行；主機只需要 docker 與 /usr/share/fonts 裡的 Noto Sans CJK 與 DejaVu Sans。
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

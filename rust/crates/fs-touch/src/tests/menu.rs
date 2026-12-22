@@ -385,7 +385,7 @@ fn r9_5_12_back_sends_escape() {
     assert_eq!(r.tap_widget(1, WidgetKind::Back), key(KeyCode::Escape));
     // 文字欄位有焦點但對話框沒開（例如載入與儲存選了格）：仍送 Esc，與鍵盤 Esc 相同。
     let mut s = snap(ScreenId::LoadSave);
-    s.text_capture = Some(TextCapture { text: String::new(), max_chars: 31, title: "存檔名稱".into() });
+    s.text_capture = Some(TextCapture { text: String::new(), max_bytes: 31, title: "存檔名稱".into() });
     let mut r = Rig::phone(s);
     assert_eq!(r.back(), key(KeyCode::Escape));
     // 對話框開著時返回由對話框處理。
@@ -464,7 +464,7 @@ fn cold_start_resume_cancel_or_back_sends_nothing() {
 
 fn conf_snap(text: &str, max: u16) -> TouchSnapshot {
     let mut s = menu_snap(ScreenId::Conf);
-    s.text_capture = Some(TextCapture { text: text.into(), max_chars: max, title: "公司名稱".into() });
+    s.text_capture = Some(TextCapture { text: text.into(), max_bytes: max, title: "公司名稱".into() });
     s
 }
 
@@ -479,7 +479,7 @@ fn r9_5_14_text_result_replaces_field() {
             request_id: 1,
             title: "公司名稱".into(),
             initial: "ABC".into(),
-            max_chars: 16
+            max_bytes: 16
         }]
     );
     assert_eq!(r.t.mode(), OverlayMode::TextPrompt);
@@ -507,7 +507,7 @@ fn r9_5_14_text_result_replaces_field() {
 /// 第 14 列：字集外的字略過並要求 Toast；超過上限的字截掉。
 #[test]
 fn r9_5_14_text_result_filters_and_truncates() {
-    let mut r = Rig::phone(conf_snap("", 2));
+    let mut r = Rig::phone(conf_snap("", 6));
     r.requests();
     r.t.set_charset_filter(Box::new(|c| c != '雄'));
     let texts = |v: Vec<EngineInput>| -> String {
@@ -533,7 +533,7 @@ fn text_focus_hides_letter_hotkeys_and_shows_input() {
     let mut r = Rig::phone(s.clone());
     assert_eq!(r.t.overlay().shortcuts.len(), 2);
     assert!(!r.has_widget(WidgetKind::Input));
-    s.text_capture = Some(TextCapture { text: "存檔一".into(), max_chars: 31, title: "存檔名稱".into() });
+    s.text_capture = Some(TextCapture { text: "存檔一".into(), max_bytes: 31, title: "存檔名稱".into() });
     r.set_snap(s);
     assert!(r.requests().is_empty(), "載入與儲存不自動開");
     let f = r.t.overlay();
@@ -543,7 +543,7 @@ fn text_focus_hides_letter_hotkeys_and_shows_input() {
     let input = r.widget(WidgetKind::Input);
     assert_eq!(r.tap_px(1, input), vec![mods(KeyMods::NONE)]);
     assert!(
-        matches!(&r.requests()[..], [PlatformRequest::PromptText { initial, max_chars: 31, .. }] if initial == "存檔一")
+        matches!(&r.requests()[..], [PlatformRequest::PromptText { initial, max_bytes: 31, .. }] if initial == "存檔一")
     );
     assert_eq!(r.t.mode(), OverlayMode::TextPrompt);
     assert!(r.down(2, (250, 110)).is_empty());
@@ -583,4 +583,16 @@ fn menu_system_menu_sound_keys() {
     let p = sys_item(&r, SysAction::Resume);
     assert!(r.tap_px(1, p).is_empty());
     assert_eq!(r.t.mode(), OverlayMode::Normal);
+}
+
+/// 上限以 UTF-8 位元組計（存檔欄位固定 16 位元組）。放不下的那個字起全部截掉，不跳過它收後面較短的字。
+#[test]
+fn text_result_is_cut_at_the_byte_limit() {
+    let mut r = Rig::phone(conf_snap("", 16));
+    r.requests();
+    let texts = |v: Vec<EngineInput>| -> String {
+        v.into_iter().filter_map(|e| if let EngineInput::Text { ch } = e { Some(ch) } else { None }).collect()
+    };
+    assert_eq!(texts(r.text(Some("極道梟雄公司A"))), "極道梟雄公");
+    assert_eq!(texts(r.text(Some("ABCDEFGHIJKLMNOPQ"))), "ABCDEFGHIJKLMNOP");
 }

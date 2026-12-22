@@ -78,7 +78,7 @@ pub struct Block {
 
 /// 任務總數，對應 `GameSession::NB_MISSION`。
 pub const NB_MISSION: usize = 50;
-/// 使用者與公司名稱的最大長度，對應 `GameSession::kNameMaxSize`。
+/// 使用者與公司名稱的最大長度（UTF-8 位元組，輸入欄位與存檔欄位相同），對應 `GameSession::kNameMaxSize`。
 pub const NAME_MAX_SIZE: usize = 16;
 /// 財團總數（含玩家），對應 `kMaxSyndicate`。
 pub const MAX_SYNDICATE: usize = 8;

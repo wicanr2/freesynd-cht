@@ -1,0 +1,9 @@
+# 名稱欄位，第 2 段：重開程式 → 載入第 1 格 → 公司設定看名稱。在第 1 段的輸出目錄上再跑一次。
+10 key Space
+110 key F3
+220 dump /out/names/050-load-list.png
+230 click 300 140
+240 click 110 430
+350 key F1
+460 dump /out/names/060-conf-after-load.png
+470 exit

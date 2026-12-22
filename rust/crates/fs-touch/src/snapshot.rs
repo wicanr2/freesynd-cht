@@ -171,7 +171,8 @@ pub struct HotKey {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextCapture {
     pub text: String,
-    pub max_chars: u16,
+    /// 欄位上限，以 UTF-8 位元組計（存檔欄位固定長度）。0 表示不限。
+    pub max_bytes: u16,
     pub title: String,
 }
 

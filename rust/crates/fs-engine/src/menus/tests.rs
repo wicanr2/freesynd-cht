@@ -283,7 +283,7 @@ impl ConfMenu {
         let mut base = MenuBase::new(CONF, MAIN, true);
         base.is_cachable = false;
         base.cursor_on_show = CursorType::MenuCursor;
-        let tf1 = base.add_text_field(env, 100, 100, 200, 20, FontSize::Size2, 5, true, true);
+        let tf1 = base.add_text_field(env, 100, 100, 200, 20, FontSize::Size2, 10, true, true);
         let tf2 = base.add_text_field(env, 100, 140, 200, 20, FontSize::Size2, 20, false, true);
         ConfMenu { base, tf1, tf2 }
     }
@@ -747,8 +747,8 @@ fn text_field_capture_and_cjk_input() {
     assert!(h.sys.inner.receiving_text);
     assert_eq!(h.base().captured_input(), Some(probe.tf1));
 
-    // 中文與英文字元；最多 5 個字
-    for c in ['中', '文', 'A', 'B', 'C', 'D'] {
+    // 中文與英文字元；上限 10 位元組，中文一字 3 位元組，最後一個「文」放不下
+    for c in ['中', '文', 'A', 'B', 'C', '文'] {
         h.text(c);
     }
     let tf = h.base().text_field(probe.tf1).unwrap();

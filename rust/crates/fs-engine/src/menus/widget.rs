@@ -829,7 +829,7 @@ pub struct TextField {
     caret_screen_pos: Point2D,
     caret_color: Color,
     is_in_edition: bool,
-    /// 最多幾個字元。
+    /// 內容上限，以 UTF-8 位元組計。
     max_size: usize,
 }
 
@@ -898,12 +898,12 @@ impl TextField {
         self.text.is_highlighted()
     }
 
-    /// 游標位置（字元數）。
-    /// 最多幾個字元。Rust 版新增的存取子，給觸控快照用。
+    /// 內容上限（UTF-8 位元組）。Rust 版新增的存取子，給觸控快照用。
     pub fn max_size(&self) -> usize {
         self.max_size
     }
 
+    /// 游標位置（字元數）。
     pub fn caret_position(&self) -> usize {
         self.caret_position
     }
@@ -974,6 +974,8 @@ impl TextField {
     }
 
     /// 在游標處插入字元，對應 `handleCharacter`。插入後超過 `max_size` 就不改。
+    ///
+    /// 上限以 UTF-8 位元組計。C++ 以字元計，存檔卻寫固定位元組數，中文名稱會在存檔時被切斷。
     fn handle_character(&mut self, env: &UiEnv, key: Key) {
         let Some(ch) = char::from_u32(key.code_point) else { return };
         let chars: Vec<char> = self.text.text().chars().collect();
@@ -982,8 +984,7 @@ impl TextField {
         let mut new_text: String = chars[..caret].iter().collect();
         new_text.push(ch);
         new_text.extend(&chars[caret..]);
-        let current_pos = chars.len() + 1;
-        if current_pos <= self.max_size {
+        if new_text.len() <= self.max_size {
             self.set_text(env, &new_text);
             self.caret_position += 1;
         }

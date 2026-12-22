@@ -71,7 +71,7 @@ where
     }
 }
 
-/// 文字欄位的長度上限：存檔名稱 31，公司與玩家名稱 16（設計文件 3.3 節）。
+/// 文字欄位的長度上限（UTF-8 位元組）：存檔名稱 31，公司與玩家名稱 16（設計文件 3.3 節）。
 pub fn text_limit(screen: ScreenId) -> u16 {
     if screen == ScreenId::LoadSave { 31 } else { 16 }
 }
@@ -91,7 +91,7 @@ pub fn minimal_snapshot(screen: ScreenId, ctx: &SnapshotCtx) -> TouchSnapshot {
     if ctx.text_input {
         let title = if screen == ScreenId::LoadSave { fs_touch::text::SAVE_NAME } else { fs_touch::text::NAME };
         let title = title.get(s.lang);
-        s.text_capture = Some(TextCapture { text: String::new(), max_chars: text_limit(screen), title: title.into() });
+        s.text_capture = Some(TextCapture { text: String::new(), max_bytes: text_limit(screen), title: title.into() });
     }
     s
 }
@@ -594,8 +594,8 @@ mod tests {
         assert_eq!(s.battle.as_ref().map(|b| b.alive), Some(0x0F));
         let ctx = SnapshotCtx { canvas: (640, 480), native: false, text_input: true };
         let s = minimal_snapshot(ScreenId::LoadSave, &ctx);
-        assert_eq!(s.text_capture.as_ref().map(|t| t.max_chars), Some(31));
-        assert_eq!(minimal_snapshot(ScreenId::Conf, &ctx).text_capture.map(|t| t.max_chars), Some(16));
+        assert_eq!(s.text_capture.as_ref().map(|t| t.max_bytes), Some(31));
+        assert_eq!(minimal_snapshot(ScreenId::Conf, &ctx).text_capture.map(|t| t.max_bytes), Some(16));
     }
 
     #[test]
@@ -685,8 +685,8 @@ mod tests {
         rt.tick(100, &mut out);
         rt.flush_requests();
         let id = match host.requests.borrow().as_slice() {
-            [PlatformRequest::PromptText { request_id, max_chars, .. }] => {
-                assert_eq!(*max_chars, 16);
+            [PlatformRequest::PromptText { request_id, max_bytes, .. }] => {
+                assert_eq!(*max_bytes, 16);
                 *request_id
             }
             other => panic!("{other:?}"),

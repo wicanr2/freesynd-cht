@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""把 extra-glyphs.txt 列的字附加進既有的 FSCJK16／FSCJK12 atlas。
+"""把 extra-glyphs.txt 列的字與 Big5 的全部漢字（charsets.py，玩家取名用）附加進既有的 FSCJK16／FSCJK12 atlas。
 
 既有字模原樣保留（同碼位不覆蓋），新字以 tools/ttf2fnt.py 的 render_glyph 點陣化，
-所以新舊字的對齊規則相同。字型缺字時直接失敗，不寫出空白字模。
+所以新舊字的對齊規則相同。extra-glyphs.txt 的字在字型裡
+沒有時直接失敗，不寫出空白字模；Big5 的漢字只收字型有的。
 只在容器內執行，見 add-glyphs.sh。
 """
 import struct
 import sys
 
 sys.path.insert(0, "/tools")
+import charsets  # noqa: E402
 import freetype  # noqa: E402
 from ttf2fnt import render_glyph  # noqa: E402
 
@@ -57,6 +59,12 @@ def main(src, dst, extra):
         if face.get_char_index(cp) == 0:
             sys.exit(f"{FONTS[font][0]} 沒有 U+{cp:04X}")
         glyphs[cp] = render_glyph(face, cp, size)
+    path, idx = FONTS["noto"]
+    noto = freetype.Face(path, idx)
+    noto.set_pixel_sizes(0, size)
+    for cp in charsets.han("tc"):
+        if cp not in glyphs and noto.get_char_index(cp) != 0:
+            glyphs[cp] = render_glyph(noto, cp, size)
     cps = sorted(glyphs)
     with open(dst, "wb") as f:
         f.write(magic)
