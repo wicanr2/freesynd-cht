@@ -102,6 +102,7 @@ readme = """極道梟雄（Syndicate 1993）繁體中文版，Rust remake，Wind
 
 設定與存檔
   user.conf 與存檔都在本資料夾。display_profile 可設 classic、hd-crisp、hd-smooth。
+  language 可設 0（跟隨系統）、4 英文、5 繁體中文、6 日文、7 簡體中文。
 
 授權
   程式以 GPL-3.0-or-later 發布，移植自 FreeSynd。原版遊戲資料的著作權屬原權利人。

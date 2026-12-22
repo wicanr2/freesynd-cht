@@ -106,7 +106,8 @@ fn main() {
         // 與 Android 版相同，進入任務檢討與世界地圖時寫 auto.fsg
         app.game.set_auto_save(true);
         let source = Box::new(|a: &_, ctx: &SnapshotCtx| fs_game::touch::touch_snapshot_for(a, ctx.canvas, ctx.native));
-        fs_platform::run_touch_sim(app, cfg, source)
+        let lang = app.context.curr_language();
+        fs_platform::run_touch_sim(app, cfg, source, lang)
     } else {
         fs_platform::run(app, cfg)
     };

@@ -19,7 +19,7 @@ use fs_engine::io::keys::KeyCode;
 use fs_engine::menus::menu::{MENU_ID_LOGOUT, Menu, MenuBase};
 use fs_engine::menus::widget::{ActionBase, ActionWidget, LIST_BOX_LINE_PITCH};
 use fs_touch::{
-    BattleSnapshot, HotKey, Rect, ScreenId, TextCapture, TouchSnapshot, TouchZone, ZoneFlags, ZoneKind, overlay_text,
+    BattleSnapshot, HotKey, Rect, ScreenId, TextCapture, TouchSnapshot, TouchZone, ZoneFlags, ZoneKind, text,
 };
 
 use crate::app::GameState;
@@ -214,17 +214,17 @@ pub(crate) enum ExtraLabel {
     ApplyAll,
 }
 
-/// 快捷鈕標籤依遊戲語言選擇（[`overlay_text`]）。翻譯層用 16px CJK 字型畫，中文字要在 `rust/assets/fonts` 的
-/// atlas 裡，見下方測試 `every_overlay_label_has_glyphs`。
+/// 快捷鈕標籤依遊戲語言選擇（[`fs_touch::text`]）。翻譯層用該語言的 CJK 字型畫，字要在 `rust/assets/fonts` 的
+/// atlas 裡，見下方測試 `every_language_has_glyphs_for_its_text`。
 pub(crate) fn extra_label(lang: Lang, label: ExtraLabel) -> String {
-    let (zh, en) = match label {
-        ExtraLabel::PrevRegion => ("上一個領地", "PREV REGION"),
-        ExtraLabel::NextRegion => ("下一個領地", "NEXT REGION"),
-        ExtraLabel::PrevPage => ("上一頁", "PREV PAGE"),
-        ExtraLabel::NextPage => ("下一頁", "NEXT PAGE"),
-        ExtraLabel::ApplyAll => ("全員套用", "APPLY TO ALL"),
+    let t = match label {
+        ExtraLabel::PrevRegion => text::PREV_REGION,
+        ExtraLabel::NextRegion => text::NEXT_REGION,
+        ExtraLabel::PrevPage => text::PREV_PAGE,
+        ExtraLabel::NextPage => text::NEXT_PAGE,
+        ExtraLabel::ApplyAll => text::APPLY_ALL,
     };
-    overlay_text(lang, zh, en).to_owned()
+    t.get(lang).to_owned()
 }
 
 #[cfg(test)]
@@ -233,6 +233,7 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use fs_engine::gfx::font_manager::CjkPack;
+    use fs_touch::text;
     use fs_utils::testdata::freesynd_data_dir;
 
     /// 原始碼裡非測試段的字串常值（`#[cfg(test)]` 之後不看；註解、記錄、斷言與錯誤訊息不畫在畫面上，略過）。
@@ -286,44 +287,76 @@ mod tests {
         out
     }
 
-    /// 觸控覆蓋層畫的字（fs-touch 的非測試原始碼與本檔）都要在 16px 與 12px 兩個 CJK atlas 裡，
-    /// 否則畫面上是空白。缺字時用 `rust/tools/fonts/add-glyphs.sh` 附加。
+    /// 觸控覆蓋層畫的字串（fs-touch 的非測試原始碼、本檔、平台層的覆蓋層）裡，非 ASCII 字只能出現在
+    /// `fs_touch::text`：各語言的文字都經由那裡，字型覆蓋率由 [`every_language_has_glyphs_for_its_text`] 逐語言檢查。
+    /// 其他地方只允許與語言無關的符號（`text::SYMBOLS`）。
     #[test]
-    fn every_overlay_label_has_glyphs() {
+    fn overlay_literals_come_from_the_text_module() {
         let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let touch_src = manifest.join("../fs-touch/src");
         let mut files: Vec<PathBuf> = std::fs::read_dir(&touch_src)
             .unwrap()
             .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "rs"))
+            .filter(|p| p.extension().is_some_and(|e| e == "rs") && !p.ends_with("text.rs"))
             .collect();
         files.sort();
         files.push(manifest.join("src/touch.rs"));
         // 平台層的覆蓋層也畫標籤（輸入對話框標題等）
         files.push(manifest.join("../fs-platform/src/touch.rs"));
         files.push(manifest.join("../fs-platform/src/touch_overlay.rs"));
-        let mut needed = BTreeSet::new();
+        let mut found = BTreeSet::new();
         for f in &files {
             for s in drawn_literals(f) {
-                needed.extend(s.chars().filter(|c| !c.is_ascii()));
+                found.extend(s.chars().filter(|c| !c.is_ascii()));
             }
         }
-        assert!(needed.contains(&'☰') && needed.contains(&'領'), "掃描範圍不對：{needed:?}");
-        for name in ["chinese-16.fnt", "chinese-12.fnt"] {
-            let data = std::fs::read(freesynd_data_dir().join("fonts").join(name)).unwrap();
-            let pack = CjkPack::parse(&data).expect(name);
-            let have: BTreeSet<u32> = pack.codepoints.iter().copied().collect();
-            let missing: String = needed.iter().filter(|c| !have.contains(&(**c as u32))).collect();
-            assert!(missing.is_empty(), "{name} 缺字：{missing}");
+        // 掃描本身有效：text.rs 有中文常值
+        let in_text: BTreeSet<char> = drawn_literals(&touch_src.join("text.rs"))
+            .iter()
+            .flat_map(|s| s.chars())
+            .filter(|c| !c.is_ascii())
+            .collect();
+        assert!(in_text.contains(&'☰') && in_text.contains(&'領') && in_text.contains(&'戻'), "掃描範圍不對");
+        let symbols: BTreeSet<char> = text::SYMBOLS.iter().flat_map(|s| s.chars()).collect();
+        let stray: String = found.difference(&symbols).collect();
+        assert!(stray.is_empty(), "覆蓋層文字要寫在 fs_touch::text：{stray}");
+    }
+
+    /// 中日文各自的字型包（16 與 12 像素）涵蓋該語言會顯示的每個字：語言檔的全部字串、覆蓋層文字、符號標籤、
+    /// ASCII（覆蓋層用字型包的 ASCII 字形畫數字與英文）。西文語言的覆蓋層用繁中字型包的 ASCII 與符號。
+    /// 缺字時日文、簡中重跑 `rust/tools/fonts/build-packs.sh`，繁中以 `rust/tools/fonts/add-glyphs.sh` 附加。
+    #[test]
+    fn every_language_has_glyphs_for_its_text() {
+        use fs_engine::common::Lang;
+        use fs_utils::io::config_file::ConfigFile;
+        let data = freesynd_data_dir();
+        for lang in Lang::ALL {
+            let mut needed: BTreeSet<char> = (0x20u8..0x7f).map(char::from).collect();
+            needed.extend(text::SYMBOLS.iter().flat_map(|s| s.chars()));
+            needed.extend(text::ALL.iter().flat_map(|t| t.get(lang).chars()));
+            if lang.is_cjk() {
+                let lng = ConfigFile::from_file(data.join(lang.lang_file())).unwrap();
+                needed.extend(lng.iter().flat_map(|(_, v)| v.chars()).filter(|c| !c.is_control()));
+            }
+            let (f16, f12) = lang.cjk_font_files();
+            for name in [f16, f12] {
+                let bytes = std::fs::read(data.join(name)).unwrap_or_else(|e| panic!("{name}：{e}"));
+                let pack = CjkPack::parse(&bytes).expect(name);
+                let have: BTreeSet<u32> = pack.codepoints.iter().copied().collect();
+                let missing: String = needed.iter().filter(|c| !have.contains(&(**c as u32))).collect();
+                assert!(missing.is_empty(), "{lang:?} 的 {name} 缺字：{missing}");
+            }
         }
     }
 
-    /// 遊戲層的快捷鈕標籤依遊戲語言：繁體中文版用中文，其餘語言用英文。
+    /// 遊戲層的快捷鈕標籤依遊戲語言：繁中、簡中、日文各用自己的寫法，其餘語言用英文。
     #[test]
     fn extra_labels_follow_game_language() {
         use super::{ExtraLabel, extra_label};
         use fs_engine::common::Lang;
         assert_eq!(extra_label(Lang::ChineseTc, ExtraLabel::PrevRegion), "上一個領地");
+        assert_eq!(extra_label(Lang::ChineseSc, ExtraLabel::PrevRegion), "上一个领地");
+        assert_eq!(extra_label(Lang::Japanese, ExtraLabel::NextPage), "次のページ");
         assert_eq!(extra_label(Lang::English, ExtraLabel::PrevRegion), "PREV REGION");
         assert_eq!(extra_label(Lang::English, ExtraLabel::NextPage), "NEXT PAGE");
         assert_eq!(extra_label(Lang::French, ExtraLabel::ApplyAll), "APPLY TO ALL");

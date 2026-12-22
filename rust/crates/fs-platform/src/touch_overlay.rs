@@ -12,18 +12,20 @@
 //! | 放大面板 | 半透明底，項目有畫布來源時放大顯示畫布影像（設計文件 6.2 節），否則畫成按鈕 |
 //! | 系統選單 | 全畫面壓暗，置中的選單框，確認頁有標題 |
 //!
-//! 標籤用遊戲的 CJK 點陣字型（`fonts/chinese-16.fnt`、`chinese-12.fnt`，含 ASCII）。覆蓋層標籤用到、遊戲文字沒有的
-//! ☰ ✎ 音 樂 棄 閉 已補進字型檔（`rust/tools/fonts/extra-glyphs.txt`），由 fs-game 的
-//! `every_overlay_label_has_glyphs` 測試把關。字高約 16 dp：字形以整數倍放大，倍率取 dp 比例四捨五入，
+//! 標籤用遊戲語言的 CJK 點陣字型（`Lang::cjk_font_files`：繁中 `fonts/chinese-16.fnt`、`chinese-12.fnt`，日文、簡中
+//! 各有一組，都含 ASCII；西文語言用繁中那組）。覆蓋層文字與符號 ☰ ✎ 都收在各語言的字型檔裡，由 fs-game 的
+//! `every_language_has_glyphs_for_its_text` 測試把關；標籤放得進元件由本模組的 `overlay_labels_fit_their_boxes`
+//! 測試把關。字高約 16 dp：字形以整數倍放大，倍率取 dp 比例四捨五入，
 //! 放不下就降倍率，最後改用 12 像素字型。字型檔沒有的字畫空心方框。ASCII 字形在格子裡不靠左，排列時去掉左右空白，
-//! 字間留 2 像素（12 像素字型 1 像素），英文標籤（非中文版）才不會字距過寬。
+//! 字間留 2 像素（12 像素字型 1 像素），英文標籤（西文語言版）才不會字距過寬。
 
 use std::collections::{HashMap, HashSet};
 
 use fs_engine::gfx::canvas::Canvas;
 use fs_engine::gfx::font_manager::CjkPack;
 use fs_touch::{
-    MarkerColor, OverlayFrame, OverlayMode, PxRect, Rect as CanvasRect, Shape, Viewport, Widget, WidgetKind,
+    MarkerColor, OverlayFrame, OverlayMode, PxRect, Rect as CanvasRect, Shape, SystemMenuView, Viewport, Widget,
+    WidgetKind,
 };
 
 use crate::viewport::Rect;
@@ -247,13 +249,13 @@ impl OverlayFont {
         (self.packs.len() - 1, 1)
     }
 
-    /// 畫一行字，置中於 `r`。
+    /// 畫一行字（或在空白處折成兩行，見 [`Self::layout`]），置中於 `r` 扣掉留白（[`label_area`]）的範圍。
     fn draw_centered(&self, img: &mut OverlayImage, text: &str, r: &PxRect, max_scale: i32, c: Rgba) {
         if text.is_empty() {
             return;
         }
-        let pad = (r.h * 0.1).max(2.0);
-        let (lines, pi, s) = self.layout(text, r.w - 2.0 * pad, r.h - 2.0 * pad, max_scale);
+        let (max_w, max_h) = label_area(r);
+        let (lines, pi, s) = self.layout(text, max_w, max_h, max_scale);
         let p = &self.packs[pi];
         let lh = p.size * s;
         let mut y = (r.center().1 - (lh * lines.len() as i32) as f64 / 2.0).round() as i32;
@@ -293,6 +295,15 @@ impl OverlayFont {
         (vec![text], pi, s)
     }
 
+    /// [`Self::draw_centered`] 在 `r` 排出的字不超出扣掉留白的範圍。
+    #[cfg(test)]
+    fn fits(&self, text: &str, r: &PxRect, max_scale: i32) -> bool {
+        let (max_w, max_h) = label_area(r);
+        let (lines, pi, s) = self.layout(text, max_w, max_h, max_scale);
+        let p = &self.packs[pi];
+        lines.iter().all(|l| (p.measure(l, s) as f64) <= max_w) && ((p.size * s) as f64) * lines.len() as f64 <= max_h
+    }
+
     fn draw(&self, img: &mut OverlayImage, text: &str, x: i32, y: i32, pi: usize, s: i32, c: Rgba) {
         let p = &self.packs[pi];
         let mut pen = x;
@@ -318,6 +329,23 @@ impl OverlayFont {
             pen += p.advance_of(ch) * s;
         }
     }
+}
+
+/// 標籤字形的最大放大倍率：dp 比例四捨五入，至少 1。
+fn label_max_scale(vp: &Viewport) -> i32 {
+    (vp.dp_scale.round() as i32).max(1)
+}
+
+/// 標籤在矩形 `r` 裡可用的寬與高：四周各留 `r.h` 的一成，至少 2 像素。
+fn label_area(r: &PxRect) -> (f64, f64) {
+    let pad = (r.h * 0.1).max(2.0);
+    (r.w - 2.0 * pad, r.h - 2.0 * pad)
+}
+
+/// 系統選單確認頁的標題區：選單框上緣到第一個項目，至少 24 dp 高。
+fn title_rect(sm: &SystemMenuView, vp: &Viewport) -> PxRect {
+    let top = sm.items.iter().map(|i| i.rect.y).fold(sm.rect.bottom(), f64::min);
+    PxRect::new(sm.rect.x, sm.rect.y, sm.rect.w, (top - sm.rect.y).max(vp.dp_to_px(24.0)))
 }
 
 /// 字集缺字的替代標記，畫在 `size × size` 的格子裡。
@@ -368,7 +396,7 @@ pub fn paint(img: &mut OverlayImage, f: &OverlayFrame, vp: &Viewport, canvas: &C
         return;
     }
     let d = |dp: f64| vp.dp_to_px(dp);
-    let max_scale = (vp.dp_scale.round() as i32).max(1);
+    let max_scale = label_max_scale(vp);
 
     for m in &f.markers {
         let c = match m.color {
@@ -434,9 +462,7 @@ pub fn paint(img: &mut OverlayImage, f: &OverlayFrame, vp: &Viewport, canvas: &C
         img.fill_rect(&sm.rect, [24, 24, 30, 245]);
         img.stroke_rect(&sm.rect, d(2.0), BORDER);
         if let (Some(t), Some(font)) = (&sm.title, font) {
-            let top = sm.items.iter().map(|i| i.rect.y).fold(sm.rect.bottom(), f64::min);
-            let r = PxRect::new(sm.rect.x, sm.rect.y, sm.rect.w, (top - sm.rect.y).max(d(24.0)));
-            font.draw_centered(img, t, &r, max_scale, WHITE);
+            font.draw_centered(img, t, &title_rect(sm, vp), max_scale, WHITE);
         }
         for it in &sm.items {
             img.fill_rect(&it.rect, FACE);
@@ -619,5 +645,281 @@ mod tests {
         assert_eq!(at(1200, 540), [10, 20, 30, 255]);
         assert_eq!(at(10, 1000), [0, 0, 0, 255]);
         assert_ne!(at(cx as usize, cy as usize), [0, 0, 0, 255]);
+    }
+
+    /// 標籤放不放得進元件的檢查對象：2400 × 1080、2.625 dp/px、左側安全區 96 像素的手機。
+    mod fit {
+        use std::collections::BTreeSet;
+        use std::path::Path;
+
+        use fs_engine::common::{DisplayProfile, Lang};
+        use fs_engine::io::keys::KeyCode;
+        use fs_touch::{
+            BattleSnapshot, HotKey, Insets, OverlayFrame, PanelItemKind, PanelKind, PxRect, Rect, ScreenId, SysAction,
+            TouchEvent, TouchPhase, TouchSettings, TouchSnapshot, TouchTranslator, TouchZone, Viewport, WidgetKind,
+            ZoneFlags, ZoneKind, text,
+        };
+        use fs_utils::io::config_file::ConfigFile;
+
+        use super::super::{OverlayFont, label_max_scale, title_rect};
+        use crate::touch::touch_layout;
+
+        const WINDOW: (u32, u32) = (2400, 1080);
+        const DP: f32 = 2.625;
+        const INSETS: Insets = Insets { left: 96, top: 0, right: 0, bottom: 0 };
+        /// 選單按鈕的語言檔鍵：fs-game 各選單 `add_option`、`add_option_ex`、`add_toggle_action` 的標籤。
+        /// 按鈕有熱鍵時，翻譯層把按鈕文字做成停靠欄的快捷鈕。
+        const BUTTON_KEYS: &[&str] = &[
+            "BRIEF_ENH",
+            "BRIEF_INFO",
+            "BRIEF_MAP",
+            "CONF_AI_NORMAL",
+            "CONF_AI_SMART",
+            "CONF_COL_LOGO_BUT",
+            "CONF_COM_NAME_BUT",
+            "CONF_OK_BUT",
+            "CONF_YOUR_NAME_BUT",
+            "LS_LOAD_BUT",
+            "LS_SAVE_BUT",
+            "MAIN_BEGIN",
+            "MAIN_CONF",
+            "MAIN_LOAD_SAVE",
+            "MAIN_QUIT",
+            "MAIN_RESET",
+            "MAP_BRIEF_BUT",
+            "MENU_ACC_BUT",
+            "MENU_CANCEL_BUT",
+            "MENU_EQUIP_BUT",
+            "MENU_MAIN_BUT",
+            "MENU_MODS_BUT",
+            "RES_DEC_FUND_BUT",
+            "RES_INC_FUND_BUT",
+            "RES_RES_BUT",
+            "SELECT_BUY_BUT",
+            "SELECT_RELOAD_BUT",
+            "SELECT_RES_BUT",
+            "SELECT_SELL_BUT",
+            "SELECT_TEAM_BUT",
+        ];
+
+        fn assets() -> std::path::PathBuf {
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets")
+        }
+
+        /// 一支手機：翻譯層加上目前的快照與時間。每次點擊之間隔 1 秒，不會被當成連點。
+        struct Phone {
+            t: TouchTranslator,
+            snap: TouchSnapshot,
+            now: u64,
+        }
+
+        impl Phone {
+            fn new(snap: TouchSnapshot) -> Phone {
+                let mut t = TouchTranslator::new(TouchSettings::default());
+                t.set_viewport(WINDOW, INSETS, DP, snap.canvas);
+                let mut p = Phone { t, snap, now: 1000 };
+                p.tick();
+                p
+            }
+            fn tick(&mut self) {
+                self.t.on_tick(self.now, &self.snap, &mut Vec::new());
+            }
+            fn touch(&mut self, phase: TouchPhase, (x, y): (f64, f64)) {
+                self.t.on_touch(TouchEvent { id: 1, phase, x, y }, self.now, &self.snap, &mut Vec::new());
+            }
+            fn tap(&mut self, at: (f64, f64)) {
+                self.touch(TouchPhase::Started, at);
+                self.touch(TouchPhase::Ended, at);
+                self.now += 1000;
+            }
+            fn long_press(&mut self, at: (f64, f64)) {
+                self.touch(TouchPhase::Started, at);
+                self.now += 600;
+                self.tick();
+                self.touch(TouchPhase::Ended, at);
+                self.now += 1000;
+            }
+            fn back(&mut self) {
+                self.t.on_back(self.now, &self.snap, &mut Vec::new());
+            }
+            fn widget(&self, k: WidgetKind) -> (f64, f64) {
+                self.t.overlay().widget(k).unwrap_or_else(|| panic!("沒有元件 {k:?}")).rect.center()
+            }
+            fn panel_item(&self, k: PanelItemKind) -> (f64, f64) {
+                let p = self.t.overlay().panel.as_ref().expect("面板");
+                p.items.iter().find(|i| i.kind == k).unwrap_or_else(|| panic!("沒有面板項目 {k:?}")).rect.center()
+            }
+            fn sys_item(&self, a: SysAction) -> (f64, f64) {
+                let m = self.t.overlay().system_menu.as_ref().expect("系統選單");
+                m.items.iter().find(|i| i.action == a).unwrap_or_else(|| panic!("沒有 {a:?}")).rect.center()
+            }
+        }
+
+        /// 檢查一幀裡的每個標籤，檢查過的記進 `seen`。
+        struct Checker {
+            lang: Lang,
+            font: OverlayFont,
+            seen: BTreeSet<String>,
+        }
+
+        impl Checker {
+            fn label(&mut self, state: &str, label: &str, r: &PxRect, vp: &Viewport) {
+                if label.is_empty() {
+                    return;
+                }
+                assert!(
+                    self.font.fits(label, r, label_max_scale(vp)),
+                    "{:?} {state}：「{label}」放不進 {:.0} × {:.0} 像素",
+                    self.lang,
+                    r.w,
+                    r.h
+                );
+                self.seen.insert(label.to_owned());
+            }
+            fn frame(&mut self, state: &str, f: &OverlayFrame, vp: &Viewport) {
+                for w in &f.widgets {
+                    self.label(state, &w.label, &w.rect, vp);
+                }
+                if let Some(p) = &f.panel {
+                    // 有畫布來源的項目畫影像；沒有來源時畫標籤（武器動作表的「全隊使用」），一律檢查
+                    for it in &p.items {
+                        self.label(state, &it.label, &it.rect, vp);
+                    }
+                }
+                if let Some(m) = &f.system_menu {
+                    for it in &m.items {
+                        self.label(state, &it.label, &it.rect, vp);
+                    }
+                    if let Some(t) = &m.title {
+                        self.label(state, t, &title_rect(m, vp), vp);
+                    }
+                }
+            }
+            fn phone(&mut self, state: &str, p: &Phone) {
+                self.frame(state, p.t.overlay(), p.t.viewport());
+            }
+        }
+
+        /// 戰場快照：左側面板 128 像素寬（幹員格、IPA 條、全選、武器格、小地圖），其餘是地圖。
+        fn battle(lang: Lang, canvas: (u16, u16)) -> TouchSnapshot {
+            let mut s = TouchSnapshot::new(ScreenId::Gameplay, canvas);
+            s.lang = lang;
+            let mut id = 100;
+            let mut add = |rect, kind| {
+                s.zones.push(TouchZone { id, rect, kind, flags: ZoneFlags::NONE, label: None });
+                id += 1;
+            };
+            for n in 0..4u8 {
+                add(Rect::new((n as i32 & 1) * 64, (n as i32 >> 1) * 100, 64, 46), ZoneKind::AgentSlot(n));
+            }
+            add(Rect::new(0, 90, 128, 10), ZoneKind::SelectAll);
+            for i in 0..8u8 {
+                add(Rect::new(32 * (i as i32 % 4), 207 + 32 * (i as i32 / 4), 32, 32), ZoneKind::WeaponCell(i));
+            }
+            add(Rect::new(0, 271, 128, 129), ZoneKind::Minimap);
+            add(Rect::new(128, 0, canvas.0 as i32 - 128, canvas.1 as i32), ZoneKind::MapView);
+            s.battle = Some(BattleSnapshot { selected: 1, alive: 0x0F, ..Default::default() });
+            s
+        }
+
+        /// 覆蓋層文字（`fs_touch::text`）與選單按鈕做成的快捷鈕，在繁中、簡中、日文、英文都放得進元件：
+        /// 照 `draw_centered` 的排法（降倍率、改 12 像素字型、在空白處折行），字不超出扣掉留白的範圍。
+        ///
+        /// 走過的狀態：選單停靠欄（返回、快捷鈕）、主選單的離開與接續確認、戰場元件（畫布照 `touch_layout`，
+        /// 擴張視野與 640 寬兩種）、IPA 面板、武器面板與動作表、系統選單與兩個確認頁、任務結束的繼續鈕。
+        /// 開火鈕鎖定時同一個元件改顯示「鎖定」，直接以開火鈕的矩形檢查。
+        #[test]
+        fn overlay_labels_fit_their_boxes() {
+            let menu_canvas = {
+                let l = touch_layout(WINDOW, INSETS, DP, DisplayProfile::HdCrisp, false, 0);
+                (l.game_w as u16, l.game_h as u16)
+            };
+            for lang in [Lang::ChineseTc, Lang::ChineseSc, Lang::Japanese, Lang::English] {
+                let (f16, f12) = lang.cjk_font_files();
+                let read = |f: &str| std::fs::read(assets().join(f)).unwrap_or_else(|e| panic!("{f}：{e}"));
+                let font = OverlayFont::from_bytes(Some(&read(f16)), Some(&read(f12))).expect("字型包");
+                let mut c = Checker { lang, font, seen: BTreeSet::new() };
+
+                // 選單：每個按鈕文字與遊戲層的快捷鈕各做成一個快捷鈕
+                let lng = ConfigFile::from_file(assets().join(lang.lang_file())).expect("語言檔");
+                let mut shortcuts: Vec<String> = BUTTON_KEYS
+                    .iter()
+                    .map(|k| lng.read::<String>(k).unwrap_or_else(|_| panic!("{lang:?} 沒有 {k}")).replacen('&', "", 1))
+                    .collect();
+                shortcuts.extend(
+                    [text::PREV_REGION, text::NEXT_REGION, text::PREV_PAGE, text::NEXT_PAGE, text::APPLY_ALL]
+                        .iter()
+                        .map(|t| t.get(lang).to_owned()),
+                );
+                for label in &shortcuts {
+                    let mut s = TouchSnapshot::new(ScreenId::Map, menu_canvas);
+                    s.lang = lang;
+                    s.hotkeys.push(HotKey {
+                        key: KeyCode::F1,
+                        zone: None,
+                        label: label.clone(),
+                        flags: ZoneFlags::NONE,
+                    });
+                    let p = Phone::new(s);
+                    let w = p.t.overlay().widget(WidgetKind::Shortcut(0)).expect("快捷鈕");
+                    assert_eq!(&w.label, label);
+                    c.phone("選單快捷鈕", &p);
+                }
+
+                // 主選單：返回鍵問離開；有較新的自動存檔時問接續
+                let mut main = TouchSnapshot::new(ScreenId::Main, menu_canvas);
+                main.lang = lang;
+                let mut p = Phone::new(main.clone());
+                p.back();
+                c.phone("離開確認", &p);
+                main.resume_offer = true;
+                c.phone("接續確認", &Phone::new(main));
+
+                // 戰場
+                for native in [true, false] {
+                    let l = touch_layout(WINDOW, INSETS, DP, DisplayProfile::HdCrisp, native, 0);
+                    let mut p = Phone::new(battle(lang, (l.game_w as u16, l.game_h as u16)));
+                    let state = if native { "戰場（擴張視野）" } else { "戰場（640 寬）" };
+                    c.phone(state, &p);
+                    let fire = p.t.overlay().widget(WidgetKind::Fire).expect("開火鈕").rect;
+                    c.label(state, text::LOCK.get(lang), &fire, p.t.viewport());
+
+                    p.tap(p.widget(WidgetKind::Ipa));
+                    c.phone("IPA 面板", &p);
+                    p.tap(p.panel_item(PanelItemKind::Close));
+
+                    p.tap(p.widget(WidgetKind::Weapons));
+                    c.phone("武器面板", &p);
+                    p.long_press(p.panel_item(PanelItemKind::WeaponCell(2)));
+                    let kind = p.t.overlay().panel.as_ref().map(|v| v.kind);
+                    assert_eq!(kind, Some(PanelKind::WeaponActions(2)), "{state} 長按武器格：{:?}", p.t.overlay().mode);
+                    c.phone("武器動作表", &p);
+                    p.tap(p.panel_item(PanelItemKind::Close));
+
+                    for (action, state) in [(SysAction::Abort, "放棄任務確認"), (SysAction::SelfDestruct, "自毀確認")]
+                    {
+                        p.tap(p.widget(WidgetKind::System));
+                        c.phone("系統選單", &p);
+                        p.tap(p.sys_item(action));
+                        c.phone(state, &p);
+                        p.tap(p.sys_item(SysAction::Cancel));
+                        p.tap(p.sys_item(SysAction::Resume));
+                    }
+
+                    p.snap.battle.as_mut().unwrap().ended = true;
+                    p.tick();
+                    assert!(p.t.overlay().widget(WidgetKind::Continue).is_some(), "繼續鈕");
+                    c.phone("任務結束", &p);
+                }
+
+                // 每則覆蓋層文字都檢查過。存檔名稱與名稱是平台輸入對話框的標題，不畫在覆蓋層上。
+                for t in text::ALL.iter().filter(|t| **t != text::SAVE_NAME && **t != text::NAME) {
+                    assert!(c.seen.contains(t.get(lang)), "{lang:?} 沒走到「{}」", t.get(lang));
+                }
+                for s in &shortcuts {
+                    assert!(c.seen.contains(s), "{lang:?} 沒走到「{s}」");
+                }
+            }
+        }
     }
 }

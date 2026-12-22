@@ -20,8 +20,8 @@ use fs_utils::log::LastError;
 
 use crate::app_context::AppContext;
 use crate::common::{
-    Color, InitializationFailed, LEGACY_SCREEN_HEIGHT, Lang, PALETTE_MAX_COLOR, Palette, Point2D, SCREEN_WIDTH,
-    menu_color, screen_height,
+    Color, InitializationFailed, LEGACY_SCREEN_HEIGHT, PALETTE_MAX_COLOR, Palette, Point2D, SCREEN_WIDTH, menu_color,
+    screen_height,
 };
 use crate::gfx::canvas::Canvas;
 use crate::gfx::font_manager::{FontManager, FontSize};
@@ -107,8 +107,9 @@ impl MenuResources {
         }
     }
 
-    /// 讀原版資料建立所有資源，對應 `MenuManager::initialize`。中文介面另外載入 CJK 字型包
-    /// （`fonts/chinese-16.fnt`、`fonts/chinese-12.fnt`），載入失敗只記錄，非 ASCII 字顯示成 `?`。
+    /// 讀原版資料建立所有資源，對應 `MenuManager::initialize`。中日文介面另外載入該語言的 CJK 字型包
+    /// （[`Lang::cjk_font_files`](crate::common::Lang::cjk_font_files)，繁中為 `fonts/chinese-16.fnt`、
+    /// `fonts/chinese-12.fnt`），載入失敗只記錄，非 ASCII 字顯示成 `?`。
     pub fn initialize(&mut self, app: &AppContext, load_intro_font: bool) -> Result<(), InitializationFailed> {
         log::info!(target: "MenuManager", "initializing menus...");
         let paths = &app.paths;
@@ -131,11 +132,13 @@ impl MenuResources {
         log::debug!(target: "MenuManager", "Loading fonts ...");
         self.fonts.load_fonts(paths, &self.menu_sprites, &self.menu_palette, load_intro_font)?;
 
-        if app.curr_language() == Lang::ChineseTc {
-            let p16 = paths.get_freesynd_data_full_path("fonts/chinese-16.fnt");
-            let p12 = paths.get_freesynd_data_full_path("fonts/chinese-12.fnt");
+        let lang = app.curr_language();
+        if lang.is_cjk() {
+            let (f16, f12) = lang.cjk_font_files();
+            let p16 = paths.get_freesynd_data_full_path(f16);
+            let p12 = paths.get_freesynd_data_full_path(f12);
             if !self.fonts.load_cjk_font(&p16, &p12, &self.menu_palette) {
-                log::debug!(target: "MenuManager", "CJK font pack not loaded; Chinese text will render as '?'");
+                log::debug!(target: "MenuManager", "CJK font pack not loaded; CJK text will render as '?'");
             }
         }
 

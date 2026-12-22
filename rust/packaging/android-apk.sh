@@ -12,19 +12,21 @@
 # 流程（全部在容器內）：
 #   1. cargo 以 release 編 libfreesynd.so，目標 aarch64-linux-android、x86_64-linux-android，
 #      連結器用 NDK 的 <triple>26-clang（minSdk 26），android-activity 的 C++ 膠合層也用同一組 clang。
-#   2. 在 .rs-cache/android-build/ 產生 jniLibs/<abi>/libfreesynd.so 與 assets/（rust/assets 加上
+#   2. 在建置目錄（預設 .rs-cache/android-build/）產生 jniLibs/<abi>/libfreesynd.so 與 assets/（rust/assets 加上
 #      fsr-assets.list、fsr-assets.stamp），把 Gradle 專案複製到同一處建置，不在原始碼目錄留下 build/。
 #   3. gradle :app:assembleDebug，-PfsJniLibs、-PfsAssets 指向第 2 步的目錄。
 #   4. 靜態檢查，任何一項不過就失敗：apksigner 簽章、aapt2 badging（套件、minSdk、targetSdk、啟動 Activity）、
-#      Java 字串的英文、zh、b+zh+Hant 三組語系、兩個 ABI 的 .so 都在、APK 內沒有原版資料檔名、
-#      .so 的 NEEDED 只有系統程式庫、LOAD 區段 16 KB 對齊、
+#      Java 字串的英文、b+zh+Hans、b+zh+Hant、ja 四組語系（各語系的鍵與英文相同）、兩個 ABI 的 .so 都在、
+#      APK 內沒有原版資料檔名、.so 的 NEEDED 只有系統程式庫、LOAD 區段 16 KB 對齊、
 #      zipalign 16 KB 頁面對齊、JNI 進入點有匯出。
 #
-# 輸出：<freesynd-cht 上一層>/.rs-cache/dist/<名稱>-android.apk，檢查紀錄在同目錄 <名稱>-android-checks.txt。
+# 輸出：$FSR_DIST_DIR/<名稱>-android.apk，檢查紀錄在同目錄 <名稱>-android-checks.txt。
 #
 # 環境變數：
 #   FSR_CACHE           快取根目錄，預設 <freesynd-cht 上一層>/.rs-cache
 #   FSR_ANDROID_TARGET  cargo target 目錄，預設 $FSR_CACHE/target-android
+#   FSR_ANDROID_WORK    建置目錄（jniLibs、assets、Gradle 專案的副本），預設 $FSR_CACHE/android-build
+#   FSR_DIST_DIR        輸出目錄，預設 $FSR_CACHE/dist（正式交付目錄；試建置時指到別處，不覆蓋交付檔）
 #   FSR_CPUS / FSR_MEM / FSR_TIMEOUT  資源與時間上限，預設 4 / 12g / 3600 秒
 set -euo pipefail
 
@@ -45,10 +47,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 TARGET_DIR=${FSR_ANDROID_TARGET:-$CACHE/target-android}
-mkdir -p "$CACHE/cargo" "$CACHE/home" "$CACHE/gradle" "$CACHE/android-user" "$CACHE/android-build" "$CACHE/dist" \
-    "$TARGET_DIR"
-for d in "$ROOT" "$CACHE/cargo" "$CACHE/home" "$CACHE/gradle" "$CACHE/android-user" "$CACHE/android-build" \
-    "$CACHE/dist" "$TARGET_DIR"; do
+WORK_DIR=${FSR_ANDROID_WORK:-$CACHE/android-build}
+DIST_DIR=${FSR_DIST_DIR:-$CACHE/dist}
+mkdir -p "$CACHE/cargo" "$CACHE/home" "$CACHE/gradle" "$CACHE/android-user" "$WORK_DIR" "$DIST_DIR" "$TARGET_DIR"
+for d in "$ROOT" "$CACHE/cargo" "$CACHE/home" "$CACHE/gradle" "$CACHE/android-user" "$WORK_DIR" "$DIST_DIR" \
+    "$TARGET_DIR"; do
     test -d "$d" || { echo "掛載來源不是目錄：$d" >&2; exit 2; }
 done
 
@@ -70,8 +73,8 @@ exec timeout -s KILL "${FSR_TIMEOUT:-3600}" docker run --rm \
     -v "$CACHE/home":/cache/home \
     -v "$CACHE/gradle":/cache/gradle \
     -v "$CACHE/android-user":/cache/android-user \
-    -v "$CACHE/android-build":/work \
-    -v "$CACHE/dist":/out \
+    -v "$WORK_DIR":/work \
+    -v "$DIST_DIR":/out \
     -w /src/rust \
     freesynd-rs-android:latest bash -euo pipefail -c '
 OFFLINE=(); GOFF=()
@@ -100,10 +103,18 @@ cp -r /src/rust/assets /work/assets
 (cd /work/assets && xargs -d "\n" sha256sum < fsr-assets.list | sha256sum | cut -c1-16 > fsr-assets.stamp)
 echo "APK 資料 $(wc -l < /work/assets/fsr-assets.list) 個檔，戳記 $(cat /work/assets/fsr-assets.stamp)"
 cp -r /src/rust/apps/freesynd-android/android /work/project
-# 中文字串放兩處（values-zh 給簡體與未標文字的 zh，values-b+zh+Hant 給繁體），內容必須相同，見該檔開頭
+# Java 字串的語系資料夾只有這三組，鍵都與 values/ 相同（app_name 不翻譯，只在 values/）。
+# 中文一律標文字（b+zh+Hans、b+zh+Hant），理由見 values-b+zh+Hans/strings.xml 開頭
 RES=/work/project/app/src/main/res
-cmp "$RES/values-zh/strings.xml" "$RES/values-b+zh+Hant/strings.xml" \
-    || { echo "失敗：values-zh 與 values-b+zh+Hant 的 strings.xml 不同" >&2; exit 1; }
+LOCALES="values-b+zh+Hans values-b+zh+Hant values-ja"
+FOUND=$(ls -d "$RES"/values-* | sed "s|.*/||" | LC_ALL=C sort | tr "\n" " ")
+[ "$FOUND" = "$LOCALES " ] || { echo "失敗：res/ 的語系資料夾是 $FOUND，應為 $LOCALES" >&2; exit 1; }
+keys() { grep -o "<string name=\"[a-z_]*\"" "$1" | grep -v "\"app_name\"" | LC_ALL=C sort; }
+keys "$RES/values/strings.xml" > /work/strings-keys.txt
+for v in $LOCALES; do
+    keys "$RES/$v/strings.xml" | cmp -s - /work/strings-keys.txt \
+        || { echo "失敗：$v/strings.xml 的鍵與 values/ 不同" >&2; exit 1; }
+done
 
 echo "== 3. gradle :app:assembleDebug（${NET}）"
 cd /work/project
@@ -132,10 +143,12 @@ grep -q "^launchable-activity: name=.io.github.wicanr2.freesyndcht.ImportActivit
 ok "aapt2 badging"
 
 aapt2 dump resources "$APK" > /work/resources.txt
-for cfg in "()" "(zh)" "(b+zh+Hant)"; do
-    grep -A4 " string/import_title$" /work/resources.txt | grep -qF "      $cfg " || fail "string/import_title 缺少 $cfg 語系"
+awk "/ string\\/import_title\$/{f=1; next} / resource |^ *type /{f=0} f" /work/resources.txt > /work/import_title.txt
+for cfg in "()" "(b+zh+Hans)" "(b+zh+Hant)" "(ja)"; do
+    grep -qF "      $cfg " /work/import_title.txt || fail "string/import_title 缺少 $cfg 語系"
 done
-ok "Java 字串有預設（英文）、zh、b+zh+Hant 三組"
+[ "$(wc -l < /work/import_title.txt)" -eq 4 ] || fail "string/import_title 不是四組語系：$(cat /work/import_title.txt)"
+ok "Java 字串有預設（英文）、b+zh+Hans、b+zh+Hant、ja 四組，三個語系的鍵與英文相同"
 
 unzip -Z1 "$APK" > /work/entries.txt
 for so in lib/arm64-v8a/libfreesynd.so lib/x86_64/libfreesynd.so; do

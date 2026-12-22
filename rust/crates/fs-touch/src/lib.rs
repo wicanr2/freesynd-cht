@@ -40,6 +40,7 @@
 //! | [`snapshot`] | 9.1 節快照型別 |
 //! | [`geometry`] | 9.2 節座標換算、4.1 節畫布擺放、4.4 節邊緣保護 |
 //! | [`overlay`] | 給繪製用的 `OverlayFrame`、平台請求 |
+//! | [`text`] | 覆蓋層自己的文字（繁中、簡中、日文、英文） |
 //! | `layout` | 4.3 節元件擺放、放大面板、系統選單 |
 //! | `translator` | 路由、元件、系統選單、文字輸入、返回、強制歸零 |
 //! | `menu` | 9.5 節選單手勢 |
@@ -50,6 +51,7 @@ pub mod geometry;
 pub mod input;
 pub mod overlay;
 pub mod snapshot;
+pub mod text;
 
 mod battle;
 mod layout;
@@ -64,10 +66,11 @@ pub use input::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, EngineEventConverter, EngineInp
 pub use overlay::{
     FireState, HapticKind, Magnifier, Marker, MarkerColor, OverlayFrame, OverlayMode, PanelItem, PanelItemKind,
     PanelKind, PanelView, PlatformRequest, Shape, Shortcut, ShortcutAction, SysAction, SysItem, SysPage,
-    SystemMenuView, Widget, WidgetKind, overlay_text,
+    SystemMenuView, Widget, WidgetKind,
 };
 pub use snapshot::{
     BattleSnapshot, HotKey, Rect, ScreenId, Target, TargetKind, TextCapture, TouchSnapshot, TouchZone, ZoneFlags,
     ZoneKind,
 };
+pub use text::OverlayText;
 pub use translator::{TouchEvent, TouchPhase, TouchSettings, TouchTranslator};

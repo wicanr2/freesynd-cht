@@ -1,4 +1,5 @@
-# Rust 版觸控覆蓋層用到、但 tools/charset.txt 沒有的字。格式：碼位 字型代號
+# 繁中字型包（chinese-16.fnt、chinese-12.fnt）要附加的字：Rust 版觸控覆蓋層用到、但 tools/charset.txt 沒有的字。
+# 日文與簡中字型包由 build-packs.sh 整包產生，不用這個檔。格式：碼位 字型代號
 # 字型代號：noto = Noto Sans CJK TC（NotoSansCJK-Regular.ttc face 3，與既有字模同源）；
 #           dejavu = DejaVu Sans Book（Noto Sans CJK TC 沒有這兩個符號）
 0x97F3 noto    音

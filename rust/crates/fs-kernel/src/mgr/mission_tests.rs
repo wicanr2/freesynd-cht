@@ -466,6 +466,47 @@ fn surfaces_match_cpp_oracle() {
     compare_with_oracle("kernel-surfaces.json", &actual, &[]);
 }
 
+/// 日文與簡體中文的簡報：`lang/japanese/missNN.txt`、`lang/chinese-cn/missNN.txt` 存在時讀它（UTF-8，格式同繁中），
+/// 沒有時顯示原版英文簡報。
+#[test]
+fn japanese_and_simplified_briefings() {
+    use fs_engine::common::Lang;
+    let Some(d) = setup() else {
+        eprintln!("略過：沒有原版資料（FSR_SYND_DATA）");
+        return;
+    };
+    let mut mm = MissionManager::new();
+    let en = mm.load_briefing(1, &d.tiles, &d.ctx).expect("英文簡報");
+    let synd = fs_utils::testdata::synd_data_dir().expect("原版資料");
+    for (lang, dir, text) in
+        [(Lang::Japanese, "japanese", "日本語の任務説明"), (Lang::ChineseSc, "chinese-cn", "简体任务说明")]
+    {
+        let mut ctx = crate::model::test_support::test_ctx(lang);
+        ctx.paths.set_original_data_folder(&synd.display().to_string());
+        let mb = mm.load_briefing(1, &d.tiles, &ctx).expect("沒有譯文時的簡報");
+        assert_eq!(mb.nb_infos(), en.nb_infos(), "{lang:?}");
+        for lvl in 0..=en.nb_infos() as u8 {
+            assert_eq!(mb.briefing(lvl), en.briefing(lvl), "{lang:?} 第 {lvl} 段應為英文");
+        }
+
+        // 譯者放進的檔案：價格行、`|`、強化價格行、`|`、各段以 `|` 分隔
+        let root = std::env::temp_dir().join(format!("fsr-brief-{dir}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("lang").join(dir)).unwrap();
+        std::fs::write(
+            root.join("lang").join(dir).join("miss01.txt"),
+            format!("# 測試\n\n100\n|\n200\n|\n{text}\n|\n二段目\n"),
+        )
+        .unwrap();
+        ctx.paths.set_freesynd_data_folder(&root.display().to_string());
+        let mb = mm.load_briefing(1, &d.tiles, &ctx).expect("譯文簡報");
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(mb.nb_infos(), 1, "{lang:?}");
+        assert_eq!(mb.briefing(0).trim(), text, "{lang:?}");
+        assert!(mb.briefing(1).ends_with("二段目"), "{lang:?}：{:?}", mb.briefing(1));
+    }
+}
+
 /// 把 Rust 端的對拍值 `actual`（鍵、值）與對拍檔 `name` 逐項比對。`known` 列出允許不同的鍵與原因。
 ///
 /// 兩邊的鍵要相同。已知差異若已一致，印出提示（可從清單移除）但不失敗。

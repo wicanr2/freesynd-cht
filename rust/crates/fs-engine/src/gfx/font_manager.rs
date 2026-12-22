@@ -737,23 +737,32 @@ mod tests {
         freesynd_paths().get_freesynd_data_full_path(&format!("fonts/{name}"))
     }
 
+    /// 繁中、日文、簡中三組字型包。每組檢查一個該語言的字：繁中「中」、日文「メ」、簡中「菜」。
     #[test]
     fn freesynd_font_packs_parse() {
-        for (name, size) in [("chinese-16.fnt", 16), ("chinese-12.fnt", 12)] {
-            let data = std::fs::read(asset(name)).unwrap_or_else(|e| panic!("讀不到 {name}：{e}"));
-            let p = CjkPack::parse(&data).unwrap_or_else(|| panic!("{name} 解析失敗"));
-            assert_eq!(p.glyph_size, size, "{name}");
-            assert!(p.codepoints.len() > 1000, "{name} 字形數 {}", p.codepoints.len());
-            assert!(p.codepoints.windows(2).all(|w| w[0] < w[1]), "{name} 碼位遞增");
-            assert_eq!(p.pixels.len(), p.codepoints.len());
-            // 「中」(U+4E2D) 與 ASCII 'A' 都要有，而且有前景像素
-            for cp in [0x4e2du32, 0x41] {
-                let i = p.codepoints.binary_search(&cp).unwrap_or_else(|_| panic!("{name} 缺 U+{cp:04X}"));
-                assert!(p.pixels[i].contains(&252), "{name} U+{cp:04X} 全空");
+        use crate::common::Lang;
+        for (lang, ch) in [(Lang::ChineseTc, '中'), (Lang::Japanese, 'メ'), (Lang::ChineseSc, '菜')] {
+            let (f16, f12) = lang.cjk_font_files();
+            for (path, size) in [(f16, 16), (f12, 12)] {
+                check_pack(path.trim_start_matches("fonts/"), size, ch as u32);
             }
-            // 檔案大小完全吻合：8 + 4 + 4n + 2sn
-            assert_eq!(data.len(), 12 + 4 * p.codepoints.len() + 2 * size as usize * p.codepoints.len(), "{name}");
         }
+    }
+
+    fn check_pack(name: &str, size: i32, lang_cp: u32) {
+        let data = std::fs::read(asset(name)).unwrap_or_else(|e| panic!("讀不到 {name}：{e}"));
+        let p = CjkPack::parse(&data).unwrap_or_else(|| panic!("{name} 解析失敗"));
+        assert_eq!(p.glyph_size, size, "{name}");
+        assert!(p.codepoints.len() > 500, "{name} 字形數 {}", p.codepoints.len());
+        assert!(p.codepoints.windows(2).all(|w| w[0] < w[1]), "{name} 碼位遞增");
+        assert_eq!(p.pixels.len(), p.codepoints.len());
+        // 該語言的字與 ASCII 'A' 都要有，而且有前景像素
+        for cp in [lang_cp, 0x41] {
+            let i = p.codepoints.binary_search(&cp).unwrap_or_else(|_| panic!("{name} 缺 U+{cp:04X}"));
+            assert!(p.pixels[i].contains(&252), "{name} U+{cp:04X} 全空");
+        }
+        // 檔案大小完全吻合：8 + 4 + 4n + 2sn
+        assert_eq!(data.len(), 12 + 4 * p.codepoints.len() + 2 * size as usize * p.codepoints.len(), "{name}");
     }
 
     #[test]

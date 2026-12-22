@@ -289,7 +289,7 @@ fn android_main(app: AndroidApp) {
         crate::snapshot::menu_snapshot(a, ctx)
     });
     let host = Box::new(AndroidHost { app: app.clone() });
-    let mut touch = TouchSetup::new(source, host, &root);
+    let mut touch = TouchSetup::new(source, host, &root, game_app.context.curr_language());
     if let Ok(text) = std::fs::read_to_string(root.join("touch.toml")) {
         touch.settings = parse_touch_settings(&text);
     }

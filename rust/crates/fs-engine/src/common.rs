@@ -6,7 +6,9 @@
 
 use std::sync::OnceLock;
 
-/// 支援的語言。數值與 C++ `FS_Lang` 相同，存在 `user.conf` 的 `language` 欄。
+/// 支援的語言。0 到 4 的數值與 C++ `FS_Lang` 相同。`Japanese`、`ChineseSc` 是 Rust 自有，C++ 沒有。
+///
+/// `user.conf` 的 `language` 欄另有一套編號，見 [`Lang::from_conf_id`]。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum Lang {
@@ -14,10 +16,19 @@ pub enum Lang {
     French = 1,
     Italian = 2,
     German = 3,
+    /// 繁體中文。
     ChineseTc = 4,
+    /// 日文（Rust 自有）。
+    Japanese = 5,
+    /// 簡體中文（Rust 自有）。
+    ChineseSc = 6,
 }
 
 impl Lang {
+    /// 全部語言，依 [`Lang`] 的數值排列。
+    pub const ALL: [Lang; 7] =
+        [Lang::English, Lang::French, Lang::Italian, Lang::German, Lang::ChineseTc, Lang::Japanese, Lang::ChineseSc];
+
     pub fn from_i32(v: i32) -> Option<Lang> {
         Some(match v {
             0 => Lang::English,
@@ -25,8 +36,85 @@ impl Lang {
             2 => Lang::Italian,
             3 => Lang::German,
             4 => Lang::ChineseTc,
+            5 => Lang::Japanese,
+            6 => Lang::ChineseSc,
             _ => return None,
         })
+    }
+
+    /// `user.conf` 的 `language` 值：1 法文、2 義大利文、3 德文、4 英文、5 繁體中文（以上同 C++），
+    /// 6 日文、7 簡體中文（Rust 自有）。0 與其他值表示跟隨系統語言，回傳 `None`。
+    pub fn from_conf_id(id: i32) -> Option<Lang> {
+        Some(match id {
+            1 => Lang::French,
+            2 => Lang::Italian,
+            3 => Lang::German,
+            4 => Lang::English,
+            5 => Lang::ChineseTc,
+            6 => Lang::Japanese,
+            7 => Lang::ChineseSc,
+            _ => return None,
+        })
+    }
+
+    /// [`from_conf_id`](Self::from_conf_id) 的反向。
+    pub fn conf_id(self) -> i32 {
+        match self {
+            Lang::French => 1,
+            Lang::Italian => 2,
+            Lang::German => 3,
+            Lang::English => 4,
+            Lang::ChineseTc => 5,
+            Lang::Japanese => 6,
+            Lang::ChineseSc => 7,
+        }
+    }
+
+    /// 語言檔，相對於 FreeSynd 自有資料夾。
+    pub fn lang_file(self) -> &'static str {
+        match self {
+            Lang::English => "lang/english.lng",
+            Lang::French => "lang/french.lng",
+            Lang::Italian => "lang/italian.lng",
+            Lang::German => "lang/german.lng",
+            Lang::ChineseTc => "lang/chinese-tw.lng",
+            Lang::Japanese => "lang/japanese.lng",
+            Lang::ChineseSc => "lang/chinese-cn.lng",
+        }
+    }
+
+    /// 以 CJK 點陣字型包繪製的語言（繁中、簡中、日文）：選單載入 [`cjk_font_files`](Self::cjk_font_files)，
+    /// 非 ASCII 字走 CJK 圖集。其他語言的非 ASCII 字走原版字型的 CP437 對照。
+    pub fn is_cjk(self) -> bool {
+        match self {
+            Lang::ChineseTc | Lang::Japanese | Lang::ChineseSc => true,
+            Lang::English | Lang::French | Lang::Italian | Lang::German => false,
+        }
+    }
+
+    /// CJK 字型包（16 像素、12 像素），相對於 FreeSynd 自有資料夾。字形取自 Noto Sans CJK 對應語言的字面：
+    /// 繁中 TC、日文 JP、簡中 SC，同一個碼位在三種語言的字形不同（例如「直」「骨」）。
+    ///
+    /// 非 CJK 語言回傳繁中字型包：選單不載入它，觸控覆蓋層用它的 ASCII 字形畫英文標籤。
+    pub fn cjk_font_files(self) -> (&'static str, &'static str) {
+        match self {
+            Lang::Japanese => ("fonts/japanese-16.fnt", "fonts/japanese-12.fnt"),
+            Lang::ChineseSc => ("fonts/chinese-cn-16.fnt", "fonts/chinese-cn-12.fnt"),
+            Lang::ChineseTc | Lang::English | Lang::French | Lang::Italian | Lang::German => {
+                ("fonts/chinese-16.fnt", "fonts/chinese-12.fnt")
+            }
+        }
+    }
+
+    /// 本地化簡報的資料夾（`<資料夾>/missNN.txt`，UTF-8），相對於 FreeSynd 自有資料夾。
+    /// 只有中日文有；其他語言讀原版的 `missNN.dat` 系列。
+    pub fn briefing_dir(self) -> Option<&'static str> {
+        match self {
+            Lang::ChineseTc => Some("lang/chinese-tw"),
+            Lang::Japanese => Some("lang/japanese"),
+            Lang::ChineseSc => Some("lang/chinese-cn"),
+            Lang::English | Lang::French | Lang::Italian | Lang::German => None,
+        }
     }
 }
 
@@ -203,6 +291,33 @@ mod tests {
         let c = Color::rgba(1, 2, 3, 4);
         assert_eq!(Color::from_pixel(c.to_pixel()), c);
         assert_eq!(c.to_pixel().to_le_bytes(), [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn lang_ids_round_trip() {
+        for l in Lang::ALL {
+            assert_eq!(Lang::from_i32(l as i32), Some(l));
+            assert_eq!(Lang::from_conf_id(l.conf_id()), Some(l));
+        }
+        // 0 到 5 與 C++ 相同，6、7 是 Rust 自有
+        let ids: Vec<_> = (0..=8).map(Lang::from_conf_id).collect();
+        assert_eq!(
+            ids,
+            [
+                None,
+                Some(Lang::French),
+                Some(Lang::Italian),
+                Some(Lang::German),
+                Some(Lang::English),
+                Some(Lang::ChineseTc),
+                Some(Lang::Japanese),
+                Some(Lang::ChineseSc),
+                None
+            ]
+        );
+        let cjk: Vec<_> = Lang::ALL.into_iter().filter(|l| l.is_cjk()).collect();
+        assert_eq!(cjk, [Lang::ChineseTc, Lang::Japanese, Lang::ChineseSc]);
+        assert!(cjk.iter().all(|l| l.briefing_dir().is_some()));
     }
 
     #[test]

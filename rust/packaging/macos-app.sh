@@ -13,7 +13,8 @@
 #
 # Linux 上執行不了 macOS 執行檔：靜態驗收全過只代表結構正確，功能要在 Mac 上確認。
 # --with-data：把玩家自有的原版資料放進封包，只供個人使用，不得散布。
-# 設定與存檔在 ~/.freesynd/（與 C++ 版相同）。語言預設跟系統偏好語言，中文系統進繁體中文。
+# 設定與存檔在 ~/.freesynd/（與 C++ 版相同）。語言預設跟系統偏好語言（fs-platform 的 language_from_locales：
+# 日文進日文，中文依文字與地區進繁體或簡體中文，認不得的語言進英文），~/.freesynd/user.conf 的 language 可改。
 #
 # 輸出：<freesynd-cht 上一層>/.rs-cache/dist/<名稱>-mac-universal.tar.gz
 set -euo pipefail

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 中文字串。遊戲在 App 語言是任何 zh 時選繁體中文（fs-platform 的 language_from_locales），這裡跟著一致。
-     Android 7 起比對資源時會替語言補上文字（script）：沒標文字的 values-zh 被當成簡體（Hans），
-     zh-TW、zh-HK、zh-Hant-TW 等繁體（Hant）地區不取用它，會落到 values/ 的英文。
-     所以同一份內容放兩處：values-zh 給簡體與未標文字的 zh，values-b+zh+Hant 給繁體。
-     兩檔必須相同，rust/packaging/android-apk.sh 會比對。app_name 只在 values/。 -->
+<!-- 繁體中文字串（zh-TW、zh-HK、zh-MO、zh-Hant-*）。資料夾的選法見 values-b+zh+Hans/strings.xml 開頭。
+     鍵與 values/ 相同（app_name 除外），rust/packaging/android-apk.sh 會比對。 -->
 <resources>
     <string name="import_title">匯入原版資料</string>
     <string name="import_help">本程式需要你自己的 Syndicate（極道梟雄）PC 版原版資料檔。\n\n請把含有 HBLK01.DAT 的資料夾，或包含它的 ZIP 檔，放在手機儲存空間的子資料夾裡（Android 11 起不能直接選儲存空間根目錄或 Download 資料夾本身），再按下方按鈕選擇。\n\n程式會逐一核對原版資料檔的 CRC32，全部相符才複製到程式的私有空間。</string>

@@ -1,0 +1,317 @@
+INTRO_0=城市名称：新海森邦 欧洲
+INTRO_1=日期：1/85 新纪 (新历)
+INTRO_2=时间：18:20
+INTRO_3=招募部门需要新对象
+INTRO_4=已定位潜在对象
+INTRO_5=对象资料：男性
+INTRO_6=对象资料：身高 1.85 米
+INTRO_7=对象资料：体重 70 公斤
+INTRO_8=对象已接受
+INTRO_9=取得对象
+INTRO_10=返回总部
+INTRO_11=为对象准备生物基因工程
+INTRO_12=达芬奇装置启动
+INTRO_13=制作替换肢体
+INTRO_14=手术完成
+INTRO_15=涂覆多态橡胶外皮
+INTRO_16=系统检测
+INTRO_17=准备执行任务
+INTRO_18=任务开始
+
+MENU_MAIN_BUT = 菜单(&M)
+MENU_ACC_BUT=接受(&A)
+MENU_CANCEL_BUT=取消
+MENU_LB_EMPTY=空
+MENU_MODS_BUT=强化
+MENU_EQUIP_BUT=装备
+
+MAIN_TITLE = 主菜单
+MAIN_CONF = 公司设置
+MAIN_BEGIN = 开始任务
+MAIN_LOAD_SAVE = 读取与保存
+MAIN_RESET = 重新开始
+MAIN_QUIT = 退出游戏
+
+CONF_MAIN_MSG=选择要更改的选项
+CONF_COL_LOGO_BUT=颜色与标志
+CONF_COL_LOGO_MSG=更改颜色与标志
+CONF_COL_TITLE=颜色
+CONF_LOGO_TITLE=标志
+CONF_COM_NAME_BUT=公司名称
+CONF_COM_NAME_MSG=更改公司名称
+CONF_YOUR_NAME_BUT=玩家名称
+CONF_YOUR_NAME_MSG=输入玩家名称
+CONF_OK_BUT=确定
+CONF_AI_NORMAL=AI：正常
+CONF_AI_SMART=AI：聪明
+
+MAP_BRIEF_BUT =简报(&B)
+MAP_POP = 人口
+MAP_TAX = 税
+MAP_TAX_UNKWN = 未知
+MAP_OWN = 拥有
+MAP_STAT = 状态
+MAP_STAT_VHAPPY = 非常满意
+MAP_STAT_HAPPY = 满意
+MAP_STAT_CTNT = 普通
+MAP_STAT_UNHAPPY = 不满
+MAP_STAT_DISCTNT = 不悦
+MAP_STAT_REBEL = 反叛
+
+CNTRY_01=西欧
+CNTRY_02=远东
+CNTRY_03=蒙古
+CNTRY_04=伊朗
+CNTRY_05=加州
+CNTRY_06=伊拉克
+CNTRY_07=印度
+CNTRY_08=东北领地
+CNTRY_09=哈萨克斯坦
+CNTRY_10=东欧
+CNTRY_11=西澳
+CNTRY_12=堪察加
+CNTRY_13=莫桑比克
+CNTRY_14=秘鲁
+CNTRY_15=中欧
+CNTRY_16=格陵兰
+CNTRY_17=阿拉斯加
+CNTRY_18=乌拉尔
+CNTRY_19=北方领地
+CNTRY_20=斯堪的纳维亚
+CNTRY_21=育空
+CNTRY_22=西伯利亚
+CNTRY_23=落基山
+CNTRY_24=美国南部
+CNTRY_25=印尼
+CNTRY_26=墨西哥
+CNTRY_27=扎伊尔
+CNTRY_28=阿尔及利亚
+CNTRY_29=新英格兰
+CNTRY_30=阿根廷
+CNTRY_31=南非
+CNTRY_32=科罗拉多
+CNTRY_33=苏丹
+CNTRY_34=中西部
+CNTRY_35=利比亚
+CNTRY_36=委内瑞拉
+CNTRY_37=大西洋加速器
+CNTRY_38=阿拉伯
+CNTRY_39=西北领地
+CNTRY_40=肯尼亚
+CNTRY_41=毛里塔尼亚
+CNTRY_42=纽芬兰
+CNTRY_43=新南威尔士
+CNTRY_44=哥伦比亚
+CNTRY_45=尼日利亚
+CNTRY_46=巴西
+CNTRY_47=乌拉圭
+CNTRY_48=环太平洋
+CNTRY_49=巴拉圭
+CNTRY_50=中国
+
+LDGAME_TITLE=加载游戏中
+
+BRIEF_TITLE=任务简报
+BRIEF_INFO=情报
+BRIEF_ENH=增强
+BRIEF_MAP=地图
+
+SELECT_TITLE=队伍选择
+SELECT_CRYO_TITLE=低温舱
+SELECT_SUBTITLE=特务干员 %s
+SELECT_RES_BUT=研究
+SELECT_TEAM_BUT=队伍
+SELECT_RELOAD_BUT=重新装填
+SELECT_BUY_BUT=购买
+SELECT_SELL_BUT=卖出
+SELECT_WPN_COST=费用
+SELECT_WPN_AMMO=弹药
+SELECT_WPN_RANGE=射程
+SELECT_WPN_SHOT=射击
+SELECT_WPN_RELOAD=装填
+
+RES_TITLE=研究
+RES_RES_BUT=研究
+RES_MIN_FUND_LBL=最低经费
+RES_MAX_FUND_LBL=最高经费
+RES_INC_FUND_BUT=经费+
+RES_DEC_FUND_BUT=经费-
+RES_GRAP_TITLE=研究中：%s
+
+DEBRIEF_TITLE=任务总结
+DEBRIEF_SUBTITLE=任务统计
+DEBRIEF_STATUS=任务状态：
+DEBRIEF_AGENTS=已派干员：
+DEBRIEF_NEW_AGENT=新增干员：
+DEBRIEF_TIME=任务耗时：
+DEBRIEF_TIME_FORMAT=%02d 小时 %d 天
+DEBRIEF_AGT_KILLED=击杀敌方干员：
+DEBRIEF_CRIM_KILLED=击杀罪犯：
+DEBRIEF_CIV_KILLED=误杀平民：
+DEBRIEF_POL_KILLED=击杀警察：
+DEBRIEF_GUARD_KILLED=击杀守卫：
+DEBRIEF_PERSUADED=已说服人员：
+DEBRIEF_HIT=命中率：
+DEBRIEF_NO_BULLET=未发射子弹
+DEBRIEF_MIS_FAILED=失败
+DEBRIEF_MIS_COMP=完成
+DEBRIEF_MIS_ABORT=任务撤退
+DEBRIEF_SEARCH=已完成 %s 研究
+DEBRIEF_WEAP_FOUND1=已发现新武器
+DEBRIEF_WEAP_FOUND2=已提交至研究部门
+
+LS_TITLE=读取/保存
+LS_LOAD_BUT=读取
+LS_SAVE_BUT=保存
+
+LGOUT_TITLE=注销中
+
+MOD_LEGS_V1 = 腿部 V1
+MOD_LEGS_V1_DESC = 替换式金属腿。
+		伺服辅助液压
+		系统可加快
+		移动速度。
+MOD_LEGS_V2 = 腿部 V2
+MOD_LEGS_V2_DESC = 塑钢腿。
+		比金属腿更轻
+		更坚固。
+		强化液压
+		系统与平衡
+		控制。
+MOD_LEGS_V3 = 腿部 V3
+MOD_LEGS_V3_DESC = 电子网格腿。
+		塑钢核心配合
+		人造肌肉纤维。
+		极佳的反应与
+		平衡并结合
+		高速移动。
+MOD_ARMS_V1 = 手臂 V1
+MOD_ARMS_V1_DESC = 替换式金属手臂。
+		伺服辅助液压
+		系统可携带
+		更重物品。
+MOD_ARMS_V2 = 手臂 V2
+MOD_ARMS_V2_DESC = 塑钢手臂。
+		比金属手臂更轻
+		更坚固。
+		强化液压
+		系统与压力
+		控制。
+MOD_ARMS_V3 = 手臂 V3
+MOD_ARMS_V3_DESC = 电子网格手臂。
+		塑钢核心配合
+		人造肌肉纤维。
+		优异的触觉
+		控制与承重
+		能力。
+MOD_CHEST_V1 = 胸部 V1
+MOD_CHEST_V1_DESC = 金属胸甲。
+		所有内脏
+		受重金属
+		外壳保护。
+MOD_CHEST_V2 = 胸部 V2
+MOD_CHEST_V2_DESC = 塑钢胸甲。
+		比金属版更轻
+		更坚固且
+		行动性更佳。
+MOD_CHEST_V3 = 胸部 V3
+MOD_CHEST_V3_DESC = 电子网格胸甲
+		附动力护盾。
+		所有内脏受
+		低功率力场
+		产生器保护。
+MOD_HEART_V1 = 心脏 V1
+MOD_HEART_V1_DESC = 心律调整器。
+		监控并维持
+		个体心率。
+MOD_HEART_V2 = 心脏 V2
+MOD_HEART_V2_DESC = 心律加速器
+		与监测。
+		心率近乎加倍
+		以加速荷尔蒙
+		分泌。
+MOD_HEART_V3 = 心脏 V3
+MOD_HEART_V3_DESC = 电子化心脏。
+		强力泵内置
+		系统分析与
+		覆写功能。
+		三倍于标准
+		人类心脏
+		输出量。
+MOD_EYES_V1 = 眼部 V1
+MOD_EYES_V1_DESC = 视觉增强器
+		附限制式
+		变焦功能。
+		即使夜间也能
+		近乎完美视力。
+MOD_EYES_V2 = 眼部 V2
+MOD_EYES_V2_DESC = V1 强化版
+		集成目标锁定
+		功能与测距仪。
+MOD_EYES_V3 = 眼部 V3
+MOD_EYES_V3_DESC = 最新神经电子
+		植入物。配合
+		锁定器、测距仪
+		与威胁识别器
+		提供完美
+		夜视能力。
+MOD_BRAIN_V1 = 大脑 V1
+MOD_BRAIN_V1_DESC = 神经增强器
+		可加快脑干
+		反应时间。
+MOD_BRAIN_V2 = 大脑 V2
+MOD_BRAIN_V2_DESC = 神经中枢设备
+		可接管多数
+		低级功能，
+		使大脑专注于
+		高级决策。
+MOD_BRAIN_V3 = 大脑 V3
+MOD_BRAIN_V3_DESC = 脑力倍增器
+		连接至运算
+		网络，可访问
+		大量战术情报。
+		改自军用版本。
+
+RESEARCH_AUTOMATIC = 自动
+RESEARCH_HEAVY = 重型
+RESEARCH_ASSAULT = 突击
+RESEARCH_MISC = 杂项
+
+WEAPON_PERSUADERTRON = 劝服器
+WEAPON_PISTOL = 手枪
+WEAPON_MINI_GUN = 迷你机枪
+WEAPON_FLAMER = 火焰喷射器
+WEAPON_LONG_RANGE = 长距离枪
+WEAPON_ENERGY_SHIELD = 能量护盾
+WEAPON_UZI = 乌兹冲锋枪
+WEAPON_LASER = 激光
+WEAPON_GAUSS_GUN = 高斯枪
+WEAPON_SHOTGUN = 散弹枪
+WEAPON_MEDIKIT = 医疗包
+WEAPON_SCANNER = 扫描仪
+WEAPON_ACCESS_CARD = 门禁卡
+WEAPON_TIME_BOMB = 定时炸弹
+
+GOAL_PERSUADE = 说服
+GOAL_ASSASSINATE = 暗杀
+GOAL_PROTECT = 保护
+GOAL_TAKE_WEAPON = 取得武器
+GOAL_ELIMINATE_POLICE = 消灭警察
+GOAL_ELIMINATE_AGENTS = 消灭干员
+GOAL_DESTROY_VEHICLE = 摧毁载具
+GOAL_USE_VEHICLE = 使用载具
+GOAL_EVACUATE = 撤离
+
+HINT_GOING = 移动中
+HINT_OBSERVING = 观察中
+HINT_PICKUP_WEAPON = 拾取武器
+HINT_HIT_BY_BULLET = 中弹
+HINT_MISSION_FAILED = 任务失败
+HINT_MISSION_COMPLETE = 任务完成
+HINT_PRESS_SPACE = 按空格键
+HINT_FOLLOW = 跟随
+HINT_HIT_BY_CAR = 被车撞
+HINT_ON_FIRE = 着火
+HINT_DROP_WEAPON = 丢下武器
+
+GAME_PAUSED = 游戏暂停

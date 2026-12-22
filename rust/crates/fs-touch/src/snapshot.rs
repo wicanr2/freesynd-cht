@@ -215,7 +215,7 @@ pub struct TouchSnapshot {
     /// 有比十個存檔格都新的自動存檔可接續（只在主選單、程式啟動後尚未讀檔或開始新局時為真）。
     /// 翻譯層在主選單第一次出現時詢問，確認送 `EngineInput::App` 的 `RESUME_AUTO_SAVE`。設計文件 8.3 節。
     pub resume_offer: bool,
-    /// 遊戲語言，決定覆蓋層自己的文字（[`crate::overlay_text`]）。`new` 預設繁體中文，game 層的快照填入
+    /// 遊戲語言，決定覆蓋層自己的文字（[`crate::text`]）。`new` 預設繁體中文，game 層的快照填入
     /// `AppContext::curr_language`。
     pub lang: Lang,
 }
