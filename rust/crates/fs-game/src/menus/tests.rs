@@ -64,6 +64,10 @@ impl Harness {
 
     /// 有原版資料時：選單資源、遊戲動畫與 tile 都從原版讀，音效關閉。沒有設定 `FSR_SYND_DATA` 時為 `None`。
     pub(super) fn with_original_data(tag: &str) -> Option<Harness> {
+        Self::with_original_data_in(tag, Lang::ChineseTc)
+    }
+
+    fn with_original_data_in(tag: &str, lang: Lang) -> Option<Harness> {
         let Some(synd) = synd_data_dir() else {
             eprintln!("略過：沒有設定 FSR_SYND_DATA");
             return None;
@@ -72,7 +76,7 @@ impl Harness {
         std::fs::create_dir_all(&dir).unwrap();
         let paths = FilePaths::new(freesynd_data_dir(), &synd, &dir, &dir);
         let mut app = AppContext::new();
-        app.read_configuration_with_paths(paths, &dir.display().to_string(), Lang::ChineseTc).unwrap();
+        app.read_configuration_with_paths(paths, &dir.display().to_string(), lang).unwrap();
         let mut res = MenuResources::new();
         res.initialize(&app, false).unwrap();
         let mut h = Harness::new(app, res);
@@ -278,4 +282,37 @@ fn company_name_shown_is_the_name_after_reload() {
         assert_eq!(other.game.ctrl.session().company_name(), shown, "輸入 {typed}：讀回的名稱與畫面不同");
         assert_eq!(shown, expected, "輸入 {typed}");
     }
+}
+
+/// 觸控輸入對話框的過濾字集與引擎欄位收的字相同（逐碼位比對 U+0020 到 U+FFFF）。不同時，通過過濾、
+/// 又被引擎丟掉的字不會提示玩家，還會佔掉欄位的位元組額度。
+#[test]
+fn touch_charset_matches_what_the_field_accepts() {
+    use fs_engine::gfx::font_manager::{FontSize, typeable_charset};
+    for lang in Lang::ALL {
+        let Some(h) = Harness::with_original_data_in(&format!("charset-{lang:?}"), lang) else { return };
+        let pack = std::fs::read(freesynd_data_dir().join(lang.cjk_font_files().0)).unwrap();
+        let set = typeable_charset(lang, Some(&pack));
+        let differ: String = (0x20..0x1_0000u32)
+            .filter(|&cp| set.contains(&cp) != h.res.is_printable(FontSize::Size2, cp))
+            .filter_map(char::from_u32)
+            .take(20)
+            .collect();
+        assert!(differ.is_empty(), "{lang:?}：{differ:?}");
+    }
+}
+
+/// 沒取過名的存檔讀回後，公司名稱是空的，欄位照常能輸入。存檔裡整欄都是 NUL；C++ 取名稱時走 `c_str()`，
+/// 在第一個 NUL 結束。
+#[test]
+fn unnamed_company_can_be_named_after_reload() {
+    let Some(h) = Harness::with_original_data("unnamed") else { return };
+    let path = std::env::temp_dir().join(format!("fsr-unnamed-{}.fsg", std::process::id()));
+    assert!(h.game.ctrl.save_game_to_path(&path, "TEST"));
+    let mut other = Harness::with_original_data("unnamed-load").unwrap();
+    assert!(other.game.ctrl.load_game_from_path(&other.app, &other.res.logos, &path));
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(other.game.ctrl.session().company_name(), "");
+    assert_eq!(other.game.ctrl.session().user_name(), "");
+    assert_eq!(rename_company(&mut other, "極A"), "極A");
 }

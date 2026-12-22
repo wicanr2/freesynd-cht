@@ -28,7 +28,6 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.androidgamesdk.GameActivity;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 /**
  * 遊戲畫面。GameActivity 依 manifest 的 {@code android.app.lib_name} 載入 libfreesynd.so，Rust 的
@@ -167,9 +166,15 @@ public class MainActivity extends GameActivity {
             if (BaseInputConnection.getComposingSpanStart(s) >= 0) {
                 return;
             }
-            int end = s.length();
-            while (end > 0 && s.toString().substring(0, end).getBytes(StandardCharsets.UTF_8).length > maxBytes) {
-                end = s.toString().offsetByCodePoints(end, -1);
+            int end = 0;
+            int used = 0;
+            while (end < s.length()) {
+                int cp = Character.codePointAt(s, end);
+                used += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+                if (used > maxBytes) {
+                    break;
+                }
+                end += Character.charCount(cp);
             }
             if (end < s.length()) {
                 s.delete(end, s.length());

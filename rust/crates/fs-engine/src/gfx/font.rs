@@ -158,7 +158,7 @@ impl FontRange {
 }
 
 /// Unicode 碼位對應的 cp437 字元。碼位超出對照表（前 1600 個）時為 `None`。
-fn unicode_to_cp437(code_point: u32) -> Option<u8> {
+pub(crate) fn unicode_to_cp437(code_point: u32) -> Option<u8> {
     UNICODE_TO_CP437.get(code_point as usize).copied()
 }
 

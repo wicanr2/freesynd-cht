@@ -19,7 +19,7 @@
 //! 放不下就降倍率，最後改用 12 像素字型。字型檔沒有的字畫空心方框。ASCII 字形在格子裡不靠左，排列時去掉左右空白，
 //! 字間留 2 像素（12 像素字型 1 像素），英文標籤（西文語言版）才不會字距過寬。
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use fs_engine::gfx::canvas::Canvas;
 use fs_engine::gfx::font_manager::CjkPack;
@@ -224,11 +224,6 @@ impl OverlayFont {
             [font16, font12].into_iter().flatten().filter_map(CjkPack::parse).map(GlyphPack::from_pack).collect();
         packs.sort_by_key(|p| -p.size);
         (!packs.is_empty()).then_some(OverlayFont { packs })
-    }
-
-    /// 最大字形包的碼位，給翻譯層過濾輸入結果用：遊戲與覆蓋層用同一份字型檔，畫得出的字相同。
-    pub fn charset(&self) -> HashSet<u32> {
-        self.packs[0].index.keys().copied().collect()
     }
 
     /// 覆蓋層畫得出這個字。
@@ -572,10 +567,8 @@ mod tests {
         let f = font().expect("rust/assets/fonts 應有 CJK 字型");
         assert!(f.has('A') && f.has('9') && f.has('返') && f.has('鎖'));
         // 覆蓋層標籤用到、遊戲文字沒有的字已補進字型檔（rust/tools/fonts/extra-glyphs.txt），兩種大小都有
-        let cs = f.charset();
         assert!(f.packs.iter().all(|p| "☰✎音樂棄閉".chars().all(|c| p.index.contains_key(&(c as u32)))));
-        assert!("☰✎音樂棄閉返".chars().all(|c| cs.contains(&(c as u32))));
-        assert_eq!(cs.len(), f.packs[0].index.len());
+        assert!("☰✎音樂棄閉返".chars().all(|c| f.has(c)));
         assert!(!f.has('\u{E000}'), "私用區的字不在字型檔");
         let (pi, s) = f.fit("返回", 264.0, 144.0, 3);
         assert_eq!((f.packs[pi].size, s), (16, 3));

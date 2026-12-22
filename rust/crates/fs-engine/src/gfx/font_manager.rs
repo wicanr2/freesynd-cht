@@ -22,7 +22,7 @@
 
 use crate::common::{Color, InitializationFailed, Palette};
 use crate::gfx::canvas::Canvas;
-use crate::gfx::font::{CjkAtlasId, Font, GameFont, MenuFont};
+use crate::gfx::font::{CjkAtlasId, Font, FontRange, GameFont, MenuFont, unicode_to_cp437};
 use crate::gfx::sprite_manager::{GlyphBitmap, SpriteManager};
 use fs_utils::io::file::FilePaths;
 use std::path::Path;
@@ -135,6 +135,22 @@ pub struct FontManager {
     cjk_sprites12: Option<SpriteManager>,
 }
 
+/// 選單小字型（SIZE_1、SIZE_2）的有效字元，CP437。名稱欄位用 SIZE_2。
+const SMALL_MENU_FONT_CHARS: &str = "0x21-0x60,0x80-0xa8";
+
+/// 名稱欄位（選單 SIZE_2 字型）收得下的字，供觸控翻譯層在送進引擎前過濾，與 `Font::is_printable` 相同：
+/// 原版字型的 CP437 字元，中日文再加該語言字型包（`pack`）的非 ASCII 字。
+pub fn typeable_charset(lang: crate::common::Lang, pack: Option<&[u8]>) -> std::collections::HashSet<u32> {
+    let range = FontRange::new(SMALL_MENU_FONT_CHARS);
+    let mut set: std::collections::HashSet<u32> =
+        (0x20..1600).filter(|&cp| unicode_to_cp437(cp).is_some_and(|c| range.in_range(c))).collect();
+    if lang.is_cjk() {
+        let pack = pack.and_then(CjkPack::parse);
+        set.extend(pack.into_iter().flat_map(|p| p.codepoints).filter(|&cp| cp >= 0x80));
+    }
+    set
+}
+
 impl FontManager {
     pub fn new() -> FontManager {
         FontManager::default()
@@ -188,8 +204,8 @@ impl FontManager {
             "0x27,0x2c-0x2f,0x41-0x5a,0x5c,0x60,0x80-0x90,0x93-0x9a,0xa0-0xa7",
         )?;
         let size3 = MenuFont::new(menu_sprites, 802, 665, b'A', "0x21-0x5a,0x80-0x90,0x93-0x9a,0xa0-0xa8")?;
-        let size2 = MenuFont::new(menu_sprites, 528, 391, b'A', "0x21-0x60,0x80-0xa8")?;
-        let size1 = MenuFont::new(menu_sprites, 254, 117, b'A', "0x21-0x60,0x80-0xa8")?;
+        let size2 = MenuFont::new(menu_sprites, 528, 391, b'A', SMALL_MENU_FONT_CHARS)?;
+        let size1 = MenuFont::new(menu_sprites, 254, 117, b'A', SMALL_MENU_FONT_CHARS)?;
 
         let game_font = GameFont::new(&game_sprites, GAME_FONT_OFFSET, b'A', GAME_FONT_CHARS)?;
         let intro_font = match intro_sprites.as_ref() {

@@ -31,6 +31,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use fs_engine::common::{DisplayProfile, Lang, SCREEN_WIDTH};
+use fs_engine::gfx::font_manager::typeable_charset;
 use fs_engine::system::Event;
 use fs_touch::{
     BattleSnapshot, EngineEventConverter, EngineInput, Insets, PlatformRequest, ScreenId, TextCapture, TouchEvent,
@@ -147,15 +148,18 @@ pub struct TouchSetup<A> {
     pub source: Box<dyn TouchSnapshotSource<A>>,
     pub host: Box<dyn TouchHost>,
     pub settings: TouchSettings,
-    /// 16 像素字型包的內容（繁中為 `fonts/chinese-16.fnt`），覆蓋層標籤與字集過濾用。
+    /// 16 像素字型包的內容（繁中為 `fonts/chinese-16.fnt`），覆蓋層標籤用。
     pub font16: Option<Vec<u8>>,
     /// 12 像素字型包的內容，標籤放不下時用。
     pub font12: Option<Vec<u8>>,
+    /// 遊戲文字欄位收得下的字，過濾輸入對話框的結果用。
+    pub charset: HashSet<u32>,
 }
 
 impl<A> TouchSetup<A> {
     /// 以 FreeSynd 自有資料夾讀遊戲語言的字型包（[`Lang::cjk_font_files`]）：中日文各用自己的字型包，
-    /// 覆蓋層的字與遊戲文字字形一致、字集過濾也照該語言；西文語言用繁中字型包的 ASCII 字形。
+    /// 覆蓋層的字與遊戲文字字形一致；西文語言用繁中字型包的 ASCII 字形。
+    /// 輸入結果的過濾字集另由 [`typeable_charset`] 依語言決定，不是覆蓋層畫得出的字。
     pub fn new(
         source: Box<dyn TouchSnapshotSource<A>>,
         host: Box<dyn TouchHost>,
@@ -173,7 +177,9 @@ impl<A> TouchSetup<A> {
             }
         };
         let (f16, f12) = lang.cjk_font_files();
-        TouchSetup { source, host, settings: TouchSettings::default(), font16: read(f16), font12: read(f12) }
+        let (font16, font12) = (read(f16), read(f12));
+        let charset = typeable_charset(lang, font16.as_deref());
+        TouchSetup { source, host, settings: TouchSettings::default(), font16, font12, charset }
     }
 }
 

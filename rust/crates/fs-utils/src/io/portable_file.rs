@@ -506,8 +506,13 @@ impl PortableFile {
     }
 
     /// [`PortableFile::read_string_n`] 的 `String` 版本，非 UTF-8 的位元組以 U+FFFD 取代。
+    /// `strip_nul` 為 true 時在第一個 NUL 截斷，整欄都是 NUL 就是空字串：C++ 讀出後以 `c_str()` 取用，結果相同。
     pub fn read_string_n_lossy(&mut self, length: i32, strip_nul: bool) -> String {
-        String::from_utf8_lossy(&self.read_string_n(length, strip_nul)).into_owned()
+        let mut bytes = self.read_string_n(length, strip_nul);
+        if strip_nul && let Some(end) = bytes.iter().position(|&b| b == 0) {
+            bytes.truncate(end);
+        }
+        String::from_utf8_lossy(&bytes).into_owned()
     }
 }
 

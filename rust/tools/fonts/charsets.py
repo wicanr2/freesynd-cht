@@ -23,4 +23,7 @@ def han(code):
                 continue
             if len(s) == 1 and 0x4E00 <= ord(s) <= 0x9FFF:
                 out.add(ord(s))
+    if code == "tc":
+        # 倚天擴充字，通行的 Big5 環境（CP950）都有，Python 的 big5 沒收
+        out |= {ord(c) for c in "碁銹裏墻恒粧嫺"}
     return out

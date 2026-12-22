@@ -1394,7 +1394,6 @@ fn run_inner<A: Application>(
         if font.is_none() {
             log::warn!(target: "Touch", "沒有可用的覆蓋層字型，元件不顯示標籤");
         }
-        let charset = font.as_ref().map(|f| f.charset());
         sys.touch = Some(TouchSys {
             insets: sim.map(|s| s.insets).unwrap_or_default(),
             dp_scale: sim.map_or(1.0, |s| s.dp_scale),
@@ -1403,7 +1402,7 @@ fn run_inner<A: Application>(
             buttons: 0,
         });
         TouchState {
-            rt: TouchRt::new(setup.source, setup.host, setup.settings, charset),
+            rt: TouchRt::new(setup.source, setup.host, setup.settings, Some(setup.charset)),
             painter: OverlayPainter::new(font),
             sim,
             vclock: 0,

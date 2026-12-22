@@ -21,8 +21,7 @@
 | 設定檔非 UTF-8 | 原樣保留位元組 | 以 U+FFFD 取代 | Rust `String` 必為 UTF-8 |
 | 設定檔空字串轉整數 | 未初始化值 | 0 | 未定義行為不搬 |
 | 設定檔缺鍵 | 拋 `key_not_found` | 回 `ConfigError::KeyNotFound` | 錯誤處理慣例 |
-| 設定檔換行 | 依平台文字模式 | `
-` 轉換只在 Windows 目標做 | 同 C++ 在各平台的實際結果 |
+| 設定檔換行 | 依平台文字模式 | CRLF 轉 LF 的轉換只在 Windows 目標做 | 同 C++ 在各平台的實際結果 |
 | `PortableFile::seek` 超過檔案系統上限 | 立刻失敗 | 下次讀取時失敗 | 檔尾外但在上限內的位置兩者相同 |
 | 日誌 | 類別旗標加方法名，自有格式 | `log` crate；遮罩只決定是否開檔，行格式 `[等級] [target]: 訊息` | 用 Rust 生態的記錄器 |
 | `uniform_int_distribution` | 依平台 libstdc++／MSVC 實作 | 固定採 x86_64 Linux libstdc++ 的演算法（`uint_fast32_t` 為 64 位元） | 各平台結果一致；以 Linux C++ 版為對拍基準 |
